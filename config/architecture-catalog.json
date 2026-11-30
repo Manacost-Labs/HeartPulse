@@ -566,7 +566,7 @@
       "name": "backend-cover-admin-sso",
       "status": "modular",
       "owner": "identity-platform",
-      "purpose": "Own the short-lived HearthPulse-to-Cover browser hand-off and the current-admin authorization boundary consumed by Cover Nginx.",
+      "purpose": "Own the short-lived HearthPulse-to-Cover and HearthPulse-to-web-mail browser hand-offs and the current-admin authorization boundary consumed by their Nginx gateways.",
       "paths": [
         "server/modules/coverAdminSso"
       ],
@@ -581,11 +581,23 @@
         },
         {
           "method": "GET",
+          "path": "/api/auth/mail/start"
+        },
+        {
+          "method": "GET",
           "path": "/api/auth/cover/callback"
         },
         {
           "method": "GET",
+          "path": "/api/auth/mail/callback"
+        },
+        {
+          "method": "GET",
           "path": "/api/auth/cover/authorize"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/mail/authorize"
         }
       ],
       "contracts": [
@@ -599,10 +611,11 @@
         "HearthPulse user store supplied by composition"
       ],
       "externalServices": [
-        "Cover Nginx auth_request over loopback"
+        "Cover and web-mail Nginx auth_request over loopback"
       ],
       "tests": [
-        "tests/cover-admin-sso.test.ts"
+        "tests/cover-admin-sso.test.ts",
+        "tests/mail-admin-sso.test.ts"
       ],
       "allowedDependencies": [
         "Node.js crypto",
@@ -918,7 +931,7 @@
       "name": "frontend-cover-admin-sso",
       "status": "modular",
       "owner": "identity-platform",
-      "purpose": "Own the fixed post-login resume path for the Cover administrator hand-off.",
+      "purpose": "Own the fixed post-login resume paths for the Cover and web-mail administrator hand-offs.",
       "paths": [
         "src/modules/coverAdminSso"
       ],
