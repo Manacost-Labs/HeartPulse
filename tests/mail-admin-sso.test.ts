@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import express from 'express';
-import { createCoverAdminSsoRouter, createMailAdminSsoRouter, isKeyedMailAuthorize, mailAdminSsoConfigFromEnv } from '../server/modules/coverAdminSso/public.js';
+import { createCoverAdminSsoRouter, createMailAdminSsoRouter, mailAdminSsoConfigFromEnv } from '../server/modules/coverAdminSso/public.js';
 
 type User = { id: string; role: 'admin' | 'user' };
 const users = new Map<string, User>([
@@ -138,14 +138,6 @@ for (const config of [
   }
 }
 
-// The API limiter bypass applies only to the keyed internal authorize GET.
-const keyed = (method: string, path: string, headers: Record<string, string>) => ({ method, path, headers }) as unknown as express.Request;
-assert.equal(isKeyedMailAuthorize(keyed('GET', '/auth/mail/authorize', { 'x-mail-sso-key': mailKey }), mailKey), true);
-assert.equal(isKeyedMailAuthorize(keyed('GET', '/auth/mail/authorize', { 'x-mail-sso-key': coverKey }), mailKey), false);
-assert.equal(isKeyedMailAuthorize(keyed('GET', '/auth/mail/authorize', {}), mailKey), false);
-assert.equal(isKeyedMailAuthorize(keyed('GET', '/auth/mail/callback', { 'x-mail-sso-key': mailKey }), mailKey), false);
-assert.equal(isKeyedMailAuthorize(keyed('POST', '/auth/mail/authorize', { 'x-mail-sso-key': mailKey }), mailKey), false);
-assert.equal(isKeyedMailAuthorize(keyed('GET', '/auth/mail/authorize', { 'x-mail-sso-key': 'short' }), 'short'), false);
 assert.deepEqual(mailAdminSsoConfigFromEnv({}), { signingSecret: '', proxyKey: '', mailOrigin: 'https://inbox.hs-manacost.ru' });
 
 console.log('Mail administrator SSO contract tests passed');

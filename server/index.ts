@@ -42,7 +42,7 @@ import {
   type PatreonAuthorization,
 } from './patreonOAuth.js';
 import { createBrowserSessionCookieHandlers, legacyArenaCookieDomain, requestViewerSession, requestViewerTag } from './modules/browserSessionCookies/public.js';
-import { createCoverAdminSsoRouter, createMailAdminSsoRouter, isKeyedMailAuthorize, mailAdminSsoConfigFromEnv } from './modules/coverAdminSso/public.js';
+import { createCoverAdminSsoRouter, createMailAdminSsoRouter, mailAdminSsoConfigFromEnv } from './modules/coverAdminSso/public.js';
 import { csrfRequestAllowed, requestTargetPath } from './csrf.js';
 import { configureLoopbackProxyTrust, corsOriginAllowed, getTrustedClientIp } from './networkBoundary.js';
 import { isPublicMediaApiRequest, rateLimitClientKey } from './apiRateLimitPolicy.js';
@@ -6989,7 +6989,9 @@ const apiLimiter = rateLimit({
       && req.path === '/auth/cover/authorize'
       && COVER_SSO_PROXY_KEY.length >= 32
       && safeEqualString(req.headers['x-cover-sso-key'], COVER_SSO_PROXY_KEY))
-    || isKeyedMailAuthorize(req, MAIL_SSO.proxyKey)
+    // Web mail runs the same keyed auth_request for every request it serves.
+    || (req.method === 'GET' && req.path === '/auth/mail/authorize' && MAIL_SSO.proxyKey.length >= 32
+      && safeEqualString(req.headers['x-mail-sso-key'], MAIL_SSO.proxyKey))
     || req.ip === '127.0.0.1'
     || req.ip === '::1'
     // A cross-site cookie mutation is refused by the CSRF rule below without
@@ -8614,12 +8616,7 @@ app.post('/api/auth/telegram', async (req, res) => {
 
 app.use('/api/auth/verify', authCodeVerifyLimiter);
 const adminSsoDependencies = { authenticate: userAuth, resolveUser: findAuthUserById, isAdmin: isAdminUser, redeemHandoff: redeemCoverSsoHandoff, setPrivateNoStore };
-app.use('/api', createCoverAdminSsoRouter({
-  ...adminSsoDependencies,
-  signingSecret: COVER_SSO_SIGNING_SECRET,
-  proxyKey: COVER_SSO_PROXY_KEY,
-  coverOrigin: COVER_SSO_ORIGIN,
-}));
+app.use('/api', createCoverAdminSsoRouter({ ...adminSsoDependencies, signingSecret: COVER_SSO_SIGNING_SECRET, proxyKey: COVER_SSO_PROXY_KEY, coverOrigin: COVER_SSO_ORIGIN }));
 app.use('/api', createMailAdminSsoRouter({ ...adminSsoDependencies, ...MAIL_SSO }));
 app.use('/api', createAuthVerificationRouter({
   normalizeEmail,

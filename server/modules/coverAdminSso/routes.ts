@@ -115,11 +115,3 @@ export function mailAdminSsoConfigFromEnv(env: NodeJS.ProcessEnv) {
     mailOrigin: (env.MAIL_SSO_ORIGIN || 'https://inbox.hs-manacost.ru').trim(),
   };
 }
-
-/** Web mail runs a keyed auth_request per request; only that keyed internal GET may bypass the public API limiter. */
-export function isKeyedMailAuthorize(request: Request, proxyKey: string): boolean {
-  return request.method === 'GET'
-    && request.path === '/auth/mail/authorize'
-    && proxyKey.length >= MIN_SHARED_SECRET_LENGTH
-    && proxyAuthorized(request, MAIL_APP.proxyHeader, proxyKey);
-}
