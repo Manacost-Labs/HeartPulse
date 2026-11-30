@@ -214,6 +214,7 @@
         "tests/vicious-gold-page-last-good.test.ts",
         "tests/cover-admin-sso-client.test.ts",
         "tests/cover-admin-sso.test.ts",
+        "tests/mail-admin-sso.test.ts",
         "tests/deck-art-images.test.ts",
         "tests/deck-builder-resolve.test.ts",
         "tests/deck-card-data.test.ts",

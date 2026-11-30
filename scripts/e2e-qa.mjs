@@ -5153,7 +5153,10 @@ for (const [device, viewport] of [
         sectionPaddingTop: Number.parseFloat(getComputedStyle(element.closest('.home-latest-articles')).paddingTop),
       };
     });
-    if (mobileHeading.alignItems !== 'flex-start'
+    // Home.css sets `align-items: flex-start`; the Chrome on the ubuntu-26.04 runner image
+    // 20261122 serialises that computed value as `flow-start` (local Chromium 156 still
+    // reports `flex-start`). Both mean the same start alignment of the stacked heading.
+    if (!['flex-start', 'flow-start'].includes(mobileHeading.alignItems)
       || mobileHeading.headingSize !== '32px'
       || mobileHeading.summaryShown
       || Math.abs(mobileHeading.sectionPaddingTop - 35.2) > 0.1) {

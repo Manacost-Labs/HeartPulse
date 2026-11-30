@@ -32,3 +32,8 @@ Cover-cookie expiry.
 The callback and authorization endpoints require the deployment-only
 `X-Cover-Sso-Key` header. They return no profile, role, email, session token,
 or diagnostic secret.
+
+## Web mail
+
+The same boundary also protects `https://inbox.hs-manacost.ru` through
+`/api/auth/mail/*`; see `docs/runbooks/mail-admin-sso.md`.
