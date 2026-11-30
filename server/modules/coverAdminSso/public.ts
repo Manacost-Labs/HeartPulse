@@ -3,6 +3,5 @@ export {
   createMailAdminSsoRouter,
   isKeyedMailAuthorize,
   mailAdminSsoConfigFromEnv,
-  type CoverAdminSsoDependencies,
-  type MailAdminSsoDependencies,
 } from './routes.js';
+export type { CoverAdminSsoDependencies, MailAdminSsoDependencies } from './shared.js';

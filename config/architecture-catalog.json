@@ -602,6 +602,7 @@
       ],
       "contracts": [
         "server/modules/coverAdminSso/routes.ts",
+        "server/modules/coverAdminSso/shared.ts",
         "docs/specs/cover-admin-sso.md"
       ],
       "jobs": [],
