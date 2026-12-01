@@ -55,10 +55,25 @@ export function startMetaReportSnapshots(dependencies: {
   return {
     ...snapshots,
     present: async snapshot => {
-      const translations = await dependencies.getTranslations(now()) as { map?: Record<string, string> } | null;
+      const translations = await withinDeadline(dependencies.getTranslations(now()), PRESENT_TRANSLATIONS_DEADLINE_MS) as { map?: Record<string, string> } | null;
       return relabelMetaReportArchetypes(snapshot, name => dependencies.matchups.translate(name, translations?.map ?? {}));
     },
   };
+}
+
+/**
+ * Today's names are a refinement of a stored report, not a reason to hold it: a slow or failed translation
+ * read falls back to the code dictionary (an empty admin map) after this long.
+ */
+const PRESENT_TRANSLATIONS_DEADLINE_MS = 1_500;
+
+function withinDeadline<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>(resolve => {
+    timer = setTimeout(() => resolve(null), ms);
+    timer.unref?.();
+  });
+  return Promise.race([work.catch(() => null), deadline]).finally(() => clearTimeout(timer));
 }
 
 /** The snapshots and how the read API names their archetypes today (`relabelMetaReportArchetypes`). */

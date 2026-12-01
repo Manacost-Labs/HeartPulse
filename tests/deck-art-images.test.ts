@@ -93,7 +93,9 @@ try {
 
   // Without a Kolodahs tile the row is drawn here from the card's art: same size, art on the right.
   const composed = await images.ensure('BE_EVENT_103', 'row');
-  assert.equal(composed.source, 'fallback');
+  assert.equal(composed.source, 'composed', 'a drawn row is not served as an immutable source tile');
+  assert.match(composed.path, /BE_EVENT_103-row-composed-/);
+  assert.notEqual(composed.path, images.cachePath('BE_EVENT_103', 'row'), 'a later real tile does not collide with it');
   const composedMeta = await sharp(composed.path).metadata();
   assert.deepEqual([composedMeta.format, composedMeta.width, composedMeta.height], ['webp', 400, 80]);
   assert.ok(calls.includes('https://art.test/256x/BE_EVENT_103.jpg'));
@@ -101,6 +103,16 @@ try {
   const [red, green, blue] = await pixel(380, 6);
   assert.ok(blue > red && blue > green && blue > 100, 'the right part is the card art, not padding');
   assert.ok((await pixel(66, 6)).every(channel => channel < 60), 'the name lies on the dark fade');
+
+  // A fresh composed row comes from disk; after its TTL Kolodahs is asked again for a real tile.
+  const beforeComposed = calls.length;
+  assert.equal((await images.ensure('BE_EVENT_103', 'row')).path, composed.path);
+  assert.equal(calls.length, beforeComposed);
+  const savedClock = clock;
+  clock = Date.now() + 25 * 60 * 60_000;
+  assert.equal((await images.ensure('BE_EVENT_103', 'row')).source, 'composed');
+  assert.ok(calls.length > beforeComposed, 'an expired composed row is re-checked upstream');
+  clock = savedClock;
 
   // A tile hosted anywhere but the Kolodahs uploads is never fetched.
   await assert.rejects(images.ensure('EVIL_1', 'row'), /no deck tile/);

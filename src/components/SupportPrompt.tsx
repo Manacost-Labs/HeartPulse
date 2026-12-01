@@ -5,8 +5,12 @@ import './SupportPrompt.css';
 const STORAGE_KEY = 'manacost_support_prompt_closed_at';
 const INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
 const SUPPORT_URL = 'https://boosty.to/kolodahearthstone';
-/** What a reader can press or type into: the pill must never sit on one of these. */
-const CONTROLS = 'a[href], button, input, select, textarea, summary, label, [role="button"], [role="tab"], [role="link"], [tabindex]:not([tabindex="-1"])';
+/**
+ * What a reader can press or type into: the pill must never sit on one of these. Focusable wrappers
+ * (`tabindex` scroll regions of tables, tab panels) and labels are not controls themselves: counting
+ * them would hide the pill over every data table.
+ */
+const CONTROLS = 'a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [role="link"]';
 
 /**
  * Whether a control of the page lies under the pill: a grid of points over its box is hit-tested,

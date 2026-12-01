@@ -28,7 +28,7 @@ function SoundList({ group, playback, onToggle }: { group: CosmeticSoundGroup; p
 
 /**
  * The voice lines of a hero skin, grouped, each with one compact play button. One audio element plays a line
- * at a time and is created on the first press, so the page loads no audio by itself.
+ * at a time and receives a source only on the first press, so the page loads no audio by itself.
  */
 export function CosmeticsHeroSounds({ sounds }: { sounds: CosmeticSound[] }) {
   const groups = useMemo(() => cosmeticSoundGroups(sounds), [sounds]);
@@ -36,21 +36,30 @@ export function CosmeticsHeroSounds({ sounds }: { sounds: CosmeticSound[] }) {
   const keyRef = useRef<string | null>(null);
   const [playback, setPlayback] = useState<Playback>({ key: null, playing: false });
 
-  useEffect(() => () => {
-    audioRef.current?.pause();
-    audioRef.current = null;
+  // An Audio without a source requests nothing; it gets one only on the first press.
+  useEffect(() => {
+    const audio = new Audio();
+    const onPlay = () => setPlayback({ key: keyRef.current, playing: true });
+    const onStop = () => setPlayback(current => ({ ...current, playing: false }));
+    audio.addEventListener('play', onPlay);
+    audio.addEventListener('pause', onStop);
+    audio.addEventListener('ended', onStop);
+    audio.addEventListener('error', onStop);
+    audioRef.current = audio;
+    return () => {
+      audio.removeEventListener('play', onPlay);
+      audio.removeEventListener('pause', onStop);
+      audio.removeEventListener('ended', onStop);
+      audio.removeEventListener('error', onStop);
+      audio.pause();
+      audio.removeAttribute('src');
+      audioRef.current = null;
+    };
   }, []);
 
   const toggle = useCallback((row: CosmeticSoundRow) => {
-    let audio = audioRef.current;
-    if (!audio) {
-      audio = new Audio();
-      audio.addEventListener('play', () => setPlayback({ key: keyRef.current, playing: true }));
-      for (const event of ['pause', 'ended', 'error']) {
-        audio.addEventListener(event, () => setPlayback(current => ({ ...current, playing: false })));
-      }
-      audioRef.current = audio;
-    }
+    const audio = audioRef.current;
+    if (!audio) return;
     if (keyRef.current === row.key && !audio.paused) {
       audio.pause();
       return;

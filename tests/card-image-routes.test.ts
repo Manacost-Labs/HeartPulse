@@ -105,6 +105,11 @@ try {
   assert.equal(placeholder.headers.get('x-card-image-source'), 'placeholder');
   assert.match(placeholder.headers.get('cache-control') || '', /max-age=300/);
 
+  image = { path: '/safe/composed.webp', source: 'composed' };
+  const composed = await get('/card-image/123/thumb.webp');
+  assert.equal(composed.headers.get('x-card-image-source'), 'composed');
+  assert.doesNotMatch(composed.headers.get('cache-control') || '', /immutable/, 'a drawn stand-in may be replaced by a real tile');
+
   image = { path: '/etc/passwd', source: 'placeholder' };
   const escaped = await get('/card-image/EX1_001/thumb.webp');
   assert.equal(escaped.status, 502);

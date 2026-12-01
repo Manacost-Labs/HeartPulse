@@ -3,7 +3,8 @@ import type { Readable } from 'node:stream';
 import { Router, type Request, type Response } from 'express';
 
 export type CardImageVariant = 'thumb' | 'full' | 'tile' | 'row' | 'portrait';
-export type CardImageSource = 'blizzard' | 'fallback' | 'placeholder';
+/** `composed`: an image drawn here as a stand-in (a deck row without a source tile); cached briefly like a placeholder. */
+export type CardImageSource = 'blizzard' | 'fallback' | 'composed' | 'placeholder';
 export type CardImageResult = { path: string; source: CardImageSource };
 
 export type CardImageRouterDependencies = {
@@ -65,7 +66,7 @@ export function createCardImageResponder(
       response.set('X-Card-Image-Source', image.source);
       response.set(
         'Cache-Control',
-        image.source === 'placeholder'
+        image.source === 'placeholder' || image.source === 'composed'
           ? responseFallbackCacheHeader
           : responseImmutableCacheHeader,
       );
