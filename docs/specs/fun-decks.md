@@ -10,8 +10,9 @@ field-by-field allowlist in `publicFunDecksPreviewData.ts`) and renders
 (`orderFunDecks()`), in the default tile view (`FunDeckTilesCard`). A tile
 carries the class, format and streamer, the «Новая» badge, the win rate (one
 decimal, «57,7%»), games, fun index and distance from the meta («Вне меты»), the
-reasons, the card list, the date of the data, the deck code as text and
-«Копировать код». The card list on the server is the answer's open `cards` and
+reasons, the card list, the date of the data, the deck code as text folded
+under «Показать код» (`DeckCodeReveal`, in the HTML but out of the tile's look)
+and «Копировать код». The card list on the server is the answer's open `cards` and
 `sideboards` (`funDeckSeed()`): each card links to
 `/standard/cards/<format>/<id>/` of the deck's own format (Wild decks to
 `wild`), a card outside the catalog is named without a link, and a card nobody
@@ -203,8 +204,10 @@ Every viewer sees every deck of the filter; there is no «Показать ещ�
 card requests its deck (`/api/deck/resolve`) when it comes within about one
 screen of the viewport; the first card does it at once.
 
-The «Как читаются оценки» block follows the detector in the dataset. The
-numbers come from `methodology` (from the dataset's `filters`:
+The «Как читаются оценки» block is closed inside «О странице» (a native
+`<details>` under the banner; its text stays in the server HTML), so the
+filters and decks start on the first screen. It follows the detector in the
+dataset. The numbers come from `methodology` (from the dataset's `filters`:
 `min_fun_score`, `ladder_member_sim`); a field the dataset does not publish is
 `null` and shows as «—», nothing is substituted, so the block keeps one height
 while the data loads. concept-v8 text: a deck is left out when it shares

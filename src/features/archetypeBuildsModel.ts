@@ -1,5 +1,6 @@
 import { isStandardMetaPeriod } from '../../shared/standardMetaPeriods';
 import { standardMetaPeriodLabel } from './standardMetaFilterModel';
+import { pluralRu } from '../shared/text/pluralRu';
 type BuildSample = { samplePeriod: string; sampleSource?: 'stats' | 'replays' };
 
 /**
@@ -15,4 +16,14 @@ export function buildsWindowNote(builds: readonly BuildSample[], pagePeriod: str
   const [period] = periods;
   if (!period.startsWith('past_') && !period.startsWith('patch_') && !period.endsWith('_ban')) return 'Сборки за всё дополнение';
   return isStandardMetaPeriod(period) ? `Сборки за период «${standardMetaPeriodLabel(period)}»` : null;
+}
+
+/**
+ * The gallery bar's count: «8 сборок», or «8 из 200 сборок» when the gallery shows a page of the archetype's
+ * builds, so the bar agrees with the «200» of the header and of the section's badge.
+ */
+export function buildsCountText(shown: number, total?: number): string {
+  return total !== undefined && total > shown
+    ? `${shown} из ${total} ${pluralRu(total, 'сборки', 'сборок', 'сборок')}`
+    : `${shown} ${pluralRu(shown, 'сборка', 'сборки', 'сборок')}`;
 }

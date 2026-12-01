@@ -80,17 +80,25 @@ try {
   assert.equal((await upstream5xx.service.loadCards('standard')).dataStatus, 'fresh',
     'a single upstream 5xx page must be retried');
 
-  // A persistent outage must still be explicit and must now be visible in logs.
+  // A persistent outage is explicit in the status and in logs. The copy verified
+  // seconds ago is the current library: no notice for the reader yet.
   now += 1_001;
   const outage = harness(directory, () => now, page => page === 2 ? timeout() : null);
   const degraded = await outage.service.loadCards('standard');
   assert.equal(degraded.dataStatus, 'stale');
   assert.equal(degraded.cacheSource, 'LKG');
-  assert.match(degraded.warning || '', /последняя сохранённая версия/);
+  assert.equal(degraded.warning, null, 'a copy verified seconds ago shows no stale-library notice');
   assert.equal(outage.attempts.get(2), 2, 'a failing page is retried exactly once');
   assert.equal(outage.catalogErrors.length, 1);
   assert.equal(outage.catalogErrors[0].format, 'standard');
   assert.match(outage.catalogErrors[0].message, /transport failed/);
+
+  // An hour without a confirmation from the source: the reader is told.
+  now += 60 * 60_000 + 1;
+  const longOutage = harness(directory, () => now, page => page === 2 ? timeout() : null);
+  const outdated = await longOutage.service.loadCards('standard');
+  assert.equal(outdated.dataStatus, 'stale');
+  assert.match(outdated.warning || '', /последняя сохранённая версия/);
 
   // Client errors are deterministic; retrying them only delays the fallback.
   now += 1_001;

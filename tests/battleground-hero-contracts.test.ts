@@ -107,6 +107,8 @@ const TIER_LIST_RUNTIME_NAMES = [
   'BATTLEGROUND_TIER_LISTS', 'battlegroundStrategyMetaLine', 'battlegroundTierCardStats', 'battlegroundTierListMetaLine',
   'TierListChoice', 'TierListChoices', 'TierListToolbar',
 ];
+// Hero figures written as Russian numbers (`4,06`, `23,1%`) by the hero cards, the ledger and the hero page.
+const HERO_FIGURE_NAMES = ['battlegroundDecimal', 'battlegroundPercent'];
 
 function parsedSource(relativePath: string, scriptKind: ts.ScriptKind): ts.SourceFile {
   const source = readFileSync(new URL(relativePath, import.meta.url), 'utf8');
@@ -128,7 +130,7 @@ for (const statement of publicEntry.statements) {
 }
 assert.deepEqual(publicTypeNames.sort(), [...CONTRACT_NAMES, 'BattlegroundHeroTierData', 'HeroAnalyticsCard', ...TIER_BUILDER_TYPE_NAMES, ...MINION_STATS_TYPE_NAMES, ...TIER_LIST_TYPE_NAMES].sort(),
   'the Battlegrounds public entry exposes the hero catalog and tier-data contracts');
-assert.deepEqual(publicRuntimeNames.sort(), [...RUNTIME_CONTRACT_NAMES, ...ANALYTICS_CONTRACT_NAMES, 'LibraryControls', 'createBattlegroundLibraryResource', 'fetchBattlegroundMinionStats', 'useBattlegroundLibraryData', ...TIER_BUILDER_RUNTIME_NAMES, ...TIER_LIST_RUNTIME_NAMES].sort(),
+assert.deepEqual(publicRuntimeNames.sort(), [...RUNTIME_CONTRACT_NAMES, ...ANALYTICS_CONTRACT_NAMES, 'LibraryControls', 'createBattlegroundLibraryResource', 'fetchBattlegroundMinionStats', 'useBattlegroundLibraryData', ...TIER_BUILDER_RUNTIME_NAMES, ...TIER_LIST_RUNTIME_NAMES, ...HERO_FIGURE_NAMES].sort(),
   'the Battlegrounds public entry exposes the image policy, legacy bridge, tier resource and library controls');
 
 const heroCatalogModel = parsedSource(
@@ -206,8 +208,8 @@ const HERO_DETAIL_CONSUMERS: Array<[string, string[], string[]]> = [
   ['BattlegroundHeroDetailView.tsx', ['HeroAnalyticsCard'], []],
   ['BattlegroundHeroDetailAnalytics.tsx', [], ANALYTICS_CONTRACT_NAMES],
   ['battlegroundHeroDetailMedia.ts', [], ['battlegroundFullCardImage', 'preferredBattlegroundHeroImage']],
-  ['battlegroundHeroDetailModel.ts', ['HeroAnalyticsCard'], []],
-  ['BattlegroundHeroDetailReliquary.tsx', [], []],
+  ['battlegroundHeroDetailModel.ts', ['HeroAnalyticsCard'], ['battlegroundPercent']],
+  ['BattlegroundHeroDetailReliquary.tsx', [], ['battlegroundPercent']],
   ['BattlegroundHeroDetailIdentity.tsx', [], []],
   ['BattlegroundHeroDetailGallery.tsx', [], []],
   ['BattlegroundHeroDetailLightbox.tsx', [], []],
@@ -248,7 +250,9 @@ assertConsumerImports('../src/features/BgLibraryListPage.tsx', [], ['LibraryCont
 const ledgerSource = assertConsumerImports(
   '../src/features/BattlegroundHeroLedger.tsx',
   CONTRACT_NAMES.filter(name => name !== 'BattlegroundHeroRelatedCard'),
+  HERO_FIGURE_NAMES,
 );
+assertConsumerImports('../src/features/BattlegroundHeroCard.tsx', [], HERO_FIGURE_NAMES);
 assert.equal(
   ledgerSource.statements.some(statement => (
     ts.isImportDeclaration(statement)
@@ -264,15 +268,17 @@ const battlegroundPublicEdges = analyzeModuleBoundaries({ rootDir: PROJECT_ROOT 
   .map(({ source, target, kind }) => ({ source, target, kind }));
 assert.deepEqual(battlegroundPublicEdges, [
   ...([
+    ['src/features/BattlegroundHeroCard.tsx', 'runtime'],
     ['src/features/BattlegroundHeroDetailAnalytics.tsx', 'runtime'],
     ['src/features/battlegroundHeroDetailMedia.ts', 'runtime'],
-    ['src/features/battlegroundHeroDetailModel.ts', 'type'],
+    ['src/features/battlegroundHeroDetailModel.ts', 'runtime'],
+    ['src/features/BattlegroundHeroDetailReliquary.tsx', 'runtime'],
     ['src/features/BattlegroundHeroDetailView.tsx', 'type'],
   ] as const).map(([source, kind]) => ({ source, target: 'src/modules/battlegrounds/public.ts', kind })),
   {
     source: 'src/features/BattlegroundHeroLedger.tsx',
     target: 'src/modules/battlegrounds/public.ts',
-    kind: 'type',
+    kind: 'runtime',
   },
   { source: 'src/features/battlegroundHeroListState.ts', target: 'src/modules/battlegrounds/public.ts', kind: 'type' },
   { source: 'src/features/BattlegroundHeroTierList.tsx', target: 'src/modules/battlegrounds/public.ts', kind: 'runtime' },

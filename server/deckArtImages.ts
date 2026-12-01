@@ -1,14 +1,20 @@
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import type { CardImageResult } from './cardImageRoutes.js';
+import { composeDeckRow, type DeckRowCard } from './deckArtRow.js';
 
 /**
  * Deck-list art for the fun-deck views.
  *
  * `row` is the deck-builder tile that Kolodahs renders (mana gem, outlined
  * name, art, legendary star), cut down from a 640x128 PNG of ~115 KB to a
- * 400x80 WebP of ~7 KB. `portrait` is the square card art behind the round
+ * 400x80 WebP of ~7 KB. A card Kolodahs has no tile for (catalog-only event
+ * cards) gets the same layout composed here from its square art
+ * (`deckArtRow.ts`). Such a composed row is an approximation: it is kept apart
+ * from real tiles, re-checked after `composedTtlMs` (Kolodahs may add the tile)
+ * and served as `composed`, which the route caches briefly, not as immutable.
+ * `portrait` is the square card art behind the round
  * portraits: HearthstoneJSON pads newer art with white bars up to 256x256, so
  * the bars are trimmed before the centre square is taken.
  */
@@ -45,6 +51,10 @@ export type DeckArtImageDependencies = {
   /** A timeout, network error, 429 or 5xx blocks the card only briefly: the source is likely to recover. */
   transientFailureTtlMs?: number;
   timeoutMs?: number;
+  /** Font of a composed row's cost and name (the site's HSDisplay); the system sans without it. */
+  fontFile?: string;
+  /** How long a composed row is served before Kolodahs is asked again for a real tile. */
+  composedTtlMs?: number;
 };
 
 export type SquareCrop = { left: number; top: number; size: number };
@@ -100,6 +110,15 @@ function isKolodaUpload(value: unknown, catalogBaseUrl: string): value is string
   }
 }
 
+/** Cost, name and rarity of a Kolodahs card, when it has all three to draw its row. */
+function rowCard(card: Record<string, unknown>): DeckRowCard | null {
+  const names = record(card.name);
+  const name = String(names.ru || names.en || '').trim();
+  const cost = Number(card.mana_cost);
+  if (!name || !Number.isInteger(cost) || cost < 0) return null;
+  return { name, cost, legendary: String(card.rarity ?? '').toUpperCase() === 'LEGENDARY' };
+}
+
 /** The source answered and has no such art: retrying soon will not help. */
 class DeckArtMissingError extends Error {}
 
@@ -114,14 +133,22 @@ export function createDeckArtImages(dependencies: DeckArtImageDependencies) {
   const failureTtlMs = dependencies.failureTtlMs ?? 10 * 60_000;
   const transientFailureTtlMs = dependencies.transientFailureTtlMs ?? 60_000;
   const timeoutMs = dependencies.timeoutMs ?? 15_000;
+  const composedTtlMs = dependencies.composedTtlMs ?? 24 * 60 * 60_000;
   const artBaseUrl = (dependencies.artBaseUrl ?? 'https://art.hearthstonejson.com/v1/256x').replace(/\/$/, '');
   const catalogBaseUrl = dependencies.catalogBaseUrl.replace(/\/$/, '');
   const jobs = new Map<string, Promise<CardImageResult>>();
   const failedUntil = new Map<string, number>();
 
-  const cachePath = (cardId: string, variant: DeckArtVariant) => {
+  const cachePath = (cardId: string, variant: DeckArtVariant, composed = false) => {
     const safeId = cardId.replace(/[^A-Za-z0-9_]/g, '').slice(0, 80) || 'unknown';
-    return join(dependencies.cacheDir, `${safeId}-${variant}-fallback-${DECK_ART_CACHE_VERSION}.webp`);
+    return join(dependencies.cacheDir, `${safeId}-${variant}-${composed ? 'composed' : 'fallback'}-${DECK_ART_CACHE_VERSION}.webp`);
+  };
+  const freshComposed = (path: string) => {
+    try {
+      return now() - statSync(path).mtimeMs < composedTtlMs;
+    } catch {
+      return false;
+    }
   };
 
   const download = async (url: string): Promise<{ status: number; body: Buffer | null }> => {
@@ -134,7 +161,7 @@ export function createDeckArtImages(dependencies: DeckArtImageDependencies) {
     return { status: response.status, body: body.length ? body : null };
   };
 
-  const kolodaTile = async (cardId: string): Promise<Buffer> => {
+  const kolodaTile = async (cardId: string): Promise<{ body: Buffer; composed: boolean }> => {
     const response = await fetchSource(`${catalogBaseUrl}/constructed-cards/${encodeURIComponent(cardId)}`, {
       headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
       signal: AbortSignal.timeout(timeoutMs),
@@ -146,13 +173,14 @@ export function createDeckArtImages(dependencies: DeckArtImageDependencies) {
     const payload = record(await response.json());
     const card = record(payload.data ?? payload);
     const tile = record(card.images).tile ?? card.tile_image_url;
-    if (!isKolodaUpload(tile, catalogBaseUrl)) throw new DeckArtMissingError('Kolodahs card has no deck tile');
-    const image = await download(tile);
-    if (!image.body) {
-      const message = `Kolodahs tile HTTP ${image.status}`;
-      throw image.status === 404 ? new DeckArtMissingError(message) : new Error(message);
-    }
-    return image.body;
+    const image = isKolodaUpload(tile, catalogBaseUrl) ? await download(tile) : null;
+    if (image?.body) return { body: image.body, composed: false };
+    if (image && image.status !== 404) throw new Error(`Kolodahs tile HTTP ${image.status}`);
+    const known = rowCard(card);
+    if (!known) throw new DeckArtMissingError(image ? `Kolodahs tile HTTP ${image.status}` : 'Kolodahs card has no deck tile');
+    const art = await squareArt(cardId);
+    const { data, info } = await sharp(art).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    return { body: await composeDeckRow(known, art, artSquareCrop(data, info.width, info.height, info.channels), dependencies.fontFile), composed: true };
   };
 
   const squareArt = async (cardId: string): Promise<Buffer> => {
@@ -166,13 +194,16 @@ export function createDeckArtImages(dependencies: DeckArtImageDependencies) {
     throw new DeckArtMissingError('Card art not found');
   };
 
-  const render = async (cardId: string, variant: DeckArtVariant, outPath: string) => {
+  const render = async (cardId: string, variant: DeckArtVariant): Promise<CardImageResult> => {
+    const outPath = cachePath(cardId, variant);
     if (variant === 'row') {
-      await sharp(await kolodaTile(cardId))
+      const tile = await kolodaTile(cardId);
+      const path = tile.composed ? cachePath(cardId, variant, true) : outPath;
+      await sharp(tile.body)
         .resize({ ...DECK_ROW_SIZE, fit: 'cover' })
         .webp({ quality: 82, effort: 4 })
-        .toFile(outPath);
-      return;
+        .toFile(path);
+      return { path, source: tile.composed ? 'composed' : 'fallback' };
     }
     const source = await squareArt(cardId);
     const { data, info } = await sharp(source).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -182,11 +213,14 @@ export function createDeckArtImages(dependencies: DeckArtImageDependencies) {
       .resize({ width: DECK_PORTRAIT_SIZE, height: DECK_PORTRAIT_SIZE })
       .webp({ quality: 80, effort: 4 })
       .toFile(outPath);
+    return { path: outPath, source: 'fallback' };
   };
 
   const ensure = (cardId: string, variant: DeckArtVariant): Promise<CardImageResult> => {
     const outPath = cachePath(cardId, variant);
     if (existsSync(outPath)) return Promise.resolve({ path: outPath, source: 'fallback' });
+    const composedPath = cachePath(cardId, variant, true);
+    if (variant === 'row' && freshComposed(composedPath)) return Promise.resolve({ path: composedPath, source: 'composed' });
     const key = `${variant}:${cardId}`;
     const blockedUntil = failedUntil.get(key) ?? 0;
     if (blockedUntil > now()) return Promise.reject(new Error(`Deck ${variant} art recently unavailable`));
@@ -195,9 +229,9 @@ export function createDeckArtImages(dependencies: DeckArtImageDependencies) {
     const job = withSlot(async () => {
       mkdirSync(dependencies.cacheDir, { recursive: true });
       try {
-        await render(cardId, variant, outPath);
+        const result = await render(cardId, variant);
         failedUntil.delete(key);
-        return { path: outPath, source: 'fallback' as const };
+        return result;
       } catch (error) {
         // Unknown ids must not grow the memory without bound: the oldest failure goes first.
         if (failedUntil.size >= MAX_REMEMBERED_FAILURES) failedUntil.delete(failedUntil.keys().next().value as string);

@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import { sendDatasetJsonCached } from './datasetCacheResponse.js';
+import { distinctArchetypeLabels } from './modules/constructedArchetypes/public.js';
 import { inferStandardMetaClass, type StandardMetaClassKey } from './standardMetaClasses.js';
 import { mountPublicStandardMatchups, type PublicStandardMatchupsCacheEntry } from './standardMatchupPublicSlice.js';
 import {
@@ -55,6 +56,9 @@ export function transformHsguruMatchups(
   const headers = Array.isArray(table?.headers) ? table.headers.map(item => String(item ?? '').trim()) : [];
   const rows: unknown[] = Array.isArray(table?.rows) ? table.rows : [];
   const popularityRow = Array.isArray(rows[0]) ? rows[0] : [];
+  const labels = distinctArchetypeLabels([
+    ...headers.slice(2), ...rows.slice(1).map(row => (Array.isArray(row) ? String(row[1] ?? '').trim() : '')),
+  ].filter(Boolean), options.translate);
   const columns: Array<{ name: string; label: string; classKey: StandardMetaClassKey | null; popularity: string | null }> = [];
   const columnIndexes: number[] = [];
   for (let index = 2; index < headers.length; index += 1) {
@@ -63,7 +67,7 @@ export function transformHsguruMatchups(
     columnIndexes.push(index);
     columns.push({
       name,
-      label: options.translate(name),
+      label: labels.get(name) ?? name,
       classKey: inferStandardMetaClass(name),
       popularity: String(popularityRow[index - 2] ?? '').trim() || null,
     });
@@ -77,7 +81,7 @@ export function transformHsguruMatchups(
     if (!archetype) continue;
     dataRows.push({
       archetype,
-      archetypeLabel: options.translate(archetype),
+      archetypeLabel: labels.get(archetype) ?? archetype,
       classKey: inferStandardMetaClass(archetype),
       winrate: parseMatchupNumber(row[0]),
       cells: columns.map((column, position) => ({
@@ -162,7 +166,7 @@ export function createStandardMatchupRouter(dependencies: StandardMatchupRouterD
       );
     }
 
-    const key = `${dependencies.redisKey(slice)}:without-other-v3`;
+    const key = `${dependencies.redisKey(slice)}:without-other-v4`;
     try {
       const redisCached = await dependencies.redisGet(key);
       if (redisCached) {
@@ -187,7 +191,7 @@ export function createStandardMatchupRouter(dependencies: StandardMatchupRouterD
       const updatedMs = data.updatedAt ? Date.parse(data.updatedAt) : Number.NaN;
       const updatedToken = Number.isFinite(updatedMs) ? updatedMs.toString(36) : timestamp.toString(36);
       const sliceToken = [slice.format, slice.rank, data.period ?? slice.period ?? 'default', slice.minGames].join('-');
-      const etag = `"standard-matchups-v8-${sliceToken}-${updatedToken}-${data.rows.length}-${data.columns.length}-${data.translationSource}"`;
+      const etag = `"standard-matchups-v9-${sliceToken}-${updatedToken}-${data.rows.length}-${data.columns.length}-${data.translationSource}"`;
       dependencies.memoryCache.set(sliceKey, {
         data,
         etag,

@@ -211,22 +211,24 @@ test('with data each hub shows its open layer with the date and nothing closed; 
     return assert.fail(`${path} was not regenerated; reads ${JSON.stringify(state.reads.slice(-10))}; ${next.output().slice(-300)}`);
   };
   try {
+    // Each row: the name, then every figure as its label and value.
     const expected = {
-      '/standard/': ['Сейчас в Стандарте', 'Данные на', '20 ноября 2026, 02:00 МСК', '· источник HSGuru',
-        'Самые популярные архетипы: Алмаз — Легенда',
-        'Зоолок', '— винрейт 61,0%, популярность 20,4%, 14 800 игр',
-        'Шаман К\'туна', '— винрейт 58,2%, популярность 12,1%, 5 400 игр',
-        'Н\'зот Чернокнижник — винрейт 57,4%, популярность 3,3%, 258 игр'],
-      '/wild/': ['Сейчас в Вольном формате', 'Данные на', '20 ноября 2026, 02:00 МСК', '· источник HSGuru',
-        'Самые популярные архетипы Вольного',
-        'Чернокнижник на Элвинских вепрях — винрейт 57,6%, популярность 9,5%, 170 577 игр',
-        'Пират Воин — винрейт 61,7%, популярность 6,5%, 116 383 игр'],
+      '/standard/': ['Сейчас в Стандарте', 'Самые популярные архетипы: Алмаз — Легенда',
+        'Данные на', '20 ноября 2026, 02:00 МСК', '· источник HSGuru',
+        'Зоолок', 'винрейт', '61,0%', 'популярность', '20,4%', 'игры', '14 800',
+        'Шаман К\'туна', 'винрейт', '58,2%', 'популярность', '12,1%', 'игры', '5 400',
+        'Н\'зот Чернокнижник', 'винрейт', '57,4%', 'популярность', '3,3%', 'игры', '258'],
+      '/wild/': ['Сейчас в Вольном формате', 'Самые популярные архетипы Вольного',
+        'Данные на', '20 ноября 2026, 02:00 МСК', '· источник HSGuru',
+        'Чернокнижник на Элвинских вепрях', 'винрейт', '57,6%', 'популярность', '9,5%', 'игры', '170 577',
+        'Пират Воин', 'винрейт', '61,7%', 'популярность', '6,5%', 'игры', '116 383'],
     };
     const html = {};
     // A row of the fixture marks the copy made from this Express (a build next to a live API may carry other data).
-    const fixtureRow = { '/standard/': 'Зоолок', '/arena/': 'Класс death-knight — 57,3%, 120 011 забегов', '/battlegrounds/': 'Герой 0',
-      '/wild/': 'Пират Воин — винрейт 61,7%, популярность 6,5%, 116 383 игр' };
-    for (const [path, row] of Object.entries(fixtureRow)) html[path] = await regenerated(path, block => block?.includes(row) ?? false);
+    const fixtureRow = { '/standard/': ['Зоолок', 'винрейт', '61,0%'], '/arena/': ['Класс death-knight', 'винрейт', '57,3%', 'забеги', '120 011'],
+      '/battlegrounds/': ['Герой 0'], '/wild/': ['Пират Воин', 'винрейт', '61,7%', 'популярность', '6,5%', 'игры', '116 383'] };
+    const holds = (block, row) => `|${block.join('|')}|`.includes(`|${row.join('|')}|`);
+    for (const [path, row] of Object.entries(fixtureRow)) html[path] = await regenerated(path, block => (block ? holds(block, row) : false));
     for (const [path, rows] of Object.entries(expected)) assert.deepEqual(nowBlock(html[path]), rows, `${path} open block`);
     // A strong archetype links to its page; one below the sample threshold does not (its page is not indexed).
     assert.match(html['/standard/'], /<a href="\/standard\/archetypes\/standard\/zoolock\/">Зоолок<\/a>/);
@@ -235,14 +237,15 @@ test('with data each hub shows its open layer with the date and nothing closed; 
     assert.doesNotMatch(html['/wild/'], /href="\/standard\/archetypes\/wild\/[a-z0-9]/, 'the hub links no Wild archetype page');
 
     const arena = nowBlock(html['/arena/']);
-    assert.deepEqual(arena.slice(0, 6), ['Сейчас на Арене', 'Данные на', '15 ноября 2026, 20:00 МСК', '· источник HSReplay',
-      'Классы по проценту побед', 'Класс death-knight — 57,3%, 120 011 забегов']);
+    assert.deepEqual(arena.slice(0, 10), ['Сейчас на Арене', 'Классы по проценту побед', 'Данные на', '15 ноября 2026, 20:00 МСК',
+      '· источник HSReplay', 'Класс death-knight', 'винрейт', '57,3%', 'забеги', '120 011']);
     assert.equal(arena.filter(row => row.startsWith('Класс ')).length, 11, 'all eleven classes in order');
     assert.ok(arena.includes('Карты с самым высоким винрейтом'), 'the best cards of the open tier list');
     const heroes = nowBlock(html['/battlegrounds/']);
-    assert.deepEqual([heroes[0], heroes[1], heroes[2]], ['Сейчас на Полях сражений', 'Данные на', '18 ноября 2026, 20:01 МСК']);
-    assert.ok(heroes.includes('Лучшие герои: одиночная игра, рейтинг «Топ 50%»'));
-    assert.match(html['/battlegrounds/'], /<a href="\/heroes\/1000\/">Герой 0<\/a> — тир A, среднее место 3,21, топ-4 49,4%<\/li>/);
+    assert.deepEqual(heroes.slice(0, 4), ['Сейчас на Полях сражений', 'Лучшие герои: одиночная игра, рейтинг «Топ 50%»',
+      'Данные на', '18 ноября 2026, 20:01 МСК']);
+    assert.ok(holds(heroes, ['Герой 0', 'тир', 'A', 'среднее место', '3,21', 'топ-4', '49,4%']), 'a hero row with its figures');
+    assert.match(html['/battlegrounds/'], /<a href="\/heroes\/1000\/">Герой 0<\/a>/);
 
     for (const [path, page] of Object.entries(html)) {
       const payload = [...page.matchAll(/<script>self\.__next_f\.push\(([\s\S]*?)\)<\/script>/g)].map(match => match[1]).join('\n');

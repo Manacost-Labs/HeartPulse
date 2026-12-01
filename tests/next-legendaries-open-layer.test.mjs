@@ -71,7 +71,7 @@ test('the guest HTML of /legendaries/ carries the open groups and no paid value'
     for (const name of ['Изера Неспящая, Аспект Сновидений', 'Бета Властелин', 'Гамма Страж', 'Спутник Первый', 'Спутник Третий']) {
       assert.ok(html.includes(name), `${name} is in the server HTML`);
     }
-    assert.match(html, /61\.4%/, 'winrate');
+    assert.match(html, /61,4%/, 'winrate, written as a Russian number');
     assert.match(html, /Выборка: 4\s210 игр/, 'sample');
     assert.match(html, /Источник: HSReplay/, 'source');
     assert.match(html, /<time dateTime="2026-11-18T09:30:00\.000Z">18\.11\.2026 12:30 МСК<\/time>/, 'date');

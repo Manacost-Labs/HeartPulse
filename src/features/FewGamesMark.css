@@ -1,0 +1,15 @@
+/* The «мало игр» chip of the meta cards and table and of the archetype catalog: muted paper, never a warning red. */
+.few-games-mark {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0 0.3rem;
+  border-radius: 3px;
+  color: #6a4f36;
+  background: rgba(102, 63, 27, 0.12);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.45;
+  white-space: nowrap;
+  vertical-align: 0.06em;
+  cursor: help;
+}

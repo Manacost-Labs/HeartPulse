@@ -716,11 +716,15 @@ function assertLayout(path, layout) {
     // /legendaries keeps a short banner on a phone (min-height 96px in LegendariesOpenLayer.css, ~98px with
     // its title) so the name, composition and winrate of the first group fit a 390×844 first screen.
     // /tierlist and /classes do the same (TierListPage.css and ClassesPage.css, #410): the open data is the first screen.
-    const expectedHeight = routePath === '/faq' ? (layout.mobile ? 180 : 210)
+    // Other phone banners are at least 14.5rem (232px, tokens.css) and grow with a longer title or summary
+    // (docs/specs/public-page-headers.md); the cap keeps the page data on a 390×844 first screen.
+    const expectedHeight = routePath === '/faq' ? (layout.mobile ? [180, 200] : 210)
       : (routePath === '/legendaries' || routePath === '/tierlist') && layout.mobile ? 98
-        : routePath === '/classes' && layout.mobile ? 96 : (layout.mobile ? 360 : 320);
-    if (Math.abs(layout.bannerHeight - expectedHeight) > 1) {
-      failures.push(`${path}: shared banner height changed (${layout.bannerHeight}px; expected ${expectedHeight}px)`);
+        : routePath === '/classes' && layout.mobile ? 96 : (layout.mobile ? [232, 300] : 320);
+    const [low, high] = Array.isArray(expectedHeight) ? expectedHeight : [expectedHeight, expectedHeight];
+    if (layout.bannerHeight < low - 1 || layout.bannerHeight > high + 1) {
+      const expected = low === high ? `${low}px` : `${low}–${high}px`;
+      failures.push(`${path}: shared banner height changed (${layout.bannerHeight}px; expected ${expected})`);
     }
   }
 
@@ -3133,7 +3137,7 @@ for (const [device, viewport] of [
       || !standardMetaTableState.rowLinkCovers || standardMetaTableState.actionButtons !== 0
       || standardMetaTableState.archetypeHref !== '/standard/archetypes/standard/qa-evenlock/'
       || standardMetaTableState.english !== 'Evenlock' || standardMetaTableState.intervals !== 5
-      || standardMetaTableState.deltas < 4 || standardMetaTableState.sparklines !== 4 || standardMetaTableState.lowSample !== 1
+      || standardMetaTableState.deltas < 4 || standardMetaTableState.sparklines !== 4 || standardMetaTableState.lowSample !== 2
       || (device !== 'mobile' && standardMetaTableState.rowHeight > 60)
       || standardMetaTableState.pageOverflow) {
       failures.push(`standard meta table [${device}]: structure or responsive containment regressed (${JSON.stringify(standardMetaTableState)})`);
@@ -3181,7 +3185,7 @@ for (const [device, viewport] of [
     if (standardMetaTiersState.badges !== 5 || !standardMetaTiersState.tiers.startsWith('S:')
       || standardMetaTiersState.firstChip !== 'Чётный Чернокнижник'
       || standardMetaTiersState.firstHref !== '/standard/archetypes/standard/qa-evenlock/'
-      || standardMetaTiersState.lowSample !== 1 || !standardMetaTiersState.method.includes('нижней границе 90%')
+      || standardMetaTiersState.lowSample !== 2 || !standardMetaTiersState.method.includes('нижней границе 90%')
       || standardMetaTiersState.pageOverflow) {
       failures.push(`standard meta tiers [${device}]: tier groups or containment regressed (${JSON.stringify(standardMetaTiersState)})`);
     }
@@ -4711,7 +4715,16 @@ for (const [device, viewport] of [
       const shown = node => { const box = node?.getBoundingClientRect(); return Boolean(box && box.width > 0 && box.height > 0); };
       const links = element.querySelector('.home-arena-directory__links');
       const linkStyles = links ? getComputedStyle(links) : null;
+      // One look for every tile: same title type and padding, no coloured inset rail.
+      const tileLooks = new Set(Array.from(element.querySelectorAll('.home-arena-directory__link'), tile => {
+        const title = tile.querySelector('strong');
+        return [getComputedStyle(tile).padding, title ? getComputedStyle(title).font : ''].join('|');
+      }));
+      const insetRail = Array.from(element.querySelectorAll('.home-arena-directory__link'))
+        .some(tile => getComputedStyle(tile).boxShadow.includes('inset'));
       return {
+        tileLooks: tileLooks.size,
+        insetRail,
         headingMargin: headingRow ? getComputedStyle(headingRow).marginBottom : '',
         labelColor: signLabel ? getComputedStyle(signLabel).color : '',
         labelSize: signLabel ? getComputedStyle(signLabel).fontSize : '',
@@ -4724,7 +4737,9 @@ for (const [device, viewport] of [
         gridBackground: linkStyles?.backgroundColor || '',
       };
     });
-    if (desktopArenaDirectory.headingMargin !== '16px'
+    if (desktopArenaDirectory.tileLooks !== 1
+      || desktopArenaDirectory.insetRail
+      || desktopArenaDirectory.headingMargin !== '16px'
       || desktopArenaDirectory.labelColor !== 'rgb(239, 197, 104)'
       || desktopArenaDirectory.labelSize !== '11px'
       || desktopArenaDirectory.headingColor !== 'rgb(255, 240, 200)'
@@ -4748,7 +4763,12 @@ for (const [device, viewport] of [
       const featured = element.querySelector('.home-bg-directory__link[data-featured="true"]');
       const featuredStyles = featured ? getComputedStyle(featured) : null;
       const featuredLabel = featured?.querySelector('small');
+      const tileLooks = new Set(Array.from(element.querySelectorAll('.home-bg-directory__link'), tile => {
+        const title = tile.querySelector('strong');
+        return [getComputedStyle(tile).padding, title ? getComputedStyle(title).font : ''].join('|');
+      }));
       return {
+        tileLooks: tileLooks.size,
         overflow: rootStyles.overflow,
         border: rootStyles.borderTopWidth,
         radius: rootStyles.borderRadius,
@@ -4772,7 +4792,8 @@ for (const [device, viewport] of [
         featuredLabelShown: shown(featuredLabel),
       };
     });
-    if (desktopBgDirectory.overflow !== 'visible'
+    if (desktopBgDirectory.tileLooks !== 1
+      || desktopBgDirectory.overflow !== 'visible'
       || desktopBgDirectory.border !== '0px'
       || desktopBgDirectory.radius !== '0px'
       || desktopBgDirectory.color !== 'rgb(48, 37, 28)'
@@ -4788,10 +4809,10 @@ for (const [device, viewport] of [
       || desktopBgDirectory.gridPadding !== '11.2px'
       || desktopBgDirectory.gridBorder !== '66px'
       || desktopBgDirectory.gridBackground !== 'rgb(195, 167, 126)'
-      || desktopBgDirectory.featuredHeight !== '164px'
+      || desktopBgDirectory.featuredHeight !== '0px'
       || desktopBgDirectory.featuredRadius !== '0px'
       || desktopBgDirectory.featuredColor !== 'rgb(62, 47, 35)'
-      || desktopBgDirectory.featuredBackground !== 'rgba(255, 245, 218, 0.52)'
+      || desktopBgDirectory.featuredBackground !== 'rgba(255, 245, 218, 0.48)'
       || desktopBgDirectory.featuredLabelShown) {
       failures.push(`home Battlegrounds directory: desktop frame changed (${JSON.stringify(desktopBgDirectory)})`);
     }
@@ -5199,7 +5220,7 @@ for (const [device, viewport] of [
     if (mobileBgDirectory.headingSize !== '20.8px'
       || mobileBgDirectory.gridPadding !== '0px'
       || mobileBgDirectory.gridBorder !== '30px'
-      || mobileBgDirectory.featuredHeight !== '124px'
+      || mobileBgDirectory.featuredHeight !== '0px'
       || mobileBgDirectory.featuredPadding !== '12.48px'
       || mobileBgDirectory.gridWidth > mobileBgDirectory.viewportWidth) {
       failures.push(`home Battlegrounds directory: mobile frame changed (${JSON.stringify(mobileBgDirectory)})`);

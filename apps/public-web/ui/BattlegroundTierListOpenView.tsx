@@ -8,6 +8,7 @@ import type { PaywallAccessState } from '@/src/components/PaywallGate';
 import {
   buildsPath, parsePublicBattlegroundBuilds, type PublicBattlegroundBuilds, type PublicBuildCard,
 } from '@/apps/public-web/lib/publicBattlegroundBuildsData';
+import { battlegroundBuildTitle } from '@/apps/public-web/lib/publicBattlegroundBuildTitle';
 
 const TIERS = ['S', 'A', 'B', 'C', 'D'] as const;
 const UNAVAILABLE = 'Сборки временно недоступны. Попробуйте позже.';
@@ -21,7 +22,7 @@ const card = (entry: PublicBuildCard) => ({
 /** The open builds as the tier-list answer the subscriber's view reads (`list: strategies`, entries by tier). */
 function openBuildsTierList(data: PublicBattlegroundBuilds) {
   const tiers = Object.fromEntries(TIERS.map(tier => [tier, data.builds.filter(build => build.tier === tier).map(build => ({
-    key: build.key, tier, title: build.title, description: build.description, difficulty: build.difficulty,
+    key: build.key, tier, title: battlegroundBuildTitle(build.title), description: build.description, difficulty: build.difficulty,
     archetype: build.archetype, avgPlacement: build.avgPlacement,
     coreCards: build.coreCards.map(card), additionalCards: build.additionalCards.map(card),
   }))]));

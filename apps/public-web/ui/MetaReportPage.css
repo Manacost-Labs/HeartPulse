@@ -1,59 +1,156 @@
-/* Weekly meta report and its archive: one readable column, wide tables scroll inside their own box. */
+/* Weekly meta report and its archive: the shared page banner, then one readable column; wide tables scroll inside their own box. */
 .meta-report {
-  max-width: 980px;
+  max-width: 1080px;
   margin: 0 auto;
-  color: var(--arena-ink);
+  color: var(--arena-ink, #30251c);
   overflow-wrap: anywhere;
 }
 
-.meta-report h1 {
-  margin: 0 0 16px;
+/* The legacy content rules paint text slate-blue on these surfaces; the report keeps the parchment ink. */
+.meta-report :is(h2, h3, p, li, th, td) { color: var(--arena-ink, #30251c); }
+
+.meta-report a {
+  color: var(--arena-red, #8d171d);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(141, 23, 29, 0.35);
+  text-underline-offset: 3px;
+}
+
+.meta-report a:hover { text-decoration-color: currentColor; }
+
+.meta-report a:focus-visible,
+.meta-report summary:focus-visible {
+  outline: 2px solid var(--arena-gold, #d9ab49);
+  outline-offset: 2px;
+}
+
+.meta-report > section {
+  margin: 0 0 20px;
+  padding: 16px 0 0;
+  border-top: 1px solid rgba(92, 54, 24, 0.22);
 }
 
 .meta-report h2 {
-  margin: 28px 0 12px;
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  line-height: 1.15;
 }
 
 .meta-report h3 {
   margin: 16px 0 8px;
   font-size: 1rem;
+  font-weight: 800;
 }
 
 .meta-report p {
-  margin: 0 0 12px;
-  line-height: 1.6;
+  margin: 0 0 10px;
+  line-height: 1.55;
 }
 
-.meta-report__crumbs,
-.meta-report__note,
+.meta-report__crumbs {
+  margin: 0 0 10px;
+  color: var(--archetype-muted, #735e49);
+  font-size: 0.8125rem;
+}
+
+.meta-report__crumbs a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.meta-report__crumbs a:hover { color: var(--arena-ink, #30251c); }
+
+/* The meta line of the banner: the date of the snapshot and the sources. */
+.section-banner-modern .meta-report__lead {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.meta-report .meta-report__note {
+  color: var(--archetype-muted, #735e49);
+  font-size: 0.875rem;
+}
+
 .meta-report__delta,
 .meta-report__new {
-  font-size: 0.875rem;
+  color: var(--archetype-muted, #735e49);
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
-.meta-report__lead {
-  font-size: 0.875rem;
+.meta-report__delta { display: block; }
+
+.meta-report__new {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid rgba(47, 122, 62, 0.4);
+  border-radius: 4px;
+  color: #2f7a3e;
+  white-space: nowrap;
 }
 
-/* The one methodology note that changes how the figures read: collapsed, beside the date, the same for everyone. */
+/* The one methodology note that changes how the figures read: collapsed, under the banner, the same for everyone. */
 .meta-report__about {
-  margin: 0 0 12px;
+  margin: 0 0 20px;
+  border: 1px solid rgba(92, 54, 24, 0.3);
+  border-radius: 6px;
+  color: var(--arena-ink, #30251c);
+  background: rgba(255, 248, 219, 0.55);
   font-size: 0.875rem;
+  line-height: 1.5;
 }
+
+.meta-report__about[open] { padding-bottom: 12px; }
 
 .meta-report__about summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-weight: 700;
+  list-style: none;
   cursor: pointer;
 }
 
+.meta-report__about summary::-webkit-details-marker { display: none; }
+
+.meta-report__about summary::before {
+  color: var(--arena-red, #8d171d);
+  transition: transform var(--motion-fast) var(--motion-ease);
+  content: '\25B8' / '';
+}
+
+.meta-report__about[open] summary::before { transform: rotate(90deg); }
+
+.meta-report__about:not([open]) { width: fit-content; max-width: 100%; }
+.meta-report__about[open] { padding-inline: 14px; }
+.meta-report__about[open] summary { margin-inline: -14px; }
+
+/* The site's native data table: warm header, zebra rows, figures right-aligned in tabular digits. */
 .meta-report__table {
   max-width: 100%;
+  margin: 0 0 10px;
   overflow-x: auto;
+  border: 1px solid rgba(92, 54, 24, 0.3);
+  border-radius: 6px;
+  background: rgba(255, 249, 233, 0.6);
+  overscroll-behavior-inline: contain;
 }
 
 .meta-report__table table {
   width: 100%;
   min-width: 34rem;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
 }
 
 /* Figures never break inside a number; on a phone the table scrolls inside its box instead. */
@@ -64,30 +161,184 @@
 
 .meta-report__table th,
 .meta-report__table td {
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--arena-paper-line);
+  padding: 8px 12px;
+  border-bottom: 1px solid #ddcfb1;
   text-align: left;
   vertical-align: top;
 }
 
-.meta-report__delta {
-  display: block;
+.meta-report__table thead th {
+  color: var(--archetype-muted, #735e49);
+  background: #efe0be;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.meta-report__list,
-.meta-report__archive {
-  margin: 0 0 12px;
-  padding-left: 1.5em;
-  line-height: 1.6;
+.meta-report__table tbody tr:nth-child(even) :is(th, td) { background: rgba(247, 236, 211, 0.85); }
+.meta-report__table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.meta-report__table tbody th { font-weight: 700; }
+
+.meta-report__table td {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.meta-report__table thead th:nth-child(n + 3) { text-align: right; }
+
+.meta-report__table td:first-child {
+  width: 2.5rem;
+  color: var(--archetype-muted, #735e49);
+  font-weight: 700;
+  text-align: left;
+}
+
+/* Matchups, Arena classes and heroes: one row per entry with a rule between them. */
+.meta-report__list {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+  line-height: 1.5;
+}
+
+.meta-report__list li {
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(92, 54, 24, 0.16);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta-report__list li:last-child { border-bottom: 0; }
+
+ol.meta-report__list {
+  padding-left: 2em;
+  list-style: decimal;
+}
+
+ol.meta-report__list li::marker {
+  color: var(--archetype-muted, #735e49);
+  font-weight: 700;
 }
 
 .meta-report__list span {
   display: block;
+  color: #4b3a2b;
+  font-size: 0.875rem;
+}
+
+/* The archive: one card per report, newest first, the date as a badge. */
+.meta-report__archive {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meta-report__archive li {
+  position: relative;
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 44px 12px 12px;
+  border: 1px solid rgba(92, 54, 24, 0.3);
+  border-radius: 6px;
+  background:
+    linear-gradient(rgba(255, 249, 231, 0.72), rgba(247, 232, 198, 0.62)),
+    var(--arena-parchment-texture) center / 865px 878px repeat;
+  box-shadow: 0 2px 6px rgba(68, 37, 14, 0.08);
+  transition: border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease);
+}
+
+.meta-report__archive li::after {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  color: var(--arena-red, #8d171d);
+  font-size: 1.1rem;
+  font-weight: 700;
+  transform: translateY(-50%);
+  content: '\2192' / '';
+}
+
+.meta-report__archive li:hover,
+.meta-report__archive li:focus-within {
+  border-color: rgba(141, 23, 29, 0.55);
+  box-shadow: 0 6px 14px rgba(68, 37, 14, 0.14);
+}
+
+.meta-report__archive a {
+  color: #5d0d13;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+/* The link covers the card. */
+.meta-report__archive a::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.meta-report__day {
+  display: grid;
+  flex: none;
+  width: 64px;
+  min-height: 52px;
+  place-content: center;
+  border: 1px solid #6f1a20;
+  border-radius: 4px;
+  color: #e9cf92;
+  background:
+    linear-gradient(rgba(93, 13, 19, 0.2), rgba(49, 4, 7, 0.32)),
+    url('/wallpaper/arena-rail-red.jpg') center / 375px 172px repeat;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.meta-report__day b {
+  color: #fff0c8;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .meta-report__pager {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 24px;
-  margin-top: 28px;
+  gap: 8px 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(92, 54, 24, 0.22);
+}
+
+.meta-report__pager a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 14px;
+  border: 1px solid rgba(92, 54, 24, 0.35);
+  border-radius: 6px;
+  background: rgba(255, 248, 219, 0.6);
+  text-decoration: none;
+}
+
+.meta-report__pager a:hover { border-color: rgba(141, 23, 29, 0.55); }
+
+@media (prefers-reduced-motion: reduce) {
+  .meta-report__about summary::before,
+  .meta-report__archive li { transition: none; }
+}
+
+/* A phone: the long report title stays at three lines, so the data starts within the first screen. */
+@media (max-width: 639px) {
+  .meta-report { --site-page-hero-mobile-title-size: 1.6rem; }
 }

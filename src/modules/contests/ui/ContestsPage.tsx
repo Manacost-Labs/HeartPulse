@@ -4,7 +4,7 @@ import { SectionBanner } from '../../../shared/ui/EditorialRouteChrome';
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Gift } from 'lucide-react';
-import type { AuthUser } from '../../identity/public';
+import { loginUrlReturningTo, type AuthUser } from '../../identity/public';
 import type { SubscriptionStatus } from '../../subscriptions/public';
 import type { Contest } from '../model/types';
 import { requestContestJoin, requestContests } from '../api/contestRequests';
@@ -101,6 +101,28 @@ const ContestCard: React.FC<{
   );
 };
 
+/** The viewer's access: a confirmed guest is offered the sign-in, back to this page, since there is nothing to refresh. */
+function ContestAccessCard({ authUser, subscriptionStatus, subscriptionLoading, onRefreshSubscription }: {
+  authUser: AuthUser | null;
+  subscriptionStatus: SubscriptionStatus | null;
+  subscriptionLoading: boolean;
+  onRefreshSubscription: () => Promise<SubscriptionStatus | null>;
+}) {
+  return (
+    <div className="contest-access-card">
+      <span>Статус доступа</span>
+      <strong>{subscriptionLoading ? 'Проверяем...' : subscriptionStatus?.hasAccess ? 'Подписка активна' : authUser ? 'Нужна подписка' : 'Нужен вход'}</strong>
+      {authUser || subscriptionLoading ? (
+        <button type="button" onClick={() => void onRefreshSubscription()} disabled={!authUser || subscriptionLoading}>
+          Обновить
+        </button>
+      ) : (
+        <a className="contest-access-login" href={loginUrlReturningTo('/contests/')}>Войти</a>
+      )}
+    </div>
+  );
+}
+
 export function ContestsPage({
   authUser,
   subscriptionStatus,
@@ -166,16 +188,11 @@ export function ContestsPage({
           <p className="contest-eyebrow">Manacost</p>
           <p>
             Здесь будут проходить розыгрыши для подписчиков: игровая валюта, бонусы и другие призы.
-            Нажмите “Участвовать”, система проверит подписку и подтвердит заявку автоматически.
+            Нажмите «Участвовать», система проверит подписку и подтвердит заявку автоматически.
           </p>
         </div>
-        <div className="contest-access-card">
-          <span>Статус доступа</span>
-          <strong>{subscriptionLoading ? 'Проверяем...' : subscriptionStatus?.hasAccess ? 'Подписка активна' : authUser ? 'Нужна подписка' : 'Нужен вход'}</strong>
-          <button type="button" onClick={() => void onRefreshSubscription()} disabled={!authUser || subscriptionLoading}>
-            Обновить
-          </button>
-        </div>
+        <ContestAccessCard authUser={authUser} subscriptionStatus={subscriptionStatus}
+          subscriptionLoading={subscriptionLoading} onRefreshSubscription={onRefreshSubscription} />
       </div>
 
       {message && <div className={`contest-message contest-message-${message.type}`}>{message.text}</div>}

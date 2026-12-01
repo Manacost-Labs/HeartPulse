@@ -106,10 +106,31 @@ that was verified minutes earlier. HTTP 4xx pages are not retried. A page that
 fails twice still produces the `stale`/`LKG` result above. The failure reason
 is logged as `[constructed-cards] <format> catalog refresh failed`.
 
+### Stale-library notice
+
+`dataStatus: stale` and `cacheSource: LKG` mark every last good copy the
+backend serves: the warm result while one refresh runs (above), the 30-second
+cooldown after a failed refresh, a shared load that missed the 2-second
+response deadline (for example while a synchronous stored-catalog read blocks
+the process, #673) and the stored copy after a failed source refresh. In each
+case the copy is usually minutes old. The `warning` «Показывается последняя
+сохранённая версия библиотеки карт.» is added only when the source last
+verified the served copy (`catalogVerifiedAt`) more than one hour ago, or the
+time is unknown; a younger copy is the current library and the page shows no
+notice. Until 2026-12-01 every such answer carried the notice: under four
+parallel crawler tabs one load in three showed it. Other warnings (statistics,
+a catalog stored without a backup) are unchanged. Check:
+`tests/constructed-card-catalog-readers.test.ts`,
+`tests/constructed-card-catalog-retry.test.ts`.
+
 The Next seed keeps its own 30-second freshness and validation. When Express
 itself cannot be read, Next serves its stored copy marked stale (see above);
 a backend LKG result arrives through a new validated read with truthful source
-metadata.
+metadata. Next applies the same one-hour rule to its own copy: its notice
+«Источник данных временно недоступен…» appears only when the copy Next stored
+is older than an hour (`markStaleCatalog` receives the copy's age from
+`createDefaultCatalogCache`); a warning Express already set is kept. Check:
+`tests/next-public-card-seed.test.ts`.
 
 ## Express read deadlines
 

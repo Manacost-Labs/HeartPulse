@@ -11,7 +11,9 @@ import {
   type StandardMetaSort,
   type StandardMetaSortKey,
 } from './standardMetaTableModel';
-import { point, WinrateCell, WinrateSparkline } from './StandardMetaWinrateCells';
+import { WinrateCell, WinrateSparkline } from './StandardMetaWinrateCells';
+import { ruShare } from './constructedStatFormat';
+import { FewGamesMark } from './FewGamesMark';
 import { MetaLockedCell } from './StandardMetaLocks';
 import { useStandardMetaTrends, type StandardMetaTrendsQuery } from './useStandardMetaTrends';
 import '../vendor/varylo-ui/styles/index.css';
@@ -193,13 +195,13 @@ function ArchetypeRow({ item, position, href, tourTarget, trend, showChange, loc
       </td>
       <td className="standard-meta-table__popularity" data-label="Популярность" data-export-value={number(item.popularity, 2, '%')}>
         <span className="standard-meta-table__share">
-          <span>{item.popularity === null ? '—' : `${point(item.popularity)}%`}</span>
+          <span>{ruShare(item.popularity, Boolean(item.games))}</span>
           <span className="standard-meta-table__share-bar" aria-hidden="true"><i style={{ inlineSize: `${share}%` }} /></span>
         </span>
       </td>
       <td className="standard-meta-table__games" data-label="Игры" data-export-value={item.games ?? ''}>
         {item.games?.toLocaleString('ru-RU') ?? '—'}
-        {estimate?.lowSample && <span className="standard-meta-table__low-sample">мало</span>}
+        <FewGamesMark games={item.games} />
       </td>
       <td className="standard-meta-table__secondary" data-label="Ходы">{locked ? <MetaLockedCell what="Ходы" /> : number(item.turns)}</td>
       <td className="standard-meta-table__secondary" data-label="Мин">{locked ? <MetaLockedCell what="Длительность" /> : number(item.durationMinutes)}</td>

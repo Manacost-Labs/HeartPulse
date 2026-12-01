@@ -103,7 +103,9 @@ On wide screens the grid spans the frame: cells keep the kit's 46px minimum
 and share the spare width, the names column takes only what its names need
 (up to 16rem). The tooltip is 300–420px wide and wraps two long names instead
 of running past its edge. Below 600px of container width the kit's list view
-replaces the grid.
+replaces the grid; its names wrap to a second line instead of an ellipsis, so
+two archetypes that begin alike stay apart. Win rates are written as on the
+rest of the site, «57,8%» (the kit's `formatPercent`, not ru-RU's «57,8 %»).
 
 The API adds `classKey` (inferred from the English name by
 `server/standardMetaClasses.ts`, or `null`) to columns and rows. The client

@@ -157,14 +157,15 @@ export function ArticleCard({
       ) : (
         <div className={targetClassName}>{content}</div>
       )}
+      {/* A zero count is not shown: rows of «0» read as a dead site. The buttons stay. */}
       <div className="article-vote-row flex items-center gap-2 px-4 pt-1">
         <button type="button" className={`article-vote-button ${article.userVote === 'like' ? 'is-active' : ''}`}
           disabled={voting} onClick={() => onVote(article, 'like')} aria-label="Поставить лайк статье">
-          <ThumbsUp size={15} /><span>{article.likes ?? 0}</span>
+          <ThumbsUp size={15} />{article.likes ? <span>{article.likes}</span> : null}
         </button>
         <button type="button" className={`article-vote-button ${article.userVote === 'dislike' ? 'is-active' : ''}`}
           disabled={voting} onClick={() => onVote(article, 'dislike')} aria-label="Поставить дизлайк статье">
-          <ThumbsDown size={15} /><span>{article.dislikes ?? 0}</span>
+          <ThumbsDown size={15} />{article.dislikes ? <span>{article.dislikes}</span> : null}
         </button>
       </div>
     </article>

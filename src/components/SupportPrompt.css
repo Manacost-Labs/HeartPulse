@@ -128,9 +128,17 @@
   grid-template-columns: none;
   align-items: center;
   gap: 0.2rem;
-  padding: 0.35rem;
+  padding: 0.25rem;
   border-radius: 999px;
   box-shadow: 0 12px 28px rgba(8, 26, 51, 0.24);
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+
+/* A control of the page is under the pill: it fades out until the page moves on (SupportPrompt.tsx).
+   It does not move, so the box it measures stays the same whether it is shown or not. */
+.support-prompt--collapsed[data-covering] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .support-prompt__trigger,

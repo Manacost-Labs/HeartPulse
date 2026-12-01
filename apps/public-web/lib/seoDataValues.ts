@@ -2,6 +2,7 @@ import type { ArchetypeCatalog, ArchetypeDetail } from '@/src/features/Construct
 import type { LegendariesData } from '@/src/modules/arenaLegendaries/public';
 import type { PatchNotesDetail } from '@/src/modules/patchNotes/public';
 import type { PublicStandardMatchups } from '@/src/modules/standardMatchups/public';
+import { ruPercent } from '@/src/features/constructedStatFormat';
 import { standardMetaPeriodLabel } from '@/src/features/standardMetaFilterModel';
 import type { StandardMetaTeaserSeed } from '@/src/features/standardMetaTeaser';
 import { renderSeoDataTemplate, type SeoDataValues } from '@/src/seo/dataTemplate';
@@ -34,7 +35,8 @@ export function standardMetaSeoValues(seed: StandardMetaTeaserSeed | null, now: 
   const leader = seed.data.items.find(item => (item.games ?? 0) >= SEO_LEADER_MIN_GAMES && item.winrate !== null);
   return {
     ...seoDateValues(date),
-    leader: leader ? `${leader.archetypeLabel}, ${percent(leader.winrate!, 2)} побед` : null,
+    // The constructed pages print winrates as «61,0%» (constructedStatFormat); the snippet quotes them as shown.
+    leader: leader ? `${leader.archetypeLabel}, ${ruPercent(leader.winrate)} побед` : null,
   };
 }
 
@@ -68,7 +70,7 @@ export function archetypeDetailSeoValues(detail: ArchetypeDetail, now: number): 
     ...(date ? seoDateValues(date) : {}),
     label: item.archetypeLabel,
     format: FORMAT_LOCATIVE[item.format],
-    winrate: item.winrate === null ? null : percent(item.winrate, 1),
+    winrate: item.winrate === null ? null : ruPercent(item.winrate),
     games: item.games > 0 ? `${item.games.toLocaleString('ru-RU')} ${pluralRu(item.games, 'игра', 'игры', 'игр')}` : null,
     period: detailPeriodLabel(detail),
   };

@@ -32,12 +32,20 @@ function ArticlesToolbar({ articleSearch, articleTag, articleTags, setArticleSea
 type ArticleVotes = Record<string, Pick<Article, 'likes' | 'dislikes' | 'userVote'>>;
 const NO_VOTES: ArticleVotes = {};
 
+// Tags are typed by editors; a known capitalisation slip is shown in Russian sentence case.
+const TAG_LABELS: Record<string, string> = { 'Поля Сражений': 'Поля сражений' };
+
+function articleTagLabel(tag: string | undefined): string {
+  const value = tag?.trim() || '';
+  return TAG_LABELS[value] ?? value;
+}
+
 function filterArticles(articles: Article[], votes: ArticleVotes, tag: string, search: string) {
   const query = search.trim().toLowerCase();
   const visible: Article[] = [];
   for (const base of articles) {
-    const article = { ...base, ...(votes[base.id] ?? {}) };
-    if (tag !== '__all__' && (article.tag?.trim() || '') !== tag) continue;
+    const article = { ...base, ...(votes[base.id] ?? {}), tag: articleTagLabel(base.tag) };
+    if (tag !== '__all__' && article.tag !== tag) continue;
     if (query && ![article.title, article.tag, article.date]
       .filter(Boolean).join(' ').toLowerCase().includes(query)) continue;
     visible.push(article);
@@ -77,7 +85,7 @@ export function ArticlesTab({
   const articleTags = useMemo(() => {
     const tags = new Set<string>();
     data.articles.forEach(article => {
-      const tag = article.tag?.trim();
+      const tag = articleTagLabel(article.tag);
       if (tag) tags.add(tag);
     });
     return Array.from(tags).sort((a, b) => a.localeCompare(b, 'ru'));
@@ -115,7 +123,7 @@ export function ArticlesTab({
 
   return (
     <div className="articles-page">
-      <SectionBanner title="Подборка статей" subtitle="Гайды, разборы мета и советы по Арене. Сами статьи лежат на kolodahearthstone.com" />
+      <SectionBanner title="Подборка статей" subtitle="Гайды, разборы меты и советы по Арене. Статьи открываются на kolodahearthstone.com" />
       <Breadcrumbs items={[
         { name: 'Главная', href: '/', onClick: () => onNavigate('home') },
         { name: 'Подборка', href: '/articles/' },

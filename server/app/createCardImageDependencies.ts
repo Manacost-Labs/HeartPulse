@@ -14,7 +14,7 @@ type CardImageDependencyInput = {
   ) => Promise<CardImageResult>;
   ensureCardTile: (cardId: string) => Promise<CardImageResult>;
   /** Sources of the deck-list art: the deck-builder row tile and the round portrait. */
-  deckArt: Pick<DeckArtImageDependencies, 'catalogBaseUrl' | 'withSlot'>;
+  deckArt: Pick<DeckArtImageDependencies, 'catalogBaseUrl' | 'withSlot' | 'fontFile'>;
   immutableCacheHeader: string;
   onError: CardImageRouterDependencies['onError'];
 };

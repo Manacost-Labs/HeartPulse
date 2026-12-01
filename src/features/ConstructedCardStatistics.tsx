@@ -145,6 +145,24 @@ export function PendingStatsRows() {
   return <CardStatsRows stats={null} pending />;
 }
 
+const STATISTICS_SOURCES: Record<string, string> = { 'hsreplay.net': 'HSReplay', 'hsguru.com': 'HSGuru' };
+
+/**
+ * The name of the statistics' source, by the host of its link: the card projection carries the link only
+ * (`statsSourceUrl`), and a bare «источник» read as a source without a name. Another host is named as it is;
+ * a link that does not parse names none, and the note leaves the source out.
+ */
+export function statisticsSourceName(url: string): string | null {
+  try {
+    const { hostname, protocol } = new URL(url);
+    if (protocol !== 'https:' && protocol !== 'http:') return null;
+    const host = hostname.replace(/^www\./, '');
+    return STATISTICS_SOURCES[host] ?? host;
+  } catch {
+    return null;
+  }
+}
+
 function formatDate(value: string | null | undefined, timeZone?: string): string {
   if (!value) return 'нет данных';
   const date = new Date(value);
@@ -183,11 +201,12 @@ export function CardStatisticsPanel({ stats, updatedAt, sourceUrl, mode, openPen
   };
   const openSlice = period === OPEN_STATISTICS_SLICE.period && rank === OPEN_STATISTICS_SLICE.rank;
   const updated = updatedAt ? `обновлено ${formatDate(updatedAt, timeZone)}` : '';
+  const source = sourceUrl ? statisticsSourceName(sourceUrl) : null;
   return (
     <div className="constructed-card-detail__statistics">
       <StatisticsHead rankLabel={rankLabel} scope={`${formatLabel} · ${periodLabel}`}
         note={full ? `обновлено ${formatDate(updatedAt, timeZone)}` : stats && updated ? <>
-          {updated}{sourceUrl && <> · <a href={sourceUrl} target="_blank" rel="noopener noreferrer">источник</a></>}
+          {updated}{sourceUrl && source && <> · источник: <a href={sourceUrl} target="_blank" rel="noopener noreferrer">{source}</a></>}
         </> : ''} />
       <StatisticsControls
         formats={standardAvailable ? [STATISTICS_FORMATS.standard, STATISTICS_FORMATS.wild] : [STATISTICS_FORMATS.wild]}

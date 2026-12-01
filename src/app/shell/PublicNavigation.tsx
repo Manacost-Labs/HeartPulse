@@ -20,8 +20,8 @@ import type { NavigationModeId } from '../routing/navigationData';
 export type PublicNavigationProps = {
   /** The surface of the page (its own tab, whatever the format). */
   activeTab: TabId;
-  /** The highlighted item of the list: `activeTab`, or its twin in the Wild list. */
-  activeItem?: MenuItemId;
+  /** The highlighted item of the list: `activeTab`, or its twin in the Wild list; null highlights none (a mode hub). */
+  activeItem?: MenuItemId | null;
   /** The mode the address names for the page; null when it names none yet. Without it the page's tab decides. */
   pageMode?: NavigationModeId | null;
   mobileMenuOpen: boolean;
@@ -53,7 +53,7 @@ type TreeProps = Pick<PublicNavigationProps, 'activeTab' | 'activeItem' | 'pageM
 
 /** The mode switch and «Главная» stay above the list, in that order; the list scrolls on a low window while the switch's panel opens beside it. */
 function NavigationTree({ variant, activeTab, activeItem, pageMode: namedMode, appIsContestAdmin, badges, mode, onNavigate, visibleArenaTabs, visibleCommunityTabs }: TreeProps) {
-  const linkProps = { activeItem: activeItem ?? activeTab, variant, badges, onNavigate };
+  const linkProps = { activeItem: activeItem === undefined ? activeTab : activeItem, variant, badges, onNavigate };
   const pageMode = pageModeOf({ pageMode: namedMode, activeTab }) ?? null;
   return <>
     <div className="hp-nav-top">

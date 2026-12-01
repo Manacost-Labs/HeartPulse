@@ -273,6 +273,16 @@
   background: rgba(255, 255, 255, 0.05);
 }
 
+/* The quick index belongs to the section it opens: a full section gap below
+   it left an empty band before the next wooden rule. */
+.arena-app-home .home-workbench > .home-page-index {
+  margin-bottom: clamp(-3.2rem, -3vw, -1.2rem);
+}
+
+@media (max-width: 640px) {
+  .arena-app-home .home-workbench > .home-page-index { margin-bottom: -1.5rem; }
+}
+
 /* ─── Shared section headings ─────────────────────────────────────────────── */
 
 .home-section-heading {
@@ -299,6 +309,79 @@
   font-size: 0.81rem;
   line-height: 1.5;
   text-align: right;
+}
+
+/* ─── Directory signs ────────────────────────────────────────────────────── */
+
+/* The sign asset is a single-colour stamp at ~66% opacity with a hollow plate,
+   so drawn as a background it read pale and left the kicker on bare parchment.
+   It is used as a mask instead (twice, to reach ~90% coverage) over dark wood,
+   and the plate behind the text gets the mode's material (--home-sign-plate). */
+.arena-app-home .home-directory-sign {
+  --home-sign-size: 100% 100%;
+  --home-sign-plate-inset: 31.6% 28.7% 32.8% 28.4%;
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 650px);
+  aspect-ratio: 4 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+
+.arena-app-home .home-directory-sign::before,
+.arena-app-home .home-directory-sign::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.arena-app-home .home-directory-sign::before {
+  inset: var(--home-sign-plate-inset);
+  background: var(--home-sign-plate, linear-gradient(#5f371d, #2e160b));
+  clip-path: polygon(4% 0, 96% 0, 100% 20%, 100% 80%, 96% 100%, 4% 100%, 0 80%, 0 20%);
+}
+
+.arena-app-home .home-directory-sign::after {
+  inset: 0;
+  background: linear-gradient(#7a4a26, #4a2510 55%, #2e160b);
+  -webkit-mask: url('/wallpaper/battlegrounds-bartender-header.webp') center / var(--home-sign-size) no-repeat,
+    url('/wallpaper/battlegrounds-bartender-header.webp') center / var(--home-sign-size) no-repeat;
+  mask: url('/wallpaper/battlegrounds-bartender-header.webp') center / var(--home-sign-size) no-repeat,
+    url('/wallpaper/battlegrounds-bartender-header.webp') center / var(--home-sign-size) no-repeat;
+}
+
+.arena-app-home .home-section-heading .home-directory-sign > span {
+  font-size: 0.6875rem;
+  font-weight: 850;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.arena-app-home .home-section-heading .home-directory-sign h2 {
+  margin: 0.1rem 0 0;
+  color: #fff0c8;
+  font-size: clamp(1.25rem, 2.2vw, 1.85rem);
+  letter-spacing: 0;
+  text-shadow: 0 2px 3px rgba(20, 8, 3, 0.85);
+}
+
+@media (max-width: 480px) {
+  .arena-app-home .home-directory-sign {
+    --home-sign-size: 138% 100%;
+    --home-sign-plate-inset: 31.6% 20.7% 32.8% 20.2%;
+    min-height: 82px;
+    aspect-ratio: auto;
+  }
+
+  .arena-app-home .home-section-heading .home-directory-sign > span { display: none; }
+
+  .arena-app-home .home-section-heading .home-directory-sign h2 {
+    margin: 0;
+    font-size: clamp(1.05rem, 6vw, 1.3rem);
+  }
 }
 
 /* ─── Three-step draft path ──────────────────────────────────────────────── */

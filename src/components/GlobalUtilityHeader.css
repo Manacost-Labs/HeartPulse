@@ -98,9 +98,34 @@
 
 .global-search__shortcut { white-space: nowrap; }
 
-/* A phone has no Ctrl key: the field itself is the invitation. */
-@media (hover: none) {
+/* A phone or a touch screen has no Ctrl key: the field itself is the invitation. Some touch devices
+   report hover support, so a coarse pointer or a narrow screen hides the hint too. */
+@media (hover: none), (pointer: coarse), (max-width: 639px) {
   .global-search__shortcut { display: none; }
+}
+
+.global-search__hint { display: none; }
+
+/* On a phone the long placeholder would be cut mid-word: a short line takes its place while the field is empty. */
+@media (max-width: 639px) {
+  .global-search__input::placeholder { color: transparent; }
+
+  .global-search__hint {
+    position: absolute;
+    top: 50%;
+    left: calc(0.85rem + 17px);
+    right: 2.75rem;
+    display: block;
+    overflow: hidden;
+    color: #896d4e;
+    font: 600 0.76rem/1.2 var(--font-body);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .global-search__input:not(:placeholder-shown) + .global-search__hint { display: none; }
 }
 
 .global-search__clear {

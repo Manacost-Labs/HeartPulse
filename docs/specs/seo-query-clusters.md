@@ -117,6 +117,8 @@ Contract of a hub:
   the post-deploy regeneration of `DATA_PAGES`), and switching the hub to
   `noindex` on every source outage would make its indexing flap; this is the
   one exception to the word/fact threshold of `shared/seoIndexThreshold.ts`.
+  The H1 and the lead line are the shared page banner (`SectionBanner`).
+  The menu shows the hub's mode and highlights no item.
 - «Сейчас в режиме»: a few rows of the open layer the source page already
   shows a guest, with the date and the source of the data. Standard: the five
   most played archetypes of the open meta slice (name, win rate, popularity,
@@ -126,11 +128,13 @@ Contract of a hub:
   the first five heroes of the open «Топ 50%» ranking (tier, average place,
   top 4), linked to their pages. Wild: the five most played archetypes of the
   open Wild catalog, not linked (Wild archetype pages are noindex). Without
-  data the block is absent.
-- Plain links with a short description to every indexable page of the mode;
+  data the block is absent. Each row is the place, the name and its figures
+  as labelled columns (`<dl>`); on a phone the figures go under the name.
+- A card per page with its title (the link, covering the card) and a short
+  description, for every indexable page of the mode;
   no noindex page and no URL with a query. Wild pages that switch the format
   on the page are linked at their canonical address with a note about the
-  switch.
+  switch. Then the other hubs as buttons with their menu emblem.
 
 ## Detail page titles
 

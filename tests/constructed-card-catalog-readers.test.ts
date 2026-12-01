@@ -53,6 +53,29 @@ test('a collection on the last good copy is rebuilt within 30 s; a stale but loa
   assert.equal(degraded.state.stats, 1, 'a loaded catalog stored without a backup: no rebuild every 30 s');
 });
 
+test('a stale copy shows the stale-library notice only when the source has not confirmed it for an hour', async () => {
+  const verified = Date.parse('2026-10-19');
+  for (const [loadedAfter, notice] of [[0, false], [56 * 60_000, true]] as const) {
+    const h = catalogHarness(300_000);
+    h.state.time = verified + loadedAfter;
+    await h.readers.loadPublicCards('standard');
+    // The warm result expired: the request that starts the refresh, and those during it, get the warm copy.
+    const blocked = pendingCatalog(); h.setSource(() => blocked.promise); h.state.time += 300_001;
+    const served = await h.readers.loadPublicCards('standard');
+    assert.equal(served.dataStatus, 'stale'); assert.equal(served.cacheSource, 'LKG');
+    const age = Math.round((h.state.time - verified) / 60_000);
+    assert.equal(/последняя сохранённая версия/.test(served.warning ?? ''), notice, `verified ${age} min ago`);
+    blocked.resolve(snapshot('two')); await flush();
+  }
+  const failed = catalogHarness();
+  failed.state.time = verified + 5 * 60_000;
+  failed.setSource(async () => ({ ...snapshot('lkg'), cacheSource: 'LKG', dataStatus: 'stale', fallback: true }));
+  assert.equal((await failed.readers.loadPublicCards('standard')).warning, null, 'a fallback verified 5 min ago is the current library');
+  failed.state.time = verified + 2 * 60 * 60_000;
+  failed.cache.clear();
+  assert.match((await failed.readers.loadPublicCards('standard')).warning ?? '', /последняя сохранённая версия/);
+});
+
 test('warm public identities remain readable while one expired catalog refresh is blocked', async () => {
   const h = catalogHarness();
   const original = await h.readers.loadPublicCards('wild');

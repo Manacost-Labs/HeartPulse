@@ -245,39 +245,39 @@ export default function FunDecksPage({
         </dl>
       </header>
 
-      <section
-        className="fun-decks-method"
-        aria-labelledby="fun-decks-method-title"
-        data-tour-id="fun-decks-method"
-      >
-        <div className="fun-decks-method__intro">
-          <span>Как читаются оценки</span>
-          <h2 id="fun-decks-method-title">Почему колода считается фановой</h2>
-        </div>
-        <dl className="fun-decks-method__scores">
-          <div>
-            <dt>Не похожа на мету</dt>
-            <dd>
-              <strong>100% − сходство с ближайшим ладдерным списком</strong>
-              <span>
-                Список сравнивается по картам с колодами того же формата и класса.
-                Чем меньше общих карт, тем выше процент.
-              </span>
-            </dd>
+      {/* Owner rule: the method is an explanation, so it is closed and the decks start on the first screen; the text stays in the HTML. */}
+      <details className="fun-decks-method" data-tour-id="fun-decks-method">
+        <summary>О странице</summary>
+        <section className="fun-decks-method__body" aria-labelledby="fun-decks-method-title">
+          <div className="fun-decks-method__intro">
+            <span>Как читаются оценки</span>
+            <h2 id="fun-decks-method-title">Почему колода считается фановой</h2>
           </div>
-          <div>
-            <dt>Индекс фана</dt>
-            <dd>
-              <strong>Дальность от лестницы + необычность идеи</strong>
-              <span>
-                Растёт, если колода далека от ладдерных списков, а в ней есть концепт
-                в названии, острый пакет карт или уникальный список.
-              </span>
-            </dd>
-          </div>
-        </dl>
-        <FunDecksMethodGate methodology={data.methodology} />
-      </section>
+          <dl className="fun-decks-method__scores">
+            <div>
+              <dt>Не похожа на мету</dt>
+              <dd>
+                <strong>100% − сходство с ближайшим ладдерным списком</strong>
+                <span>
+                  Список сравнивается по картам с колодами того же формата и класса.
+                  Чем меньше общих карт, тем выше процент.
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Индекс фана</dt>
+              <dd>
+                <strong>Дальность от лестницы + необычность идеи</strong>
+                <span>
+                  Растёт, если колода далека от ладдерных списков, а в ней есть концепт
+                  в названии, острый пакет карт или уникальный список.
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <FunDecksMethodGate methodology={data.methodology} />
+        </section>
+      </details>
 
       <FunDecksFilters
         filters={filters}

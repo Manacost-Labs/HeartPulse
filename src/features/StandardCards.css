@@ -263,6 +263,8 @@
 .constructed-card-detail__statistics-head { display: flex; flex-direction: column; gap: 0.15rem; padding-bottom: 0.55rem; border-bottom: 1px solid var(--cards-line); }
 .constructed-card-detail__statistics h2 { margin: 0; font-family: var(--font-display); font-size: 1.45rem; line-height: 1.15; overflow-wrap: anywhere; }
 .constructed-card-detail__statistics-meta { display: grid; color: #5d4733; font-size: 0.75rem; line-height: 1.35; }
+/* The source's name is a link: underlined, so «источник: HSReplay» reads as one. */
+.constructed-card-detail__statistics-meta a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .constructed-card-detail__statistics-controls { --statistics-control-height: 46px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; align-items: end; margin-top: 0.7rem; padding: 0.7rem; border: 1px solid rgba(125, 79, 37, 0.24); background: rgba(238, 207, 151, 0.24); }
 .constructed-card-detail__statistics-field { display: grid; min-width: 0; }
 .constructed-card-detail__statistics-controls :is(.constructed-card-detail__statistics-field, .constructed-cards__filter) > span { margin-bottom: 0.25rem; color: #5a3d24; font-size: 0.75rem; font-weight: 800; line-height: 1.2; }

@@ -2,13 +2,14 @@
  * Words of HSGuru archetype names for the automatic Russian label
  * (`autoArchetypeLabel`). Keys are lower-case phrases of one to three words;
  * the longest phrase wins. `p` stands before the class («Квест Жрец»), `s`
- * after it («Воин на драконах»), `q` goes into brackets at the end. Card and
+ * after it («Воин на драконах»), `q` goes into brackets at the end; a term
+ * with `p` and `s` adds both. Card and
  * hero names are their ruRU names from HearthstoneJSON (25.10.2026); mechanic
  * words follow the jargon of the manual translations in the admin («Квест»,
  * «Квестлайн», «Милл», «Хэндбафф»). Expansion codes HSGuru adds for Wild
  * quests are spelled out in Russian where the expansion is certain.
  */
-export type ArchetypeTerm = { p: string } | { s: string } | { q: string };
+export type ArchetypeTerm = { p: string; s?: string } | { s: string } | { q: string };
 
 const p = (value: string): ArchetypeTerm => ({ p: value });
 const s = (value: string): ArchetypeTerm => ({ s: value });
@@ -47,7 +48,9 @@ export const ARCHETYPE_TERMS: Readonly<Record<string, ArchetypeTerm>> = {
   "c'thun": p("К'тун"), "n'zoth": p("Н'зот"), "y'shaarj": p("И'Шарадж"), yogg: p('Йогг-Сарон'),
   "mecha'thun": p("Меха-К'тун"), ammunae: p('Аммунаэ'), deios: p('Дейос'), tyrande: p('Тиранда'), medivh: p('Медив'),
   morchie: p('Морхи'), neptulon: p('Нептулон'), magmaw: p('Магмарь'), zuramat: p('Зурамат'), "thal'ena": p("Тал'ена"),
-  mug: p("Граб'Зи"), zee: p("Граб'Зи"), "mug'zee": p("Граб'Зи"), velarok: p('Веларок'), lynessa: p('Линесса'),
+  // Mug'Zee gives Mug's hero power to a deck without other minions and Zee's to one without spells:
+  // "Mug" and "Zee" lists are opposite archetypes, never aliases.
+  mug: { p: "Граб'Зи", s: 'без существ' }, zee: p("Граб'Зи"), "mug'zee": p("Граб'Зи"), velarok: p('Веларок'), lynessa: p('Линесса'),
   rivendare: p('Ривендер'), odyn: p('Один'), murozond: p('Дорнозму'), therazane: p('Теразан'), krona: p('Крона'),
   kingsbane: s('с Погибелью Королей'), "il'gynoth": p("Ил'гинот"), wallow: p('Иводрев'), stego: p('Стегодон'),
   gaia: p('Гея'), quasar: p('Квазар'), toki: p('Токи'), raza: p('Раза'), aviana: p('Авиана'), ysera: p('Изера'),
@@ -62,7 +65,8 @@ export const ARCHETYPE_TERMS: Readonly<Record<string, ArchetypeTerm>> = {
   impfernal: p('Бес-инфернал'), securitybot: p('Охранобот'), igneous: p('Магмоед'), 'tick tock': p('Тик-Так'),
   infinity: s('с Бесконечностью'), protoss: p('Протосс'), zerg: p('Зерг'), starship: p('Звездолет'),
   chad: p('Таддиус'), leoroxx: p('Леорокс'), herenn: p('Геренн'), dungar: p('Дунгар'), hostage: p('Заложник'),
-  zarimi: p('Зарими'), merithra: p('Меритра'), 'two-bit': p('Смутьян'), two: p('Смутьян'), champions: p('Защитники'),
+  zarimi: p('Зарими'), merithra: p('Меритра'), vyranoth: p('Виранот'), ursol: p('Урсол'), moragg: p('Морагг'),
+  "alara'shi": p("Алара'ши"), 'two-bit': p('Смутьян'), two: p('Смутьян'), champions: p('Защитники'),
   "lo'gosh": p("Ло'гош"), logosh: p("Ло'гош"), finja: p('Мурлиндзя'), soothsayer: p('Гадалка'), murmur: p('Рокотун'),
   "sul'thraze": p("Суль'траз"), manastorm: s('с Бурей маны'), summoner: p('Тамсин'), leyline: s('на силовых линиях'),
   astral: p('Астрал'), asteroid: p('Астероид'), animancer: p('Анимант'), gladiator: p('Гладиатор'),

@@ -23,7 +23,6 @@ import {
   Play,
   Search,
   Sparkles,
-  Volume2,
   X,
 } from 'lucide-react';
 import '../route-parchment.css';
@@ -48,6 +47,8 @@ import {
   type RelatedCard,
 } from './CosmeticsRelatedCardGallery';
 import { cachedCosmetics, fetchCosmetics } from './cosmeticsFetch';
+import { CosmeticsHeroSounds } from './CosmeticsHeroSounds';
+import type { CosmeticSound } from './cosmeticsHeroSounds';
 import { AsyncSurfaceState } from './recovery/RecoverableSurface';
 import '../shared/ui/LoadingSurface.css';
 import './recovery/RecoverableSurface.css';
@@ -101,7 +102,7 @@ type HeroDetail = HeroSummary & {
   categories: Array<{ slug: string; nameRu: string }>;
   images: { static: string | null; animated: string | null; fullArt: string | null };
   gallery: Array<{ url: string; caption: string | null }>;
-  sounds: Array<{ url: string; type: string; transcript: string | null }>;
+  sounds: CosmeticSound[];
   sourceUrl: string | null;
 };
 
@@ -212,7 +213,7 @@ const KIND_META: Record<CosmeticKind, {
   pets: {
     label: 'Питомцы',
     title: 'Питомцы',
-    description: 'Все семейства и раскраски питомцев с End Screen и дополнительными артами.',
+    description: 'Все семейства и раскраски питомцев с экраном конца матча и дополнительными артами.',
     icon: PawPrint,
   },
 };
@@ -712,24 +713,7 @@ function HeroDetailView({ detail }: { detail: HeroDetail }) {
           </div>
         </section>
       )}
-      {detail.sounds.length > 0 && (
-        <section className="cosmetics-detail-section">
-          <h2><Volume2 size={23} aria-hidden="true" /> Звуковые дорожки <span className="cosmetics-count">{detail.sounds.length}</span></h2>
-          <div className="cosmetics-sounds">
-            {detail.sounds.map((sound, index) => (
-              <article key={`${sound.url}-${index}`}>
-                <div><strong>{sound.type}</strong>{sound.transcript && <p>{sound.transcript}</p>}</div>
-                <audio
-                  controls
-                  preload="none"
-                  src={cosmeticMediaSource(sound.url)}
-                  aria-label={`${sound.type}: ${sound.transcript || `дорожка ${index + 1}`}`}
-                />
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
+      <CosmeticsHeroSounds sounds={detail.sounds} />
       <DetailGallery items={detail.gallery} title="Галерея" />
       {activeMedia && <CosmeticsMediaLightbox media={activeMedia} onClose={() => setActiveMedia(null)} />}
     </>
@@ -796,8 +780,8 @@ function PetDetailView({ detail, navigatePath }: { detail: PetDetail; navigatePa
       </div>
       {detail.images.endScreen && (
         <section className="cosmetics-detail-section">
-          <h2>End Screen</h2>
-          <img className="cosmetics-end-screen" src={cosmeticMediaSource(detail.images.endScreen)} alt={`End Screen питомца «${detail.name}»`} loading="lazy" decoding="async" />
+          <h2>Экран конца матча</h2>
+          <img className="cosmetics-end-screen" src={cosmeticMediaSource(detail.images.endScreen)} alt={`Экран конца матча с питомцем «${detail.name}»`} loading="lazy" decoding="async" />
         </section>
       )}
       {detail.variants.length > 1 && (

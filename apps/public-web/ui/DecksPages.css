@@ -62,7 +62,7 @@
 .decks-hub__classes p { margin: 0; font-size: 0.8125rem; }
 .decks-hub__archetype { font-size: 1rem; }
 .decks-hub__code { display: grid; gap: 0.45rem; margin-top: auto; }
-.decks-hub__code code { color: #4a3323; font-size: 0.6875rem; line-height: 1.45; user-select: all; }
+.decks-hub__code .deck-code-reveal code { color: #4a3323; }
 .decks-hub__class-link { font-size: 0.875rem; }
 
 .decks-class__table { max-width: 100%; margin: 0 0 16px; overflow-x: auto; }

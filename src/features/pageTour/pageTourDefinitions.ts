@@ -96,7 +96,7 @@ export const PAGE_TOURS: readonly PageTourDefinition[] = [
   {
     id: 'standard-fun-decks', version: 3, paths: ['/standard/fun-decks'], title: 'Как пользоваться фан-колодами',
     steps: [
-      { id: 'method', target: 'fun-decks-method', title: 'Как считаются оценки', description: 'Здесь объясняется разница между дистанцией от меты и индексом фана, а также указаны минимальные пороги попадания в подборку.', preferredPlacement: 'bottom' },
+      { id: 'method', target: 'fun-decks-method', title: 'Как считаются оценки', description: 'Раскройте «О странице»: там объясняется разница между дистанцией от меты и индексом фана и указаны минимальные пороги попадания в подборку.', preferredPlacement: 'bottom' },
       { id: 'filters', target: 'fun-decks-filters', title: 'Формат и быстрый поиск', description: 'Переключайтесь между Стандартом и Вольным режимом или найдите колоду по названию, классу, стримеру либо ближайшему архетипу.', preferredPlacement: 'bottom' },
       { id: 'metrics', target: 'fun-decks-card-metrics', title: 'Главные показатели', description: 'В карточке видны винрейт, размер выборки, отличие от ближайшей мета-колоды и итоговый индекс фана.', preferredPlacement: 'bottom' },
       { id: 'deck', target: 'fun-decks-deck-list', title: 'Полный состав и код колоды', description: 'Показаны все карты основной колоды и сайдборда, клик по карте открывает её страницу. Вид переключается над подборкой: плитки, строки или картинка колоды, а deck code можно сразу скопировать для импорта в Hearthstone.', mobileDescription: 'Показан полный состав колоды, клик по карте открывает её страницу, а deck code копируется одной кнопкой.', preferredPlacement: 'top' },

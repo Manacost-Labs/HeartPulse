@@ -141,7 +141,7 @@ function formatDate(iso: string | null): string {
 }
 
 function formatPct(value: number | null | undefined, digits = 1): string {
-  return typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(digits)}%` : '—';
+  return typeof value === 'number' && Number.isFinite(value) ? `${value.toFixed(digits).replace('.', ',')}%` : '—';
 }
 
 function formatCount(value: number | null | undefined): string {
@@ -391,7 +391,7 @@ const CardModal: React.FC<{ card: CardData; tier: string; onClose: () => void }>
     { key: 'drawnWinrate', label: 'При взятии', value: formatPct(card.drawnWinrate), raw: card.drawnWinrate, type: 'pct' as const },
     { key: 'playedWinrate', label: 'При розыгрыше', value: formatPct(card.playedWinrate), raw: card.playedWinrate, type: 'pct' as const },
     { key: 'inDecks', label: 'В % заходов', value: formatPct(card.inDecks), raw: card.inDecks, type: 'pct' as const },
-    { key: 'avgCopies', label: 'Копий в колоде', value: typeof card.avgCopies === 'number' ? card.avgCopies.toFixed(card.avgCopies % 1 === 0 ? 0 : 1) : '—', raw: card.avgCopies, type: 'score' as const },
+    { key: 'avgCopies', label: 'Копий в колоде', value: typeof card.avgCopies === 'number' ? card.avgCopies.toFixed(card.avgCopies % 1 === 0 ? 0 : 1).replace('.', ',') : '—', raw: card.avgCopies, type: 'score' as const },
     { key: 'totalGames', label: 'Партии', value: formatCount(card.totalGames), raw: null, type: 'score' as const },
     { key: 'arenaScore', label: 'ArenaSmith', value: typeof card.arenaScore === 'number' ? card.arenaScore.toFixed(0) : '—', raw: card.arenaScore, type: 'score' as const },
     { key: 'pickRate', label: 'Pick Rate', value: formatPct(card.pickRate), raw: card.pickRate, type: 'pct' as const },
@@ -832,7 +832,7 @@ function tableMetricValue(card: CardData, key: typeof TABLE_METRIC_COLUMNS[numbe
   if (key === 'deckWinrate') return formatPct(card.deckWinrate ?? card.winrate);
   if (key === 'totalGames') return formatCount(card.totalGames);
   if (key === 'arenaScore') return typeof card.arenaScore === 'number' ? card.arenaScore.toFixed(0) : '—';
-  if (key === 'avgCopies') return typeof card.avgCopies === 'number' ? card.avgCopies.toFixed(card.avgCopies % 1 === 0 ? 0 : 1) : '—';
+  if (key === 'avgCopies') return typeof card.avgCopies === 'number' ? card.avgCopies.toFixed(card.avgCopies % 1 === 0 ? 0 : 1).replace('.', ',') : '—';
   return formatPct(card[key]);
 }
 
@@ -2106,7 +2106,7 @@ export function Legendaries({ data, loading, error, onRetry, legendarySource, on
                   className="legendary-winrate-badge px-3 py-1 rounded-full text-white text-xs font-bold shadow-md"
                   style={{ background: winRateBadgeColor(stats.winRate) }}
                 >
-                  {stats.winRate != null ? `${stats.winRate.toFixed(1)}%` : 'Нет данных'} винрейт
+                  {stats.winRate != null ? formatLegendaryStat(stats.winRate, 'pct') : 'Нет данных'} винрейт
                 </span>
                 <span className="legendary-sample text-[11px] text-[#735e49]">
                   {group.totalGames ? `Выборка: ${group.totalGames.toLocaleString('ru-RU')} игр` : 'Выборка: нет данных'}

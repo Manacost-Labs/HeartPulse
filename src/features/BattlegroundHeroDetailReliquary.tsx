@@ -1,4 +1,5 @@
 import { TierBadge } from '../modules/arenaTierList/public';
+import { battlegroundPercent } from '../modules/battlegrounds/public';
 import { BattlegroundHeroFacts, BattlegroundHeroImage, BattlegroundHeroMediaCard } from './BattlegroundHeroDetailIdentity';
 import { bgDetailImageSources } from './battlegroundHeroDetailMedia';
 import type { BattlegroundHeroDetailModel } from './battlegroundHeroDetailModel';
@@ -54,7 +55,7 @@ export function BattlegroundHeroReliquary({ model, hero, libraryHero, openMediaG
             </div>
             <div className="bg-hero-stat-plaque rounded-2xl border border-[#bfdbfe] bg-[#dbeafe]/88 p-3">
               <p className="text-[11px] uppercase">Выбор героя</p>
-              <p className="font-hs text-2xl">{hero.pick_rate || '—'}</p>
+              <p className="font-hs text-2xl">{battlegroundPercent(hero.pick_rate) ?? '—'}</p>
             </div>
             <div className="bg-hero-stat-plaque rounded-2xl border border-[#d7b66a]/65 bg-[#fff8ea]/92 p-3">
               <p className="text-[11px] uppercase">Лучший состав</p>

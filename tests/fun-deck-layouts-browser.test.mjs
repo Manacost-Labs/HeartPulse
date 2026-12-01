@@ -125,9 +125,11 @@ try {
     await retry.goto(storybook.storyUrl('constructed-fun-deck-layouts--tiles'), { waitUntil: 'domcontentloaded' });
     await retry.waitForSelector('a[aria-label="4 маны · Зиллиакс Делюкс 3000"]');
     await new Promise(resolve => setTimeout(resolve, 9_000));
-    // One request and one retry per picture URL (tiles of the same card share the browser's request).
+    // One request and one retry per picture. Pictures of the same card that start together share the browser's
+    // request; two that start a few milliseconds apart (a card at the first-screen edge) ask once each, so a URL
+    // is asked in request-and-retry pairs: two times, or four for two pictures, never an odd or third attempt.
     assert.ok(hits.size > 0);
-    for (const [pathname, count] of hits) assert.equal(count, 2, `${pathname}: asked ${count} times`);
+    for (const [pathname, count] of hits) assert.ok(count === 2 || count === 4, `${pathname}: asked ${count} times`);
     assert.equal(await retry.$eval('a[aria-label="4 маны · Зиллиакс Делюкс 3000"] .fun-deck-tile__fallback', node => getComputedStyle(node).visibility), 'visible');
   } finally {
     await retry.close();

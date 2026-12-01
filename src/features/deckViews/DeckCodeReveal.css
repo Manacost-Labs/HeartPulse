@@ -1,0 +1,39 @@
+/* «Показать код» of a deck card: a quiet 42px line in place of the printed code; the code opens under it. */
+.deck-code-reveal { min-width: 0; }
+
+.deck-code-reveal > summary,
+.deck-code-reveal__placeholder {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  color: #6a4f36;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.deck-code-reveal > summary { list-style: none; cursor: pointer; }
+.deck-code-reveal > summary::-webkit-details-marker { display: none; }
+.deck-code-reveal > summary:hover span { text-decoration: underline; text-underline-offset: 2px; }
+.deck-code-reveal > summary:focus-visible { outline: 2px solid #8d171d; outline-offset: -2px; }
+.deck-code-reveal > summary svg { flex: none; transition: transform var(--motion-fast) var(--motion-ease); }
+.deck-code-reveal[open] > summary svg { transform: rotate(180deg); }
+.deck-code-reveal[open] .deck-code-reveal__show,
+.deck-code-reveal:not([open]) .deck-code-reveal__hide { display: none; }
+
+.deck-code-reveal > code {
+  display: block;
+  margin: 0 0 6px;
+  font: 0.6875rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* On the dark tiles and deck images the line takes the tile's light ink. */
+:is(.fun-deck-tiles, .archetype-deck-card) :is(.deck-code-reveal > summary, .deck-code-reveal__placeholder) { color: #e6d3ab; }
+:is(.fun-deck-tiles, .archetype-deck-card) .deck-code-reveal > summary:focus-visible { outline-color: #efc96f; }
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-code-reveal > summary svg { transition: none; }
+}

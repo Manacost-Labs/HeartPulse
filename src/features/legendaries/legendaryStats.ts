@@ -33,8 +33,8 @@ export function legendaryGroupStats(group: LegendaryGroup, activeClass = 'all') 
 
 export function formatLegendaryStat(value: number | null | undefined, kind: 'pct' | 'score'): string {
   if (value == null || !Number.isFinite(value)) return 'Нет данных';
-  if (kind === 'score') return Number.isInteger(value) ? String(value) : value.toFixed(1);
-  return `${value.toFixed(1)}%`;
+  if (kind === 'score') return Number.isInteger(value) ? String(value) : value.toFixed(1).replace('.', ',');
+  return `${value.toFixed(1).replace('.', ',')}%`;
 }
 
 export function legendarySortValue(group: LegendaryGroup, key: LegendarySortKey, activeClass = 'all'): number {

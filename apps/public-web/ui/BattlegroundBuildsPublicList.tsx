@@ -1,5 +1,6 @@
 import './BattlegroundBuildsPublicList.css';
 import { seoDataDate } from '@/apps/public-web/lib/seoDataDate';
+import { battlegroundBuildTitle, battlegroundBuildTribe, isRussianText } from '@/apps/public-web/lib/publicBattlegroundBuildTitle';
 import type { BuildTier, PublicBattlegroundBuilds, PublicBuildCard, PublicBuildRow } from '@/apps/public-web/lib/publicBattlegroundBuildsData';
 import { BattlegroundBuildTierBadge } from './BattlegroundBuildTierBadge';
 
@@ -17,23 +18,33 @@ function Minion({ card }: { card: PublicBuildCard }) {
   </li>;
 }
 
-function Build({ build }: { build: PublicBuildRow }) {
-  const facts = [
-    build.archetype,
-    build.difficulty ? `сложность: ${build.difficulty.toLowerCase()}` : null,
-    build.avgPlacement === null ? null : `среднее место ${number(build.avgPlacement, 2)}`,
-    build.popularity === null ? null : `популярность ${number(build.popularity, 1)}%`,
-  ].filter(Boolean).join(' · ');
-  return <li><article id={buildAnchor(build)} aria-labelledby={`${buildAnchor(build)}-title`}>
-    <h3 id={`${buildAnchor(build)}-title`}>{build.title}</h3>
-    {facts ? <p className="bg-builds-public__facts">{facts}</p> : null}
-    {build.description ? <p>{build.description}</p> : null}
+function Build({ build, source }: { build: PublicBuildRow; source: string }) {
+  const anchor = buildAnchor(build);
+  // The tribe of the build's own name wins: the source's archetype field is sometimes another tribe.
+  const facts = ([
+    ['Тип', battlegroundBuildTribe(build.title) ?? build.archetype],
+    ['Сложность', build.difficulty?.toLowerCase()],
+    ['Среднее место', build.avgPlacement === null ? null : number(build.avgPlacement, 2)],
+    ['Популярность', build.popularity === null ? null : `${number(build.popularity, 1)}%`],
+  ] satisfies Array<[string, string | null | undefined]>).filter((fact): fact is [string, string] => Boolean(fact[1]));
+  // Firestone writes its advice in English: the Russian facts lead, the original stays one click away.
+  const foreign = build.description && !isRussianText(build.description) ? build.description : null;
+  return <li><article id={anchor} aria-labelledby={`${anchor}-title`}>
+    <h3 id={`${anchor}-title`}>{battlegroundBuildTitle(build.title)}</h3>
+    {facts.length ? <dl className="bg-builds-public__facts">
+      {facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+    </dl> : null}
+    {build.description && !foreign ? <p>{build.description}</p> : null}
     <ul className="bg-builds-public__minions" aria-label="Ключевые существа">
       {build.coreCards.map(card => <Minion key={card.dbfId} card={card} />)}
     </ul>
     {build.additionalCards.length
       ? <p className="bg-builds-public__more">Пример стола дополняют: {build.additionalCards.map(card => card.name).join(', ')}.</p>
       : null}
+    {foreign ? <details className="bg-builds-public__original">
+      <summary>{`Описание из ${source || 'источника'} (на английском)`}</summary>
+      <p lang="en">{foreign}</p>
+    </details> : null}
     <a className="bg-builds-public__builder" href={BUILDER_HREF}>Собрать в конструкторе</a>
   </article></li>;
 }
@@ -57,7 +68,7 @@ export function BattlegroundBuildsPublicList({ data }: { data: PublicBattlegroun
       const builds = data.builds.filter(build => build.tier === tier);
       return builds.length ? <section key={tier} id={`tier-${tier.toLowerCase()}`} aria-labelledby={`tier-${tier.toLowerCase()}-title`}>
         <h2 id={`tier-${tier.toLowerCase()}-title`}><BattlegroundBuildTierBadge tier={tier} small /> Тир {tier}</h2>
-        <ul className="bg-builds-public__list">{builds.map(build => <Build key={build.key} build={build} />)}</ul>
+        <ul className="bg-builds-public__list">{builds.map(build => <Build key={build.key} build={build} source={data.source} />)}</ul>
       </section> : null;
     })}
   </div>;

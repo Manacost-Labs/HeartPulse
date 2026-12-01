@@ -20,13 +20,16 @@ function unavailable(response: Response, onError: ((error: unknown) => void) | u
 /**
  * The open meta report archive (docs/specs/meta-report-snapshots.md, «HTTP»):
  * `GET /api/meta-reports` lists the snapshot dates, newest first, and
- * `GET /api/meta-reports/:date` answers one stored snapshot as it was recorded.
+ * `GET /api/meta-reports/:date` answers one stored snapshot as it was recorded,
+ * passed through `present` when composition gives one (today's archetype names).
  * Every field of a snapshot is already one a guest reads without a
  * subscription, so the routes need no access guard.
  */
 export function createMetaReportRouter(snapshots: {
   list: () => string[];
   get: (date: string) => MetaReportSnapshot | null;
+  /** May change names only, never figures; a failure answers the snapshot as stored. */
+  present?: (snapshot: MetaReportSnapshot) => Promise<MetaReportSnapshot>;
   onError?: (error: unknown) => void;
 }): Router {
   const router = Router({ caseSensitive: true, strict: true });
@@ -41,7 +44,7 @@ export function createMetaReportRouter(snapshots: {
     response.set('Cache-Control', LIST_CACHE).json({ dates });
   });
 
-  router.get('/meta-reports/:date', (request, response) => {
+  router.get('/meta-reports/:date', async (request, response) => {
     const { date } = request.params;
     if (!isMetaReportDate(date)) {
       return response.set('Cache-Control', 'no-store').status(404).json({ error: 'Meta report not found' });
@@ -53,7 +56,13 @@ export function createMetaReportRouter(snapshots: {
       return unavailable(response, snapshots.onError, error);
     }
     if (!snapshot) return response.set('Cache-Control', 'no-store').status(404).json({ error: 'Meta report not found' });
-    response.set('Cache-Control', SNAPSHOT_CACHE).json(snapshot);
+    let shown = snapshot;
+    try {
+      if (snapshots.present) shown = await snapshots.present(snapshot);
+    } catch (error) {
+      snapshots.onError?.(error);
+    }
+    response.set('Cache-Control', SNAPSHOT_CACHE).json(shown);
   });
 
   return router;

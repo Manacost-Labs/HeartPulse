@@ -17,7 +17,6 @@ const TOP = 5;
 const decimal = (value: number, digits = 1) => value.toFixed(digits).replace('.', ',');
 const percent = (value: number | null) => value === null ? null : `${decimal(value)}%`;
 const count = (value: number) => value.toLocaleString('ru-RU');
-const joined = (parts: (string | null)[]) => parts.filter(Boolean).join(', ');
 
 /** Rows are shown only with the real date of their data: an undated slice is left out, not labelled. */
 const dated = (updatedAt: string | null | undefined) => seoDataDate(updatedAt, Date.now()) !== null;
@@ -31,11 +30,25 @@ function DataNote({ updatedAt, source }: { updatedAt: string | null | undefined;
   </p>;
 }
 
-function NowList({ caption, children }: { caption: string; children: ReactNode }) {
-  return <>
+/** A figure of a row: what it is and its value («винрейт» · «53,9%»); a missing value is left out. */
+type Fact = readonly [label: string, value: string | null];
+
+/** One row of a list: the name (a link where the entity has an indexable page) and its figures. */
+type NowRow = { key: string | number; name: ReactNode; facts: readonly Fact[] };
+
+function NowList({ caption, note, rows }: { caption: string; note: ReactNode; rows: readonly NowRow[] }) {
+  return <div className="mode-hub__group">
     <h3>{caption}</h3>
-    <ol className="mode-hub__rows">{children}</ol>
-  </>;
+    {note}
+    <ol className="mode-hub__rows">
+      {rows.map(row => <li key={row.key}>
+        <span className="mode-hub__name">{row.name}</span>
+        <dl className="mode-hub__facts">
+          {row.facts.flatMap(([label, value]) => value === null ? [] : [<div key={label}><dt>{label}</dt><dd>{value}</dd></div>])}
+        </dl>
+      </li>)}
+    </ol>
+  </div>;
 }
 
 type Archetype = { slug: string; label: string; winrate: number | null; popularity: number | null; games: number | null };
@@ -45,13 +58,11 @@ const mostPlayed = (rows: Archetype[]) => [...rows]
   .sort((a, b) => (b.popularity ?? -1) - (a.popularity ?? -1) || (b.games ?? 0) - (a.games ?? 0))
   .slice(0, TOP);
 
-function archetypeFacts(row: Archetype): string {
-  return joined([
-    row.winrate === null ? null : `винрейт ${percent(row.winrate)}`,
-    row.popularity === null ? null : `популярность ${percent(row.popularity)}`,
-    row.games === null ? null : `${count(row.games)} игр`,
-  ]);
-}
+const archetypeFacts = (row: Archetype): Fact[] => [
+  ['винрейт', percent(row.winrate)],
+  ['популярность', percent(row.popularity)],
+  ['игры', row.games === null ? null : count(row.games)],
+];
 
 /** Standard: the most played archetypes of the open meta slice; a strong one links to its own page. */
 export function StandardNow({ seed }: { seed: StandardMetaTeaserSeed | null }) {
@@ -61,16 +72,13 @@ export function StandardNow({ seed }: { seed: StandardMetaTeaserSeed | null }) {
     slug: item.slug, label: item.archetypeLabel || item.archetype,
     winrate: item.winrate, popularity: item.popularity, games: item.games,
   })));
-  return <>
-    <DataNote updatedAt={data.updatedAt} source={hsguruSourceUrl(data.sourceUrl) ? 'HSGuru' : ''} />
-    <NowList caption={`Самые популярные архетипы: ${data.rankLabel}`}>
-      {rows.map(row => <li key={row.slug}>
-        {row.slug && (row.games ?? 0) >= INDEXABLE_ARCHETYPE_MIN_GAMES && (row.popularity ?? 0) > 0
-          ? <a href={`/standard/archetypes/standard/${row.slug}/`}>{row.label}</a> : row.label}
-        {` — ${archetypeFacts(row)}`}
-      </li>)}
-    </NowList>
-  </>;
+  return <NowList caption={`Самые популярные архетипы: ${data.rankLabel}`}
+    note={<DataNote updatedAt={data.updatedAt} source={hsguruSourceUrl(data.sourceUrl) ? 'HSGuru' : ''} />}
+    rows={rows.map(row => ({
+      key: row.slug, facts: archetypeFacts(row),
+      name: row.slug && (row.games ?? 0) >= INDEXABLE_ARCHETYPE_MIN_GAMES && (row.popularity ?? 0) > 0
+        ? <a href={`/standard/archetypes/standard/${row.slug}/`}>{row.label}</a> : row.label,
+    }))} />;
 }
 
 /** Wild: the most played archetypes of the open Wild catalog. Their pages are noindex, so they are not linked. */
@@ -80,12 +88,9 @@ export function WildNow({ catalog }: { catalog: ArchetypeCatalog | null }) {
     slug: item.slug, label: item.archetypeLabel || item.archetype,
     winrate: item.winrate, popularity: item.popularity, games: item.games,
   })));
-  return <>
-    <DataNote updatedAt={catalog.updatedAt} source={hsguruSourceUrl(catalog.items[0]?.sourceUrl) ? 'HSGuru' : ''} />
-    <NowList caption="Самые популярные архетипы Вольного">
-      {rows.map(row => <li key={row.slug}>{`${row.label} — ${archetypeFacts(row)}`}</li>)}
-    </NowList>
-  </>;
+  return <NowList caption="Самые популярные архетипы Вольного"
+    note={<DataNote updatedAt={catalog.updatedAt} source={hsguruSourceUrl(catalog.items[0]?.sourceUrl) ? 'HSGuru' : ''} />}
+    rows={rows.map(row => ({ key: row.slug, name: row.label, facts: archetypeFacts(row) }))} />;
 }
 
 /** The pool's best cards by winrate, one row per card (a neutral card keeps the class where it did best). */
@@ -106,24 +111,19 @@ export function ArenaNow({ classes: openClasses, tierlist }: { classes: PublicCl
   if (!arenaHasRows(classes, tierlist)) return null;
   const cards = tierlist && dated(tierlist.updatedAt) ? bestCards(tierlist) : [];
   if (classes && !dated(classes.updatedAt)) classes = null;
-  const unit = classes?.sampleUnit === 'drafts' ? 'забегов' : classes?.sampleUnit === 'games' ? 'игр' : null;
+  const unit = classes?.sampleUnit === 'drafts' ? 'забеги' : classes?.sampleUnit === 'games' ? 'игры' : null;
   return <>
-    {classes ? <>
-      <DataNote updatedAt={classes.updatedAt} source={classes.source} />
-      <NowList caption="Классы по проценту побед">
-        {classes.classes.map(item => <li key={item.id}>
-          {`${item.name} — ${joined([percent(item.winrate), item.sample !== null && unit ? `${count(item.sample)} ${unit}` : null])}`}
-        </li>)}
-      </NowList>
-    </> : null}
-    {tierlist && cards.length ? <>
-      <DataNote updatedAt={tierlist.updatedAt} source={tierlist.source} />
-      <NowList caption="Карты с самым высоким винрейтом">
-        {cards.map(card => <li key={card.cardId}>
-          {`${card.name} (${card.className}) — тир ${card.tier}, винрейт ${percent(card.winrate)}`}
-        </li>)}
-      </NowList>
-    </> : null}
+    {classes ? <NowList caption="Классы по проценту побед" note={<DataNote updatedAt={classes.updatedAt} source={classes.source} />}
+      rows={classes.classes.map(item => ({
+        key: item.id, name: item.name,
+        facts: [['винрейт', percent(item.winrate)], [unit ?? '', item.sample !== null && unit ? count(item.sample) : null]],
+      }))} /> : null}
+    {tierlist && cards.length ? <NowList caption="Карты с самым высоким винрейтом"
+      note={<DataNote updatedAt={tierlist.updatedAt} source={tierlist.source} />}
+      rows={cards.map(card => ({
+        key: card.cardId, name: `${card.name} (${card.className})`,
+        facts: [['тир', card.tier], ['винрейт', percent(card.winrate)]],
+      }))} /> : null}
   </>;
 }
 
@@ -133,16 +133,12 @@ export function BattlegroundsNow({ solo, duos }: {
 }) {
   const ranking = solo ?? duos;
   if (!ranking) return null;
-  return <>
-    <DataNote updatedAt={ranking.updatedAt} source={ranking.source} />
-    <NowList caption={`Лучшие герои: ${ranking.mode === 'solo' ? 'одиночная игра' : 'Дуо'}, рейтинг «Топ 50%»`}>
-      {ranking.heroes.slice(0, TOP).map(hero => <li key={hero.dbfId}>
-        <a href={`/heroes/${hero.dbfId}/`}>{hero.name}</a>
-        {` — ${joined([`тир ${hero.tier}`, `среднее место ${decimal(hero.avgPlacement, 2)}`,
-          hero.top4Rate === null ? null : `топ-4 ${percent(hero.top4Rate)}`])}`}
-      </li>)}
-    </NowList>
-  </>;
+  return <NowList caption={`Лучшие герои: ${ranking.mode === 'solo' ? 'одиночная игра' : 'Дуо'}, рейтинг «Топ 50%»`}
+    note={<DataNote updatedAt={ranking.updatedAt} source={ranking.source} />}
+    rows={ranking.heroes.slice(0, TOP).map(hero => ({
+      key: hero.dbfId, name: <a href={`/heroes/${hero.dbfId}/`}>{hero.name}</a>,
+      facts: [['тир', hero.tier], ['среднее место', decimal(hero.avgPlacement, 2)], ['топ-4', percent(hero.top4Rate)]],
+    }))} />;
 }
 
 /** Whether a hub has a dated open slice to show; without one the page prints no «Сейчас в …» block. */

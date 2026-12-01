@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Copy, RefreshCw, TriangleAlert } from 'lucide-react';
 import { LoadingBlock, LoadingSurface } from '../../shared/ui/LoadingSurface';
+import { DeckCodeReveal } from './DeckCodeReveal';
 import { funDeckCardArt, funDeckManaCurve, type FunDeckCard, type FunDeckEntry } from '../funDecks/deckEntries';
 import { useCopyDeckCode } from '../funDecks/useCopyDeckCode';
 import { useDeckArt } from '../funDecks/useDeckArt';
@@ -31,9 +32,9 @@ export function CardLink({ card, cost, className, children }: { card: FunDeckCar
   );
 }
 
-/** The deck code as text: a reader (and a search engine) sees it without a script, and it can be selected by hand. */
+/** The deck code as text, folded under «Показать код»: in the HTML without a script and selectable by hand, out of the card's look. */
 export function DeckCodeLine({ deckCode }: { deckCode: string }) {
-  return <code className="fun-deck-code">{deckCode}</code>;
+  return <DeckCodeReveal deckCode={deckCode} codeClassName="fun-deck-code" />;
 }
 
 export function CopyDeckButton({ deckCode, title, className }: { deckCode: string; title: string; className: string }) {

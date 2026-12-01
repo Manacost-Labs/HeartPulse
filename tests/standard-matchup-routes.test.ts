@@ -59,6 +59,28 @@ assert.deepEqual(slice.rows.map(row => row.cells.map(cell => [cell.winrate, cell
   [[50, 300], [54.2, 120]], [[45.8, 120], [null, 0]],
 ]);
 
+// Two archetypes translated alike (an admin row, or Mug/Zee Shaman before 2026-12-01) stay
+// distinct in every row, column and pair list of the matrix, which all read these labels.
+const sameLabel = transformHsguruMatchupSlice({
+  data: {
+    archetypes: [
+      { archetype: 'Mug Shaman', class: 'SHAMAN', games: 900, winrate: 56.3 },
+      { archetype: 'Zee Shaman', class: 'SHAMAN', games: 600, winrate: 58.7 },
+    ],
+    matchups: [{ archetype: 'Mug Shaman', opponent: 'Zee Shaman', winrate: 48.8, games: 90 }],
+  },
+}, parseStandardMatchupSlice({}), { formatLabel: 'Стандарт', sourceId: 'hsguru_matchups', translationSource: 'test',
+  translate: () => "Граб'Зи Шаман" });
+assert.deepEqual(sameLabel.columns.map(column => column.label), ["Граб'Зи Шаман", "Граб'Зи Шаман (Zee Shaman)"]);
+assert.deepEqual(sameLabel.rows.map(row => row.archetypeLabel), ["Граб'Зи Шаман", "Граб'Зи Шаман (Zee Shaman)"]);
+const legacySameLabel = transformHsguruMatchups({
+  data: { tables: [{ headers: ['Winrate', 'Popularity: Archetype', 'Mug Shaman', 'Zee Shaman'],
+    rows: [['4.3%', '2.5%'], ['56.3', 'Mug Shaman', '50.0', '48.8'], ['58.7', 'Zee Shaman', '51.2', '50.0']] }] },
+}, 'standard', { formatLabel: 'Стандарт', sourceId: 'hsguru_matchups_legend', translationSource: 'test',
+  translate: () => "Граб'Зи Шаман" });
+assert.deepEqual(legacySameLabel.rows[1].cells.map(cell => cell.opponentLabel), ["Граб'Зи Шаман", "Граб'Зи Шаман (Zee Shaman)"]);
+assert.deepEqual(legacySameLabel.rows.map(row => row.archetypeLabel), ["Граб'Зи Шаман", "Граб'Зи Шаман (Zee Shaman)"]);
+
 const filteredFixture = excludeOtherStandardMatchups({
   columns: [
     { name: 'Control Priest' },
@@ -251,18 +273,18 @@ try {
   const fromOrigin = await get('/standard/matchups?format=wild', { 'X-Test-Access': 'allowed' });
   assert.equal(fromOrigin.status, 200);
   assert.equal(fromOrigin.headers.get('x-data-cache'), 'origin');
-  assert.match(fromOrigin.headers.get('etag') || '', /^"standard-matchups-v8-wild-legend-default-25-/);
+  assert.match(fromOrigin.headers.get('etag') || '', /^"standard-matchups-v9-wild-legend-default-25-/);
   assert.equal((await fromOrigin.json() as any).rows[0].id, 'wild-row');
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(fetchFormats, ['wild|legend|default|25']);
   assert.deepEqual(translationTimes, [1_000]);
-  assert.equal(redisWrites[0].key, 'standard:wild|legend|default|25:without-other-v3');
+  assert.equal(redisWrites[0].key, 'standard:wild|legend|default|25:without-other-v4');
 
   // Each slice has its own cache entry and origin request.
   const ranked = await get('/standard/matchups?format=wild&rank=all&period=past_day&min_games=100',
     { 'X-Test-Access': 'allowed' });
   assert.equal(ranked.headers.get('x-data-cache'), 'origin');
-  assert.match(ranked.headers.get('etag') || '', /^"standard-matchups-v8-wild-all-past_day-100-/);
+  assert.match(ranked.headers.get('etag') || '', /^"standard-matchups-v9-wild-all-past_day-100-/);
   assert.equal(fetchFormats.at(-1), 'wild|all|past_day|100');
   assert.ok(memoryCache.has('wild|all|past_day|100'));
   assert.equal(redisWrites[0].ttl, 600);

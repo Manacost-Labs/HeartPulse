@@ -40,7 +40,8 @@
 .archetype-open-build__cards li::before { content: attr(data-cost); flex: 0 0 1.4rem; color: #1f4f80; font-weight: 900; text-align: center; font-variant-numeric: tabular-nums; }
 .archetype-open-build__cards a { color: inherit; }
 
-.archetype-open-build code { margin-top: auto; overflow-wrap: anywhere; color: #4a3323; font-size: 0.69rem; line-height: 1.45; user-select: all; }
+.archetype-open-build .deck-code-reveal { margin-top: auto; }
+.archetype-open-build .deck-code-reveal code { color: #4a3323; }
 .archetype-open-build .archetype-copy-button { width: 100%; }
 .archetype-open-builds__more { display: grid; grid-column: 1 / -1; gap: 0.4rem; justify-items: center; }
 .archetype-open-builds__more p { margin: 0; color: #8d171d; font-size: 0.75rem; font-weight: 700; }

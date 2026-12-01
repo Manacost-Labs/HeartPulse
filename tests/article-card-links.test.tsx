@@ -36,4 +36,20 @@ for (const [card, href] of [[cards[0], 'https://example.test/open/'], [cards[1],
 assert.doesNotMatch(cards[2], /<a |href=/, 'a card without a public URL links nowhere');
 assert.doesNotMatch(cards[2].split('article-vote-row')[0], /<button/, 'and is not a fake button either');
 
+// A zero vote count is not printed (rows of «0» read as a dead site); a real
+// count is, and both vote buttons stay. Editors' «Поля Сражений» tag is shown
+// in sentence case on the filter chip and the card.
+const voted = renderToStaticMarkup(
+  <ArticlesTab data={{ articles: [
+    { ...article('zero', 'https://example.test/zero/'), likes: 0, dislikes: 0 },
+    { ...article('liked', 'https://example.test/liked/'), date: '2026-09-29', likes: 3, dislikes: 0, tag: 'Поля Сражений' },
+  ], updatedAt: null }} loading={false} onNavigate={() => undefined} />,
+);
+const voteRows = [...voted.matchAll(/<div class="article-vote-row[^"]*">([\s\S]*?)<\/div>/g)].map(match => match[1]);
+const counts = (row: string) => [...row.matchAll(/<button [^>]*>[\s\S]*?<\/svg>(?:<span>(\d+)<\/span>)?<\/button>/g)].map(match => match[1] ?? '');
+assert.deepEqual(voteRows.map(counts), [['', ''], ['3', '']]);
+assert.match(voted, />Поля сражений<\/button>/);
+assert.match(voted, /article-tag[^>]*>Поля сражений</);
+assert.doesNotMatch(voted, /Поля Сражений/);
+
 console.log('article card link tests passed');

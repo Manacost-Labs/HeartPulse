@@ -4,6 +4,7 @@ export {
   archetypeLabel,
   archetypeTranslationKey,
   disambiguateArchetypeLabels,
+  distinctArchetypeLabels,
   layerArchetypeTranslations,
   findDuplicateArchetypeLabels,
   matchArchetypeTranslation,

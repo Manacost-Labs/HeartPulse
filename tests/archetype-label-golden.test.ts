@@ -63,7 +63,6 @@ const aliasGroups = new Set([
   'Harold Egglock|Herald Egg Warlock',
   'Rafaam Warlock|Rafaamlock',
   'Unholy DK|Unholy DeathKnight',
-  'Mug Shaman|Zee Shaman',
   'Discard Warlock|discolock',
   'Pain Warlock|Painlock',
 ]);
@@ -72,3 +71,13 @@ for (const group of findDuplicateArchetypeLabels(fallbackRows)) {
   assert.ok(aliasGroups.has([...group.namesEn].sort().join('|')), `different archetypes share «${group.nameRu}»: ${group.namesEn.join(', ')}`);
 }
 assert.equal(Object.keys(archetypeFallbackTranslations()).length, Object.keys(ARCHETYPE_FALLBACK_LABELS).length);
+
+// Mug'Zee gives Mug's hero power to a deck without other minions and Zee's to one without spells:
+// HSGuru lists both side by side, so they are two archetypes with two names (production, 2026-12-01).
+const builtIn = archetypeFallbackTranslations();
+assert.equal(archetypeLabel('Mug Shaman', builtIn), "Граб'Зи Шаман без существ");
+assert.equal(archetypeLabel('Zee Shaman', builtIn), "Граб'Зи Шаман");
+assert.equal(archetypeLabel('STD Mug Shaman', builtIn), "Граб'Зи Шаман без существ (из Стандарта)");
+assert.equal(archetypeLabel('STD Zee Shaman', builtIn), "Граб'Зи Шаман (из Стандарта)");
+assert.equal(archetypeLabel('Vyranoth DK', builtIn), 'Виранот Рыцарь смерти');
+assert.equal(archetypeLabel('Ursol Paladin', builtIn), 'Урсол Паладин');

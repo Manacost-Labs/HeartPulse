@@ -73,8 +73,8 @@ type Entry<T> = { good?: { value: T; storedAt: number; bytes: number }; inflight
  * without one the read throws `CatalogUnavailableError`.
  */
 export function createDefaultCatalogCache<T>(read: (key: string, signal: AbortSignal) => Promise<T>, now = Date.now,
-  /** Presents the stored copy as stale; it must return a new value and leave the stored one untouched. */
-  markStale: (value: T) => T = value => value, options: LastGoodCacheOptions = {}) {
+  /** Presents the stored copy as stale (`ageMs` since it was stored); it must return a new value and leave the stored one untouched. */
+  markStale: (value: T, ageMs: number) => T = value => value, options: LastGoodCacheOptions = {}) {
   const { deadlineMs = CATALOG_READ_DEADLINE_MS, coldDeadlineMs = deadlineMs, freshMs = FRESH_MS, retryBackoffMs = RETRY_BACKOFF_MS, missBackoffMs = 0, coldFromStart = false, coldFailureMs = 0,
     joinMs = deadlineMs, maxEntries = MAX_ENTRIES, maxBytes = Infinity, staleLimitMs = STALE_LIMIT_MS, size = () => 0 } = options;
   const entries = new Map<string, Entry<T>>();
@@ -87,7 +87,8 @@ export function createDefaultCatalogCache<T>(read: (key: string, signal: AbortSi
     }
   };
   const stale = (entry: Entry<T>, error: unknown): T => {
-    if (entry.good && now() - entry.good.storedAt <= staleLimitMs) return markStale(entry.good.value);
+    const ageMs = entry.good ? now() - entry.good.storedAt : Infinity;
+    if (entry.good && ageMs <= staleLimitMs) return markStale(entry.good.value, ageMs);
     throw error instanceof CatalogUnavailableError ? error : new CatalogUnavailableError();
   };
   const start = (key: string, entry: Entry<T>) => {

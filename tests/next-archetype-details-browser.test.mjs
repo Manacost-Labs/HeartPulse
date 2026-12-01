@@ -292,7 +292,9 @@ test('Next archetype details isolate access and load builds before independent o
           text: builds.innerText.replaceAll('\u00a0', ' ').toLowerCase(),
           titles: [...builds.querySelectorAll('h3')].map(node => node.textContent),
           code: builds.querySelector('button[data-deck-code]')?.getAttribute('data-deck-code'),
-          // The visible text of the page, not an attribute: what a reader and a search engine read without a script.
+          // The code is text of the page, not only an attribute (a search engine and a reader without a script have it),
+          // folded under «Показать код»: in the HTML, out of the visible layout.
+          htmlCodes: (builds.textContent.match(/AAE[A-Za-z0-9+/=]{20,}/g) ?? []),
           visibleCodes: (builds.innerText.match(/AAE[A-Za-z0-9+/=]{20,}/g) ?? []),
           cards: [...(builds.querySelector('ul[aria-label="Состав колоды Сборка 1"]')?.querySelectorAll('a') ?? [])]
             .map(link => [link.getAttribute('aria-label'), link.getAttribute('href')]),
@@ -302,7 +304,7 @@ test('Next archetype details isolate access and load builds before independent o
     // shared/seoIndexThreshold.ts: at least 150 own words or at least 10 own facts. A fact is a signed value the reader
     // sees: a metric tile of the hero (label and value) or a term of a list with its value (builds, plates).
     const ownWords = bare.main.split(/\s+/).filter(token => /[\p{L}\p{N}]/u.test(token)).length;
-    assert.deepEqual(bare.facts.slice(0, 6), [['Винрейт', '61,2 %'], ['Популярность', '20,4 %'], ['Игры', '14 800'], ['Сборки', '9'],
+    assert.deepEqual(bare.facts.slice(0, 6), [['Винрейт', '61,2%'], ['Популярность', '20,4%'], ['Игры', '14 800'], ['Сборки', '9'],
       ['Средний матч', '8 мин'], ['Средний ход', '7,9']]);
     assert.deepEqual(bare.facts.slice(-2), [['Место по играм', '1 из 5'], ['Медиана класса', '53,8% +7,5 п. п.']]);
     assert.ok(ownWords >= 150 || bare.facts.length >= 10, `${ownWords} own words, ${bare.facts.length} own facts without JavaScript`);
@@ -317,8 +319,9 @@ test('Next archetype details isolate access and load builds before independent o
     assert.equal(bare.builds.titles.length, 7, 'the first page of builds, less the refused one, is in the HTML');
     assert.ok(['9 сборок', 'король ллейн', 'винрейт', '57,1%', 'игры', '2 216', 'тестовый удар'].every(part => bare.builds.text.includes(part)), bare.builds.text);
     assert.equal(bare.builds.code, OPEN_DECK);
-    assert.equal(bare.builds.visibleCodes.length, 7, 'every open build prints its deck code as visible text');
-    assert.ok(bare.builds.visibleCodes.includes(OPEN_DECK));
+    assert.equal(bare.builds.htmlCodes.length, 7, 'every open build has its deck code as text');
+    assert.ok(bare.builds.htmlCodes.includes(OPEN_DECK));
+    assert.deepEqual(bare.builds.visibleCodes, [], 'the raw codes are folded under «Показать код», not printed in the tiles');
     assert.deepEqual(bare.builds.cards, [['1 маны · Тестовый удар ×2', '/standard/cards/standard/TST_001/'], ['4 маны · Тестовый страж', '/standard/cards/standard/TST_002/']]);
     // The paid parts of the subscriber's page stand at their places without JavaScript too, named but closed.
     assert.deepEqual(bare.paidFrames, ['Матчапы против классов', 'Муллиган и влияние карт', 'Винрейт по рангам', 'История архетипа']);

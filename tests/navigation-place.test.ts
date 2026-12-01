@@ -5,7 +5,7 @@ import { NAVIGATION_MODES, WILD_NAVIGATION_ITEMS } from '../src/app/routing/navi
 import type { NavigationModeId } from '../src/app/routing/navigationData.js';
 
 // [address, query (null = not known yet), remembered mode (null = not known), mode, highlighted item]
-type Row = readonly [string, string | null, NavigationModeId | null, NavigationModeId | null, string];
+type Row = readonly [string, string | null, NavigationModeId | null, NavigationModeId | null, string | null];
 const ROWS: readonly Row[] = [
   // Every address of the Wild list opens in Wild with its own item highlighted.
   ['/standard/meta/', '?format=wild', 'standard', 'wild', 'wild-meta'],
@@ -48,6 +48,17 @@ const ROWS: readonly Row[] = [
   ['/', '', 'wild', null, 'home'],
   ['/faq/', '', 'wild', null, 'faq'],
   ['/privacy/', '?format=wild', 'wild', null, 'privacy'],
+  // Pages outside the menu show their mode instead of «Главная», whatever the query or the remembered mode:
+  // a hub highlights no item, the deck pages and the weekly meta reports sit under «Мета».
+  ['/standard/', '?format=wild', 'wild', 'standard', null],
+  ['/wild/', null, 'standard', 'wild', null],
+  ['/arena/', '', 'community', 'arena', null],
+  ['/battlegrounds/', null, null, 'battlegrounds', null],
+  ['/standard/decks/', '?format=wild', 'wild', 'standard', 'standard-meta'],
+  ['/standard/decks/mage/', null, null, 'standard', 'standard-meta'],
+  ['/reports/meta/', null, 'arena', 'standard', 'standard-meta'],
+  ['/reports/meta/2026-11-30/', '', null, 'standard', 'standard-meta'],
+  ['/standarddecks/', '', 'wild', null, 'home'],
   // Before the query is known (server render, hydration) a page of both formats decides nothing,
   // except where the path already says Wild.
   ['/standard/meta/', null, null, null, 'standard-meta'],

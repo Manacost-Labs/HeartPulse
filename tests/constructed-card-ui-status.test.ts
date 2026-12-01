@@ -204,6 +204,9 @@ test('numbers group thousands with a no-break space and keep the Russian decimal
   assert.equal(number(null), 'Нет данных');
   assert.equal(percent(1.88), '1,88%');
   assert.equal(percent(18.4), '18,4%');
+  assert.equal(percent(54), '54,0%');
+  assert.equal(percent(0.02), '<0,1%');
+  assert.equal(percent(0), '0,0%');
   assert.equal(percent(undefined), 'Нет данных');
 });
 
@@ -216,7 +219,7 @@ test('a grouped number never holds a narrow or breaking space', () => {
 
 const { StatsRows } = await importWithoutStyles<typeof import('../src/features/ConstructedCardStats')>(
   new URL('../src/features/ConstructedCardStats', import.meta.url));
-const { CardStatsAbout, CardStatsRows, StatisticsControls } = await importWithoutStyles<typeof import('../src/features/ConstructedCardStatistics')>(
+const { CardStatsAbout, CardStatsRows, StatisticsControls, statisticsSourceName } = await importWithoutStyles<typeof import('../src/features/ConstructedCardStatistics')>(
   new URL('../src/features/ConstructedCardStatistics', import.meta.url));
 const cardStats = {
   deckPopularity: 1.88, deckWinrate: 39.12, averageCopies: 1.95, timesPlayed: 2697, winrateWhenPlayed: 43.86,
@@ -239,6 +242,15 @@ test('the card page names each metric in plain Russian; what it counts is told o
   assert.ok(visibleText(about).endsWith('Партий в выборке Объём выборки'));
   assert.equal(elements(about).filter(element => element.tag === 'details' && element.attrs.open !== undefined).length, 0,
     'closed until the reader opens it, and still in the server HTML');
+});
+
+// The statistics note names its source: the projection has only the link, a bare «источник» read as a nameless source.
+test('the statistics source is named after the host of its link', () => {
+  assert.equal(statisticsSourceName('https://hsreplay.net/cards/#rankRange=PLATINUM'), 'HSReplay');
+  assert.equal(statisticsSourceName('https://www.hsguru.com/card-stats'), 'HSGuru');
+  assert.equal(statisticsSourceName('https://example.org/stats'), 'example.org');
+  assert.equal(statisticsSourceName('javascript:alert(1)'), null);
+  assert.equal(statisticsSourceName('not a url'), null);
 });
 
 const openStats = { deckPopularity: 1.88, deckWinrate: 39.12, averageCopies: 1.95 };

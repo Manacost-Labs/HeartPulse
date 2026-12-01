@@ -57,7 +57,10 @@ next to "Piglock") never borrow one bare label. `matchArchetypeTranslation` is
 the same matcher for callers that need the matched key (admin coverage).
 `disambiguateArchetypeLabels` keeps the labels of one list distinct when the
 translation data itself gives two archetypes one name: all but the
-shortest-named archetype add the English name in brackets.
+shortest-named archetype add the English name in brackets. It runs after
+layering on every list: the meta slices, the archetype catalog, and through
+`distinctArchetypeLabels` (labels by name) the matchup matrix, a card's decks
+and the meta reports read from storage.
 
 Translations are layered by `layerArchetypeTranslations`: BlizzCore rows of
 `archetype_translations`, then the built-in dictionary (`fallbackTranslations.ts`,

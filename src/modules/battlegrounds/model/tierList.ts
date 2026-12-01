@@ -34,12 +34,14 @@ function metricNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function decimal(value: unknown): string | null {
+/** A Battlegrounds figure as the page writes it: `"4.06"` or `4.0612` → `4,06`; `null` for no figure. */
+export function decimal(value: unknown): string | null {
   const parsed = metricNumber(value);
   return parsed === null ? null : parsed.toFixed(2).replace('.', ',');
 }
 
-function percent(value: unknown): string | null {
+/** `"23.05%"` or `23.05` → `23,1%`. */
+export function percent(value: unknown): string | null {
   const parsed = metricNumber(value);
   return parsed === null ? null : `${parsed.toFixed(1).replace('.', ',')}%`;
 }

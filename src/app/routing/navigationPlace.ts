@@ -17,8 +17,8 @@ export type MenuItemId = TabId | WildItemId;
 export type NavigationPlace = {
   /** The mode whose list is shown; null when the address does not tell (home, help pages, or a format not known yet). */
   mode: NavigationModeId | null;
-  /** The highlighted item of that list. */
-  item: MenuItemId;
+  /** The highlighted item of that list; null when the page belongs to the mode but to none of its items (a mode hub). */
+  item: MenuItemId | null;
 };
 
 const WILD_OF: ReadonlyMap<string, WildItemId> = new Map(WILD_NAVIGATION_ITEMS.map(item => [item.twin, item.id]));
@@ -28,6 +28,20 @@ const FORMAT_BOUND_TABS: ReadonlySet<string> = new Set(WILD_NAVIGATION_ITEMS.fil
 const FORMAT_SEGMENT = /^\/standard\/(?:cards|archetypes|meta)\/(wild|standard)(?:\/|$)/;
 
 /**
+ * Pages outside the menu that still belong to a mode, so the menu shows that mode instead of
+ * marking «Главная»: a mode hub highlights no item, the deck pages of Standard and the weekly
+ * meta reports sit under «Мета». The path alone decides, so the server marks them.
+ */
+const OFF_MENU: readonly { path: RegExp; place: NavigationPlace }[] = [
+  { path: /^\/standard$/, place: { mode: 'standard', item: null } },
+  { path: /^\/wild$/, place: { mode: 'wild', item: null } },
+  { path: /^\/arena$/, place: { mode: 'arena', item: null } },
+  { path: /^\/battlegrounds$/, place: { mode: 'battlegrounds', item: null } },
+  { path: /^\/standard\/decks(?:\/|$)/, place: { mode: 'standard', item: 'standard-meta' } },
+  { path: /^\/reports\/meta(?:\/|$)/, place: { mode: 'standard', item: 'standard-meta' } },
+];
+
+/**
  * `search` is the query of the address, or null while it is not known (the server and the
  * hydration render know the path only); `remembered` is the mode the reader chose last, or
  * null while it is not known. An unknown input never decides a mode.
@@ -35,6 +49,8 @@ const FORMAT_SEGMENT = /^\/standard\/(?:cards|archetypes|meta)\/(wild|standard)(
 export function navigationPlace(path: string, search: string | null, remembered: NavigationModeId | null): NavigationPlace {
   const tab = tabFromPath(path);
   const clean = path.replace(/[?#].*$/, '').replace(/\/+$/, '');
+  const offMenu = tab === 'home' ? OFF_MENU.find(entry => entry.path.test(clean)) : undefined;
+  if (offMenu) return offMenu.place;
   const mode = modeOfTab(tab);
   if (mode !== 'standard') return { mode, item: tab };
   if (FORMAT_BOUND_TABS.has(tab)) {

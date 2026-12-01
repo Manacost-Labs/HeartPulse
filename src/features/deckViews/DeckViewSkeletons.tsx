@@ -1,13 +1,11 @@
 import { LoadingBlock } from '../../shared/ui/LoadingSurface';
 import { LoadingText } from '../../shared/ui/LoadingShapes';
 import '../funDecks/FunDeckLayouts.css';
+import './DeckCodeReveal.css';
 
-/** A typical deck code's length (the loaded one is about as long), so the placeholder wraps over the same lines. */
-const CODE_SHAPE = 'A'.repeat(103);
-
-/** The deck code line of an archetype build, as a text-shaped placeholder. */
+/** The folded deck code of a build («Показать код», DeckCodeReveal), as a text-shaped placeholder of the same line. */
 export function DeckCodeSkeleton() {
-  return <code className="fun-deck-code"><LoadingText className="archetype-skeleton__words">{CODE_SHAPE}</LoadingText></code>;
+  return <div className="deck-code-reveal__placeholder"><LoadingText className="archetype-skeleton__words">Показать код</LoadingText></div>;
 }
 
 /**

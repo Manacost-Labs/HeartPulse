@@ -3,9 +3,11 @@ import { standardMetaPeriodLabel } from './standardMetaFilterModel';
 import { isStandardMetaPeriod } from '../../shared/standardMetaPeriods';
 import { ArchetypeDetailPage } from './ArchetypeDetailPage';
 import {
-  BUILDS_PENDING_MESSAGE, classIcon, ErrorState, formatNumber, LoadingState, numberFormat,
+  BUILDS_PENDING_MESSAGE, classIcon, ErrorState, LoadingState, numberFormat,
 } from './archetypeDetailHelpers';
 import type { OpenBuilds } from './archetypeOpenBuilds';
+import { ruPercent, ruShare } from './constructedStatFormat';
+import { FewGamesMark } from './FewGamesMark';
 import '../shared/ui/analytics/Analytics.css';
 import React, { useDeferredValue, useMemo, useState } from 'react';
 import {
@@ -285,9 +287,9 @@ function ArchetypeCatalogPage({ navigatePath, initialSearch, embedded, initialCa
                   {item.deckCount === 0 && <small className="archetype-row__pending">{BUILDS_PENDING_MESSAGE}</small>}
                 </div>
                 <dl className="archetype-row__metrics">
-                  <div><dt>Винрейт</dt><dd className={`metric-${winrateTone(item.winrate)}`}>{formatNumber(item.winrate, '%')}</dd></div>
-                  <div><dt>Популярность</dt><dd>{formatNumber(item.popularity, '%')}</dd></div>
-                  <div><dt>Игры</dt><dd>{numberFormat(3).format(item.games)}</dd></div>
+                  <div><dt>Винрейт</dt><dd className={`metric-${winrateTone(item.winrate)}`}>{ruPercent(item.winrate)}</dd></div>
+                  <div><dt>Популярность</dt><dd>{ruShare(item.popularity, item.games > 0)}</dd></div>
+                  <div><dt>Игры</dt><dd>{numberFormat(3).format(item.games)}<FewGamesMark games={item.games} /></dd></div>
                   <div><dt>Сборки</dt><dd>{item.deckCount}</dd></div>
                 </dl>
                 <a

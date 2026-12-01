@@ -40,7 +40,7 @@
   /* Shared banner geometry across traditional and editorial routes. */
   --site-page-hero-min-height: 320px;
   --site-page-hero-content-gap: 16px;
-  --site-page-hero-mobile-min-height: 360px;
+  --site-page-hero-mobile-min-height: 14.5rem;
   --site-page-hero-mobile-title-size: clamp(1.75rem, 8vw, 2.5rem);
   --site-page-hero-title-size: clamp(2rem, 4vw, 3.6rem);
   --site-page-hero-title-leading: 1.05;

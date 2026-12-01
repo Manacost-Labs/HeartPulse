@@ -4,6 +4,8 @@ import {
   battlegroundStrategyMetaLine,
   battlegroundTierCardStats,
   battlegroundTierListMetaLine,
+  decimal,
+  percent,
 } from '../src/modules/battlegrounds/model/tierList';
 
 test('minion cards lead with impact and keep the rest as supporting numbers', () => {
@@ -37,4 +39,13 @@ test('list meta line shows the filtered share only when a filter hides entries',
     /^255 · HSReplay · 26\.10/);
   assert.equal(battlegroundTierListMetaLine({ shown: 130, total: 251, source: 'Firestone' }), '130 из 251 · Firestone');
   assert.equal(battlegroundTierListMetaLine({ shown: 0, total: 0 }), '0');
+});
+
+test('hero figures are Russian numbers whether the source wrote a dot or a comma', () => {
+  assert.equal(decimal('4.06'), '4,06');
+  assert.equal(decimal('4,27'), '4,27');
+  assert.equal(percent('23.05%'), '23,1%');
+  assert.equal(percent(52.71), '52,7%');
+  assert.equal(percent(''), null);
+  assert.equal(decimal(undefined), null);
 });

@@ -121,6 +121,8 @@ export interface MatchupMatrixProps extends Omit<ComponentPropsWithRef<'section'
   headingLevel?: 2 | 3 | 4 | 5;
   /** BCP 47 locale for numbers; defaults to the ThemeProvider's. */
   locale?: string;
+  /** HearthPulse: writes a win rate (a ratio, 0.578) in place of the locale's percent, e.g. «57,8%» without ru-RU's space. */
+  formatPercent?: (ratio: number) => string;
   labels?: Partial<MatchupMatrixLabels>;
 }
 
@@ -151,6 +153,7 @@ export function MatchupMatrix({
   subtitle,
   headingLevel = 3,
   locale: localeProp,
+  formatPercent,
   labels,
   className,
   ref,
@@ -181,8 +184,8 @@ export function MatchupMatrix({
   const formats = useMemo(() => {
     const short = new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const int = new Intl.NumberFormat(locale);
-    return { pct: (n: number) => short.format(n), int: (n: number) => int.format(n) };
-  }, [locale]);
+    return { pct: formatPercent ?? ((n: number) => short.format(n)), int: (n: number) => int.format(n) };
+  }, [locale, formatPercent]);
 
   const selected = byId.has(selectedState) ? selectedState : (champions[0]?.id ?? '');
   const selectedRow = champions.findIndex((c) => c.id === selected);

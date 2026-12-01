@@ -5941,7 +5941,8 @@ async function fetchConstructedArchetypeCatalog(
     getStandardArchetypeTranslations(),
   ]);
   assertArchetypeCatalogSource(payload);
-  const items = (Array.isArray(payload?.data) ? payload.data : []).flatMap((row: any) => {
+  // The catalog feeds the archetype lists and the meta/statistics labels: names translated alike stay apart.
+  const items = disambiguateArchetypeLabels<ConstructedArchetypeCatalog['items'][number]>((Array.isArray(payload?.data) ? payload.data : []).flatMap((row: any) => {
     const archetype = String(row?.archetype ?? '').trim().replace(/\s+/g, ' ');
     if (!archetype) return [];
     const label = archetypeLabel(archetype, translations.map);
@@ -5979,7 +5980,7 @@ async function fetchConstructedArchetypeCatalog(
       builds,
       sourceUrl: String(row?.archetype_url ?? row?.source_url ?? ''),
     }];
-  });
+  }));
   const criteria = payload?.criteria && typeof payload.criteria === 'object' ? payload.criteria : {};
   const catalog: ConstructedArchetypeCatalog = {
     format,
@@ -7156,7 +7157,7 @@ app.use(express.urlencoded({ extended: false, limit: '16kb' }));
 const cardImageRouterDependencies = createCardImageDependencies({
   cacheDir: CARD_IMAGE_CACHE_DIR,
   ensureCardImage, ensureCardTile,
-  deckArt: { catalogBaseUrl: KOLODAHS_API_BASE_URL, withSlot: withCardImageSlot },
+  deckArt: { catalogBaseUrl: KOLODAHS_API_BASE_URL, withSlot: withCardImageSlot, fontFile: join(APP_ROOT_DIR, 'public', 'fonts', '2318-font.otf') },
   immutableCacheHeader: BG_IMAGE_CACHE_CONTROL,
   onError: (scope, error) => console.error(
     `[api/card-image] ${scope} failed:`,

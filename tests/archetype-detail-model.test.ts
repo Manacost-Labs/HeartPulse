@@ -15,7 +15,7 @@ import {
   sortMulliganRows,
   type MulliganSort,
 } from '../src/features/archetypeDetailModel.js';
-import { buildsWindowNote } from '../src/features/archetypeBuildsModel.js';
+import { buildsCountText, buildsWindowNote } from '../src/features/archetypeBuildsModel.js';
 
 assert.equal(normalizeClassKey('DEATH_KNIGHT'), 'deathknight');
 assert.equal(normalizeClassKey(' Demon Hunter '), 'demonhunter');
@@ -144,3 +144,10 @@ console.log('archetype detail model tests passed');
   assert.equal(buildsWindowNote([build('black_empire')], null), null);
   assert.equal(buildsWindowNote([], 'black_empire_ban'), null);
 }
+
+// The gallery bar agrees with the header's «Сборки 200»: a page of eight reads «8 из 200 сборок».
+assert.equal(buildsCountText(8, 200), '8 из 200 сборок');
+assert.equal(buildsCountText(8, 201), '8 из 201 сборки');
+assert.equal(buildsCountText(8, 8), '8 сборок');
+assert.equal(buildsCountText(1), '1 сборка');
+assert.equal(buildsCountText(3, 2), '3 сборки');

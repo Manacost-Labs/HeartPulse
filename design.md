@@ -191,6 +191,9 @@ and provides a selector and a popularity filter to reduce crowded clusters.
 - Mobile uses the same red material, a compact brand and a burger/X button with `aria-expanded`.
 - Opening the mobile drawer locks the document at its current scroll position; the login entry uses a compact inset-gold border rather than an oversized card-art frame.
 - Navigation structure: Home, then Standard and Wild, Arena, Battlegrounds and Community groups, then the administrator panel (see Layout Architecture). Item ids and paths are fixed; a new page joins the group of the mode it belongs to.
+- A page outside the menu that belongs to a mode shows that mode and never marks «Главная»: a mode hub (`/standard/`, `/wild/`, `/arena/`, `/battlegrounds/`) highlights no item, the deck pages of Standard and the weekly meta reports sit under «Мета» (`routing/navigationPlace.ts`).
+- The header search shows the short «Поиск по сайту» instead of its placeholder below 640 px, and no `Ctrl K` hint on a touch screen or a phone.
+- The «Поддержать проект» pill appears on desktop after 12 s or a screen of scrolling, is dismissed for three days, and steps aside (fades out, not clickable) while a button, field or link no larger than four pills is under it, so it never hides a control; a corner of a whole-card link (an article or deck card) does not count.
 - The public footer is global to `.arena-app-shell`: every route uses the same red tavern cloth, wooden top rule, cream links and muted gold legal copy. Route-specific footer skins are not valid.
 
 ## Home Page
@@ -203,6 +206,8 @@ and provides a selector and a popularity filter to reduce crowded clusters.
 - The directories and the FAQ are static links and text and render with the page: every heading the quick index links to is in the document before any script runs, and no placeholder reserves a guessed height for them.
 - Do not restore the removed home “Мета в цифрах” aggregate: class leaders, best cards and legendary groups already have dedicated pages and made the home unnecessarily long.
 - Use the canonical wood frame for the hero spotlight and major directory boundaries. Internal rows stay quiet and readable; do not add generic colored side rails or a grid of white dashboard cards.
+- The live class board is the Arena's while the H1 names the site's meta, so its caption says so first («Арена: топ классов») and its link is «Рейтинг классов Арены». Win rates on the home page are ru-RU with one decimal (`53,4%`, `60,0%`).
+- Each directory sign is the bartender sign asset used as a mask (twice, the asset is a ~66% opaque stamp) over dark wood, with the mode's plate behind the text: BG violet for Поля сражений, Arena red for Арена; the kicker and title never sit on bare parchment. Every tile of a directory has one look (HSDisplay title, Inter description, one padding, no fixed height); in the two-column layout an odd last tile spans the row.
 - On mobile, directories stack before articles and community content, and the page never gains document-level horizontal scrolling.
 
 ## Profile

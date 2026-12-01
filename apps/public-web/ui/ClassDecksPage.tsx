@@ -6,11 +6,11 @@ import {
   archetypePath, CLASS_DECKS_MIN_ARCHETYPES, classArchetypes, classDecksIndexable, classDecksPath, MIN_GAMES_TEXT, type DeckClass,
 } from '@/apps/public-web/lib/classDecks';
 import type { ArchetypeCatalog } from '@/src/features/ConstructedArchetypes';
+import { ruPercent, ruShare } from '@/src/features/constructedStatFormat';
 import { ArchetypeOpenBuild } from './ArchetypeOpenBuild';
 import { DecksBanner, DecksStructuredData } from './DecksPageParts';
 import { SharedPageShell } from './SharedPageShell';
 
-const percent = (value: number | null) => (value === null ? '—' : `${value.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%`);
 
 /**
  * `/standard/decks/<class>/`: the class's archetypes above the indexing threshold (winrate, popularity, games, a
@@ -42,7 +42,7 @@ export function ClassDecksPage({ entry, catalog, builds }: {
             <tbody>
               {rows.map(row => <tr key={row.slug}>
                 <th scope="row"><a href={archetypePath(row.slug)}>{row.archetypeLabel}</a></th>
-                <td>{percent(row.winrate)}</td><td>{percent(row.popularity)}</td><td>{row.games.toLocaleString('ru-RU')}</td>
+                <td>{ruPercent(row.winrate)}</td><td>{ruShare(row.popularity, row.games > 0)}</td><td>{row.games.toLocaleString('ru-RU')}</td>
               </tr>)}
             </tbody>
           </table>

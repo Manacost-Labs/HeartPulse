@@ -27,6 +27,8 @@ type World = {
   arenaFails?: boolean; arenaSnapshotUpdatedAt?: string | null;
   /** Runs while the Standard source is read (to move the clock during a run). */
   onMetaRead?: () => void;
+  /** The admin translation read fails (the read API must still answer with the code dictionary). */
+  translationsFail?: boolean;
 };
 
 const metaPayload = (world: World, rank: string, period: string) => ({
@@ -95,7 +97,10 @@ function harness(t: TestContext, overrides: Partial<World> = {}, now = MONDAY_06
       return metaPayload(world, rank, period);
     },
     matchups: { origin: 'https://api.test', fetchJson: async () => matchupPayload(), formatLabel: () => 'Стандарт', translate: name => name },
-    getTranslations: async () => ({ source: 'database', map: {} }),
+    getTranslations: async () => {
+      if (world.translationsFail) throw new Error('translations unavailable');
+      return { source: 'database', map: {} };
+    },
     loadArenaWinrates: async () => {
       if (world.arenaFails) throw new Error('Arena origin HTTP 502');
       return arenaDataset(world);
@@ -135,6 +140,17 @@ test('Monday 06:30 UTC records the open sections once; a second run of the day c
     assert.deepEqual(snapshots.list(), ['2026-11-23']);
     assert.equal(snapshot.date, '2026-11-23');
     assert.equal(snapshot.recordedAt, '2026-11-23T06:30:00.000Z');
+    // The read API names archetypes with today's translations (the identity here); figures stay as stored.
+    const shown = await snapshots.present!(snapshot);
+    assert.deepEqual(shown.sections.standard.data?.items.map(item => item.name), snapshot.sections.standard.data?.items.map(item => item.archetype));
+    assert.deepEqual(shown.sections.matchups.data?.rows.map(row => [row.archetypeLabel, row.winrate, row.cells]),
+      snapshot.sections.matchups.data?.rows.map(row => [row.archetype, row.winrate, row.cells]));
+    assert.deepEqual(shown.sections.arena, snapshot.sections.arena);
+    // A failed translation read does not hold the stored report: it is named by the code dictionary.
+    world.translationsFail = true;
+    assert.deepEqual((await snapshots.present!(snapshot)).sections.standard.data?.items.map(item => item.name),
+      shown.sections.standard.data?.items.map(item => item.name));
+    world.translationsFail = false;
 
     const { standard, matchups, arena, battlegrounds, patch } = snapshot.sections;
     assert.deepEqual({ ...standard, data: null }, {

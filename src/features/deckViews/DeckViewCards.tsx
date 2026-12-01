@@ -62,7 +62,7 @@ export type DeckViewCardProps = {
   view: DeckView;
   eager?: boolean;
   heading?: 'h2' | 'h3';
-  /** Prints the deck code as text (archetype builds): the code is part of the page, not only of the copy button. */
+  /** Adds the deck code as text, folded under «Показать код» (archetype builds): it is in the page, not only in the copy button. */
   showCode?: boolean;
 };
 
