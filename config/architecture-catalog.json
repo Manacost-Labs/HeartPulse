@@ -589,6 +589,10 @@
         },
         {
           "method": "GET",
+          "path": "/api/auth/manacost/start"
+        },
+        {
+          "method": "GET",
           "path": "/api/auth/cover/callback"
         },
         {
@@ -601,6 +605,10 @@
         },
         {
           "method": "GET",
+          "path": "/api/auth/manacost/callback"
+        },
+        {
+          "method": "GET",
           "path": "/api/auth/cover/authorize"
         },
         {
@@ -610,6 +618,10 @@
         {
           "method": "GET",
           "path": "/api/auth/kolodahs/authorize"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/manacost/authorize"
         }
       ],
       "contracts": [

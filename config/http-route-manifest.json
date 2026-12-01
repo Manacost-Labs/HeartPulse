@@ -3,8 +3,8 @@
   "scope": "Authored Express route and middleware registrations under server/",
   "summary": {
     "sourceFiles": 117,
-    "routeRegistrations": 319,
-    "middlewareRegistrations": 160,
+    "routeRegistrations": 322,
+    "middlewareRegistrations": 161,
     "explicitGuardRouteRegistrations": 74,
     "unresolvedPaths": 0
   },
@@ -3704,13 +3704,26 @@
       ],
       "receiver": "app",
       "handlers": [
+        "createManacostAdminSsoRouter(...)"
+      ],
+      "guardSignals": [],
+      "source": "server/index.ts",
+      "sourceOrder": 73
+    },
+    {
+      "kind": "middleware",
+      "paths": [
+        "/api"
+      ],
+      "receiver": "app",
+      "handlers": [
         "createAuthVerificationRouter(...)"
       ],
       "guardSignals": [
         "createAuthVerificationRouter(...)"
       ],
       "source": "server/index.ts",
-      "sourceOrder": 73
+      "sourceOrder": 74
     },
     {
       "kind": "middleware",
@@ -3725,7 +3738,7 @@
         "createAuthProfileRouter(...)"
       ],
       "source": "server/index.ts",
-      "sourceOrder": 74
+      "sourceOrder": 75
     },
     {
       "kind": "middleware",
@@ -3738,7 +3751,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 75
+      "sourceOrder": 76
     },
     {
       "kind": "middleware",
@@ -3751,7 +3764,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 76
+      "sourceOrder": 77
     },
     {
       "kind": "middleware",
@@ -3764,7 +3777,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 77
+      "sourceOrder": 78
     },
     {
       "kind": "middleware",
@@ -3777,7 +3790,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 78
+      "sourceOrder": 79
     },
     {
       "kind": "middleware",
@@ -3790,7 +3803,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 79
+      "sourceOrder": 80
     },
     {
       "kind": "middleware",
@@ -3803,7 +3816,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 80
+      "sourceOrder": 81
     },
     {
       "kind": "middleware",
@@ -3816,7 +3829,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 81
+      "sourceOrder": 82
     },
     {
       "kind": "middleware",
@@ -3829,7 +3842,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 82
+      "sourceOrder": 83
     },
     {
       "kind": "middleware",
@@ -3842,7 +3855,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 83
+      "sourceOrder": 84
     },
     {
       "kind": "middleware",
@@ -3856,7 +3869,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 84
+      "sourceOrder": 85
     },
     {
       "kind": "middleware",
@@ -3869,7 +3882,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 85
+      "sourceOrder": 86
     },
     {
       "kind": "middleware",
@@ -3882,7 +3895,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 86
+      "sourceOrder": 87
     },
     {
       "kind": "middleware",
@@ -3895,7 +3908,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 87
+      "sourceOrder": 88
     },
     {
       "kind": "middleware",
@@ -3908,7 +3921,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 88
+      "sourceOrder": 89
     },
     {
       "kind": "middleware",
@@ -3921,7 +3934,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 89
+      "sourceOrder": 90
     },
     {
       "kind": "middleware",
@@ -3934,7 +3947,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 90
+      "sourceOrder": 91
     },
     {
       "kind": "route",
@@ -3950,7 +3963,7 @@
         "authCodeRequestLimiter"
       ],
       "source": "server/index.ts",
-      "sourceOrder": 91
+      "sourceOrder": 92
     },
     {
       "kind": "route",
@@ -3966,7 +3979,7 @@
         "authCodeVerifyLimiter"
       ],
       "source": "server/index.ts",
-      "sourceOrder": 92
+      "sourceOrder": 93
     },
     {
       "kind": "middleware",
@@ -3979,7 +3992,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 93
+      "sourceOrder": 94
     },
     {
       "kind": "middleware",
@@ -3992,7 +4005,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 94
+      "sourceOrder": 95
     },
     {
       "kind": "middleware",
@@ -4005,7 +4018,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 95
+      "sourceOrder": 96
     },
     {
       "kind": "route",
@@ -4017,7 +4030,7 @@
       "handler": "createReferralRedirectHandler(referralRouterDependencies)",
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 96
+      "sourceOrder": 97
     },
     {
       "kind": "middleware",
@@ -4030,7 +4043,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 97
+      "sourceOrder": 98
     },
     {
       "kind": "middleware",
@@ -4043,7 +4056,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 98
+      "sourceOrder": 99
     },
     {
       "kind": "middleware",
@@ -4056,7 +4069,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 99
+      "sourceOrder": 100
     },
     {
       "kind": "middleware",
@@ -4069,7 +4082,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 100
+      "sourceOrder": 101
     },
     {
       "kind": "middleware",
@@ -4082,7 +4095,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 101
+      "sourceOrder": 102
     },
     {
       "kind": "middleware",
@@ -4095,7 +4108,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 102
+      "sourceOrder": 103
     },
     {
       "kind": "middleware",
@@ -4108,7 +4121,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 103
+      "sourceOrder": 104
     },
     {
       "kind": "middleware",
@@ -4121,7 +4134,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 104
+      "sourceOrder": 105
     },
     {
       "kind": "middleware",
@@ -4134,7 +4147,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 105
+      "sourceOrder": 106
     },
     {
       "kind": "middleware",
@@ -4147,7 +4160,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 106
+      "sourceOrder": 107
     },
     {
       "kind": "middleware",
@@ -4160,7 +4173,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 107
+      "sourceOrder": 108
     },
     {
       "kind": "middleware",
@@ -4173,7 +4186,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 108
+      "sourceOrder": 109
     },
     {
       "kind": "middleware",
@@ -4186,7 +4199,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 109
+      "sourceOrder": 110
     },
     {
       "kind": "route",
@@ -4710,6 +4723,42 @@
       "guardSignals": [],
       "source": "server/modules/coverAdminSso/routes.ts",
       "sourceOrder": 8
+    },
+    {
+      "kind": "route",
+      "method": "GET",
+      "path": "/auth/manacost/start",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [],
+      "handler": "handlers.start",
+      "guardSignals": [],
+      "source": "server/modules/coverAdminSso/routes.ts",
+      "sourceOrder": 9
+    },
+    {
+      "kind": "route",
+      "method": "GET",
+      "path": "/auth/manacost/callback",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [],
+      "handler": "handlers.callback",
+      "guardSignals": [],
+      "source": "server/modules/coverAdminSso/routes.ts",
+      "sourceOrder": 10
+    },
+    {
+      "kind": "route",
+      "method": "GET",
+      "path": "/auth/manacost/authorize",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [],
+      "handler": "handlers.authorize",
+      "guardSignals": [],
+      "source": "server/modules/coverAdminSso/routes.ts",
+      "sourceOrder": 11
     },
     {
       "kind": "route",

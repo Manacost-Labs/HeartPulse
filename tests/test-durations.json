@@ -228,6 +228,7 @@
     "tests/cover-admin-sso.test.ts": 0.4,
     "tests/mail-admin-sso.test.ts": 0.4,
     "tests/kolodahs-admin-sso.test.ts": 0.4,
+    "tests/manacost-admin-sso.test.ts": 0.4,
     "tests/crash-reports-routes.test.ts": 0.5,
     "tests/create-release.test.mjs": 0.1,
     "tests/csrf.test.ts": 0.2,
