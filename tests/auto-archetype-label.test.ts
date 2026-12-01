@@ -8,9 +8,13 @@ test('a card or mechanic stands before the class, in its ruRU name', () => {
   assert.equal(label('Tyrande Priest'), 'Тиранда Жрец');
   assert.equal(label('Quest Warlock'), 'Квест Чернокнижник');
   assert.equal(label("N'Zoth Handbuff DK"), "Н'зот Хэндбафф Рыцарь смерти");
-  // Mug'Zee is «Граб'Зи»; HSGuru calls one archetype by both halves of its name.
-  assert.equal(label('Mug Shaman'), "Граб'Зи Шаман");
+  // Mug'Zee is «Граб'Зи»: a "Mug" list has no other minions (Mug's hero power), a "Zee" list no spells.
+  assert.equal(label('Mug Shaman'), "Граб'Зи Шаман без существ");
+  assert.equal(label('Mug Quest Shaman'), "Граб'Зи Квест Шаман без существ");
   assert.equal(label("Zee C'Thun Shaman"), "Граб'Зи К'тун Шаман");
+  assert.equal(label("Mug'Zee Shaman"), "Граб'Зи Шаман");
+  assert.equal(label('Vyranoth DK'), 'Виранот Рыцарь смерти');
+  assert.equal(label("Alara'shi DH"), "Алара'ши Охотник на демонов");
 });
 
 test('tribes and keywords follow the class; genitives come first, «на» phrases join', () => {

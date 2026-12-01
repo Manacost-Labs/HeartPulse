@@ -113,7 +113,13 @@ guest.
   newest first, `Cache-Control: public, max-age=300`. An empty archive is
   `{ "dates": [] }`.
 - `GET /api/meta-reports/:date` — the stored snapshot as recorded (the format
-  above), `Cache-Control: public, max-age=3600`. A date that is not a real
+  above), `Cache-Control: public, max-age=3600`. Only the archetype names
+  (`standard.items[].name`, `matchups.columns[].label`,
+  `matchups.rows[].archetypeLabel`) are read again from the current
+  translations and kept distinct within each list
+  ([archetype labels](archetype-labels.md)); the stored row and every figure
+  stay unchanged. When the translations cannot be read, the names are the
+  stored ones. A date that is not a real
   `YYYY-MM-DD` calendar date or has no snapshot answers `404`
   `{ "error": "Meta report not found" }` with `no-store`.
 - A store that cannot be opened answers `503` with `no-store` (logged as

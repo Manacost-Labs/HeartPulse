@@ -63,7 +63,7 @@ export const ARCHETYPE_FALLBACK_LABELS: Readonly<Record<string, string>> = {
   'Leyline Mage': 'Маг на силовых линиях',
   'Manastorm Mage': 'Маг с Бурей маны',
   'Merithra Druid': 'Меритра Друид',
-  'Mug Shaman': 'Граб\'Зи Шаман',
+  'Mug Shaman': 'Граб\'Зи Шаман без существ',
   'No Hand Hunter': 'Охотник без руки',
   'No Minion DH': 'Спелл Охотник на демонов',
   'Pain Warlock': 'Чернокнижник на самоуроне',

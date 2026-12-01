@@ -57,6 +57,12 @@ try {
     [`${catalog}/constructed-cards/EVIL_1`]: { status: 200, json: { data: { images: { tile: 'https://evil.example/uploads/x.png' } } } },
     'https://art.test/256x/CORE_EX1_049.jpg': { status: 404 },
     'https://art.test/256x/EX1_049.jpg': { status: 200, body: art },
+    // Kolodahs keeps event rewards as catalog-only cards without a deck tile (BE_EVENT_103, 2026-12-01).
+    [`${catalog}/constructed-cards/BE_EVENT_103`]: { status: 200, json: { data: {
+      name: { ru: 'Стяжатель сокровищ', en: 'Treasure Fiend' }, mana_cost: 2, rarity: 'EPIC', catalog_only: true,
+      images: { card: 'https://art.hearthstonejson.com/v1/render/latest/ruRU/512x/BE_EVENT_103.png' },
+    } } },
+    'https://art.test/256x/BE_EVENT_103.jpg': { status: 200, body: art },
   });
   let clock = 1_000;
   const images = createDeckArtImages({
@@ -84,6 +90,17 @@ try {
   assert.deepEqual([portraitMeta.format, portraitMeta.width, portraitMeta.height], ['webp', 96, 96]);
   const corner = await sharp(portrait.path).extract({ left: 0, top: 0, width: 4, height: 4 }).removeAlpha().raw().toBuffer();
   assert.ok(corner[0] < 120 && corner[2] > 90, 'the portrait corner is art, not the white padding');
+
+  // Without a Kolodahs tile the row is drawn here from the card's art: same size, art on the right.
+  const composed = await images.ensure('BE_EVENT_103', 'row');
+  assert.equal(composed.source, 'fallback');
+  const composedMeta = await sharp(composed.path).metadata();
+  assert.deepEqual([composedMeta.format, composedMeta.width, composedMeta.height], ['webp', 400, 80]);
+  assert.ok(calls.includes('https://art.test/256x/BE_EVENT_103.jpg'));
+  const pixel = async (left: number, top: number) => [...await sharp(composed.path).extract({ left, top, width: 1, height: 1 }).removeAlpha().raw().toBuffer()];
+  const [red, green, blue] = await pixel(380, 6);
+  assert.ok(blue > red && blue > green && blue > 100, 'the right part is the card art, not padding');
+  assert.ok((await pixel(66, 6)).every(channel => channel < 60), 'the name lies on the dark fade');
 
   // A tile hosted anywhere but the Kolodahs uploads is never fetched.
   await assert.rejects(images.ensure('EVIL_1', 'row'), /no deck tile/);

@@ -73,10 +73,11 @@ export function autoArchetypeLabel(name: string): AutoArchetypeLabel | null {
     for (; size > 0; size -= 1) {
       const term = ARCHETYPE_TERMS[rest.slice(index, index + size).join(' ')];
       if (!term) continue;
-      const bucket = 'p' in term ? prefix : 's' in term ? suffix : qualifier;
-      const value = 'p' in term ? term.p : 's' in term ? term.s : term.q;
-      // HSGuru repeats a plan under two names ("Mug Zee"): one Russian word is enough.
-      if (!bucket.includes(value)) bucket.push(value);
+      const parts: Array<[string[], string | undefined]> = 'p' in term
+        ? [[prefix, term.p], [suffix, term.s]]
+        : 's' in term ? [[suffix, term.s]] : [[qualifier, term.q]];
+      // Two words may name one card ("Mug'Zee", "Zee"): one Russian word is enough.
+      for (const [bucket, value] of parts) if (value && !bucket.includes(value)) bucket.push(value);
       break;
     }
     if (size === 0) {

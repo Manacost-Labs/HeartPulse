@@ -116,6 +116,16 @@ export function disambiguateArchetypeLabels<T extends { archetype: string; arche
 }
 
 /**
+ * `disambiguateArchetypeLabels` for a list given by names: one label per name,
+ * distinct within the list, for callers that label rows, columns and pairs of
+ * one table separately (the matchup matrix, a card's decks).
+ */
+export function distinctArchetypeLabels(names: readonly string[], translate: (archetype: string) => string): Map<string, string> {
+  const items = [...new Set(names)].map(archetype => ({ archetype, archetypeLabel: translate(archetype) }));
+  return new Map(disambiguateArchetypeLabels(items).map(item => [item.archetype, item.archetypeLabel]));
+}
+
+/**
  * Russian labels shared by different English names, case-insensitively.
  * The admin shows these so a translator can tell the archetypes apart; an
  * alias pair (Harold DH / Herald DH) appears here too and is resolved there.

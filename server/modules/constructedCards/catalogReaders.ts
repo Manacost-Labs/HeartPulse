@@ -33,10 +33,25 @@ type Ports = {
   onDeadline?: (operation: string, deadlineMs: number) => void;
 };
 
-function stalePublicCatalog(value: ConstructedCardCollection): ConstructedCardCollection {
-  const warning = 'Показывается последняя сохранённая версия библиотеки карт.';
+const STALE_CATALOG_WARNING = 'Показывается последняя сохранённая версия библиотеки карт.';
+/**
+ * A last good copy says so only when the source has not confirmed it for this
+ * long. A refresh in flight, a missed 2 s deadline or a short outage serve a
+ * library verified minutes ago, which is the current one: `dataStatus: stale`
+ * and `cacheSource: LKG` stay truthful, the page just shows no notice.
+ */
+const STALE_CATALOG_NOTICE_AFTER_MS = 60 * 60_000;
+
+/** True when the copy was last verified long ago, or its verification time is unknown. */
+function outdatedCatalog(verifiedAt: string, now: number): boolean {
+  const verified = Date.parse(verifiedAt);
+  return !Number.isFinite(verified) || now - verified > STALE_CATALOG_NOTICE_AFTER_MS;
+}
+
+function stalePublicCatalog(value: ConstructedCardCollection, now: number): ConstructedCardCollection {
+  const notice = outdatedCatalog(value.catalogVerifiedAt, now) && !value.warning?.includes(STALE_CATALOG_WARNING);
   return { ...value, dataStatus: 'stale', cacheSource: 'LKG',
-    warning: value.warning?.includes(warning) ? value.warning : [warning, value.warning].filter(Boolean).join(' ') };
+    warning: notice ? [STALE_CATALOG_WARNING, value.warning].filter(Boolean).join(' ') : value.warning };
 }
 
 /**
@@ -88,7 +103,7 @@ export function createConstructedCardCatalogReaders(ports: Ports) {
     statsWarning: boolean, withStatistics: boolean, period: ConstructedCardPeriod, rank: ConstructedCardRank,
   ): ConstructedCardCollection => {
     const warnings = [
-      catalog.dataStatus === 'stale' ? 'Показывается последняя сохранённая версия библиотеки карт.' : '',
+      catalog.dataStatus === 'stale' && outdatedCatalog(catalog.document.verifiedAt, ports.now()) ? STALE_CATALOG_WARNING : '',
       catalog.warning ?? '', statsWarning ? 'Статистика карт временно недоступна.' : '',
     ].filter((warning, index, values) => Boolean(warning) && values.indexOf(warning) === index);
     return {
@@ -107,13 +122,13 @@ export function createConstructedCardCatalogReaders(ports: Ports) {
   const fallback = (withStatistics: boolean, format: ConstructedCardFormat, period: ConstructedCardPeriod,
     rank: ConstructedCardRank): ConstructedCardCollection | null => {
     const previous = ports.cache.get(keyOf(withStatistics, format, period, rank))?.value;
-    if (previous) return stalePublicCatalog(previous);
+    if (previous) return stalePublicCatalog(previous, ports.now());
     const copy = storedCatalog(format);
     if (!copy) return null;
     return stalePublicCatalog(compose(
       { document: copy.document, cacheSource: 'LKG', dataStatus: 'stale', warning: null },
       null, {}, [], withStatistics, withStatistics, period, rank,
-    ));
+    ), ports.now());
   };
 
   const load = async (withStatistics: boolean, format: ConstructedCardFormat,
@@ -128,11 +143,11 @@ export function createConstructedCardCatalogReaders(ports: Ports) {
       && cached.expiresAt + Math.min(15 * 60_000, ports.ttlMs * 3) > ports.now() ? cached.value : undefined;
     const backoff = !withStatistics ? publicBackoff.get(key) : undefined;
     if (backoff?.generation === generation && backoff.until > ports.now()) {
-      if (previous) return stalePublicCatalog(previous);
+      if (previous) return stalePublicCatalog(previous, ports.now());
       throw backoff.error;
     }
     const active = ports.jobs.get(key);
-    if (active && previous) return stalePublicCatalog(previous);
+    if (active && previous) return stalePublicCatalog(previous, ports.now());
     if (active && (slow.get(key) ?? 0) > ports.now()) {
       const last = fallback(withStatistics, format, period, rank);
       if (last) return last;
@@ -177,7 +192,7 @@ export function createConstructedCardCatalogReaders(ports: Ports) {
       }
       return created;
     })();
-    if (previous && !active) return stalePublicCatalog(previous);
+    if (previous && !active) return stalePublicCatalog(previous, ports.now());
     return answerWithin(job, responseMs, `constructed-cards-response:${key}`, ports.onDeadline, () => {
       slow.set(key, ports.now() + 30_000);
       return fallback(withStatistics, format, period, rank);

@@ -1,3 +1,4 @@
+import { distinctArchetypeLabels } from './modules/constructedArchetypes/public.js';
 import { inferStandardMetaClass, normalizeStandardMetaClass } from './standardMetaClasses.js';
 
 export type StandardMatchupFormat = 'standard' | 'wild';
@@ -133,7 +134,8 @@ export function transformHsguruMatchupSlice(
     pairs.set(`${String(cell?.archetype ?? '')}\u0000${String(cell?.opponent ?? '')}`,
       { winrate: parseMatchupNumber(cell?.winrate), games });
   }
-  const labels = new Map(archetypes.map(item => [item.name, options.translate(item.name)]));
+  // Rows, columns, leaders and pair lists all read these: two archetypes translated alike must not look like one.
+  const labels = distinctArchetypeLabels(archetypes.map(item => item.name), options.translate);
   const available = payload?.meta?.available ?? {};
   const period = typeof data.period === 'string' && PERIOD_PATTERN.test(data.period) ? data.period : slice.period;
   const updatedAt = typeof data.checked_at === 'string' && Number.isFinite(Date.parse(data.checked_at))

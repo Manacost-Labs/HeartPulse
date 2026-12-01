@@ -135,6 +135,12 @@ test('Monday 06:30 UTC records the open sections once; a second run of the day c
     assert.deepEqual(snapshots.list(), ['2026-11-23']);
     assert.equal(snapshot.date, '2026-11-23');
     assert.equal(snapshot.recordedAt, '2026-11-23T06:30:00.000Z');
+    // The read API names archetypes with today's translations (the identity here); figures stay as stored.
+    const shown = await snapshots.present!(snapshot);
+    assert.deepEqual(shown.sections.standard.data?.items.map(item => item.name), snapshot.sections.standard.data?.items.map(item => item.archetype));
+    assert.deepEqual(shown.sections.matchups.data?.rows.map(row => [row.archetypeLabel, row.winrate, row.cells]),
+      snapshot.sections.matchups.data?.rows.map(row => [row.archetype, row.winrate, row.cells]));
+    assert.deepEqual(shown.sections.arena, snapshot.sections.arena);
 
     const { standard, matchups, arena, battlegrounds, patch } = snapshot.sections;
     assert.deepEqual({ ...standard, data: null }, {

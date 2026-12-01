@@ -1,7 +1,7 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { decode } from '@firestone-hs/deckstrings';
 import { isPublicConstructedTerm } from '../shared/constructedCardTranslations.js';
-import { archetypeFallbackTranslations, archetypeLabel } from './modules/constructedArchetypes/public.js';
+import { archetypeFallbackTranslations, archetypeLabel, distinctArchetypeLabels } from './modules/constructedArchetypes/public.js';
 import {
   ConstructedCardCatalogCandidateError,
   ConstructedCardCatalogStore,
@@ -790,13 +790,13 @@ export function createConstructedCardDataService(dependencies: DataServiceDepend
     const warnings = [patches.warning, deckRows.warning]
       .filter((value): value is string => Boolean(value))
       .filter((value, index, values) => values.indexOf(value) === index);
+    const decks = constructedDecksContainingCard(deckRows.value, detail, format);
+    const deckLabels = distinctArchetypeLabels(decks.map(deck => deck.archetype || deck.title),
+      name => archetypeLabel(name, archetypeTranslations));
     return {
       value: {
         ...enriched,
-        decks: constructedDecksContainingCard(deckRows.value, detail, format).map(deck => ({
-          ...deck,
-          archetypeLabel: archetypeLabel(deck.archetype || deck.title, archetypeTranslations),
-        })),
+        decks: decks.map(deck => ({ ...deck, archetypeLabel: deckLabels.get(deck.archetype || deck.title) })),
       },
       partial: patches.degraded || deckRows.degraded,
       warning: warnings.join(' ') || null,
