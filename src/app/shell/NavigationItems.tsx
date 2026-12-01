@@ -36,7 +36,7 @@ export type NavigationBadges = Partial<Record<TabId, { label: string; title: str
 
 type NavigationRouteLinksProps = {
   routes: readonly NavigationRoute[];
-  activeItem: MenuItemId;
+  activeItem: MenuItemId | null;
   variant: 'mobile' | 'sidebar';
   /** Mode name the compact rail's tooltip adds, so the two «Тир-лист» items stay distinguishable. */
   context?: string;

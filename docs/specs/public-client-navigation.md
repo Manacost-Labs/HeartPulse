@@ -653,7 +653,11 @@ own banner and list; it adds no page and no route.
    query has `format=wild` or the path has a `/wild/` segment (`/standard/cards/
    wild/`, `/standard/archetypes/wild/<slug>`, `/standard/meta/wild/<slug>`),
    otherwise Standard. Patch notes keep the mode the reader chose last
-   (Standard by default). `tests/navigation-place.test.ts` is the table.
+   (Standard by default). Pages outside the menu that belong to a mode name it
+   by their path: a mode hub (`/standard/`, `/wild/`, `/arena/`,
+   `/battlegrounds/`) highlights no item (`item: null`), the deck pages of
+   Standard (`/standard/decks/…`) and the weekly meta reports
+   (`/reports/meta/…`) highlight «Мета». `tests/navigation-place.test.ts` is the table.
 3. The query is part of the page's address: `shared/navigation/locationSearch.ts`
    is a store over `pushState`, `replaceState` and `popstate`, and
    `pageFormat.ts` reads and writes `?format=wild` (Standard leaves no

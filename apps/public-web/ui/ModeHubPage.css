@@ -1,53 +1,157 @@
-/* Mode hubs: one readable column of text, the open data rows and a grid of section links. */
+/* Mode hubs: the shared page banner, the open data rows, a grid of section cards and the other hubs. */
 .mode-hub {
-  max-width: 980px;
+  max-width: 1280px;
   margin: 0 auto;
-  color: var(--arena-ink);
+  color: var(--arena-ink, #30251c);
   overflow-wrap: anywhere;
 }
 
-.mode-hub h1 {
-  margin: 0 0 16px;
-}
-
-.mode-hub p {
-  margin: 0 0 12px;
-  line-height: 1.6;
-}
+/* The legacy content rules paint text slate-blue on these surfaces; the hub keeps the parchment ink. */
+.mode-hub :is(h2, h3, li) { color: var(--arena-ink, #30251c); }
 
 .mode-hub h2 {
-  margin: 28px 0 12px;
+  margin: 0 0 12px;
+  color: var(--arena-ink, #30251c);
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  line-height: 1.15;
 }
 
-.mode-hub h3 {
-  margin: 16px 0 8px;
+.mode-hub a:focus-visible {
+  outline: 2px solid var(--arena-gold, #d9ab49);
+  outline-offset: 2px;
+}
+
+.mode-hub__now,
+.mode-hub__pages {
+  margin: 0 0 24px;
+}
+
+/* «Сейчас в режиме»: one quiet parchment panel; a second list (Arena cards) sits beside the first on a wide screen. */
+.mode-hub__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+  gap: 12px;
+}
+
+.mode-hub__group {
+  min-width: 0;
+  padding: 14px 16px 10px;
+  border: 1px solid rgba(92, 54, 24, 0.3);
+  border-radius: 6px;
+  background: rgba(255, 248, 219, 0.55);
+}
+
+.mode-hub__group h3 {
+  margin: 0;
   font-size: 1rem;
-}
-
-.mode-hub__now {
-  padding: 4px 16px 12px;
-  border: 1px solid var(--arena-paper-line);
-  border-radius: 8px;
+  font-weight: 800;
+  line-height: 1.3;
 }
 
 .mode-hub__note {
-  font-size: 0.875rem;
+  margin: 2px 0 8px;
+  color: var(--archetype-muted, #735e49);
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 .mode-hub__rows {
   margin: 0;
-  padding-left: 1.5em;
-  list-style: decimal;
+  padding: 0;
+  list-style: none;
+  counter-reset: mode-hub-row;
 }
 
 .mode-hub__rows li {
-  margin: 4px 0;
-  line-height: 1.5;
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: center;
+  min-height: 46px;
+  padding: 6px 0;
+  border-top: 1px solid rgba(92, 54, 24, 0.16);
+  counter-increment: mode-hub-row;
 }
 
+.mode-hub__rows li::before {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border: 1px solid rgba(92, 54, 24, 0.28);
+  border-radius: 4px;
+  color: #5d0d13;
+  background: rgba(239, 224, 190, 0.8);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  content: counter(mode-hub-row);
+}
+
+.mode-hub__name {
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.mode-hub__name a {
+  color: var(--arena-red, #8d171d);
+  text-decoration: underline;
+  text-decoration-color: rgba(141, 23, 29, 0.35);
+  text-underline-offset: 3px;
+}
+
+.mode-hub__name a:hover { text-decoration-color: currentColor; }
+
+/* Figures line up in columns: every row of a list has the same facts. */
+.mode-hub__facts {
+  display: grid;
+  grid-auto-columns: minmax(4.75rem, auto);
+  grid-auto-flow: column;
+  gap: 12px;
+  margin: 0;
+  text-align: right;
+}
+
+.mode-hub__facts div { min-width: 0; }
+
+.mode-hub__facts dt {
+  color: var(--archetype-muted, #735e49);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.mode-hub__facts dd {
+  margin: 1px 0 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A phone: the name on its own line, the figures under it in even columns. */
+@media (max-width: 639px) {
+  .mode-hub__rows li { grid-template-columns: 1.75rem minmax(0, 1fr); }
+  .mode-hub__facts {
+    grid-column: 2;
+    grid-auto-columns: auto;
+    justify-content: start;
+    gap: 18px;
+    text-align: left;
+  }
+}
+
+/* «Разделы режима»: each page is a parchment card; the whole card is the link, its text is the title. */
 .mode-hub__links {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -55,35 +159,120 @@
 }
 
 .mode-hub__links li {
+  position: relative;
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border: 1px solid var(--arena-paper-line);
-  border-radius: 8px;
+  gap: 6px;
+  padding: 14px 40px 14px 16px;
+  border: 1px solid rgba(92, 54, 24, 0.3);
+  border-radius: 6px;
+  background:
+    linear-gradient(rgba(255, 249, 231, 0.72), rgba(247, 232, 198, 0.62)),
+    var(--arena-parchment-texture) center / 865px 878px repeat;
+  box-shadow: 0 2px 6px rgba(68, 37, 14, 0.08);
+  transition: border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease),
+    transform var(--motion-fast) var(--motion-ease);
 }
 
-.mode-hub a {
-  color: var(--arena-red);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+.mode-hub__links li::after {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  color: var(--arena-red, #8d171d);
+  font-size: 1.1rem;
+  font-weight: 700;
+  transform: translateY(-50%);
+  content: '\2192' / '';
 }
 
-.mode-hub a:focus-visible {
-  outline: 2px solid var(--arena-gold);
-  outline-offset: 2px;
+.mode-hub__links li:hover,
+.mode-hub__links li:focus-within {
+  border-color: rgba(141, 23, 29, 0.55);
+  box-shadow: 0 6px 14px rgba(68, 37, 14, 0.14);
+  transform: translateY(-1px);
 }
 
+.mode-hub__links a {
+  color: #5d0d13;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+/* The link covers the card, so a tap anywhere on it opens the page. */
+.mode-hub__links a::before {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.mode-hub__links span {
+  color: var(--archetype-muted, #735e49);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* «Другие режимы»: the other hubs as mode buttons with their menu emblem. */
 .mode-hub__modes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-top: 28px;
+  align-items: center;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(92, 54, 24, 0.22);
 }
 
-.mode-hub__modes a,
-.mode-hub__links a {
-  display: inline-block;
-  min-height: 24px;
+.mode-hub__modes > span {
+  margin-right: 4px;
+  color: var(--archetype-muted, #735e49);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mode-hub__modes a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 6px 16px 6px 8px;
+  border: 1px solid #6f1a20;
+  border-radius: 6px;
+  color: #fff0c8;
+  background:
+    linear-gradient(rgba(93, 13, 19, 0.2), rgba(49, 4, 7, 0.32)),
+    url('/wallpaper/arena-rail-red.jpg') center / 375px 172px repeat;
+  box-shadow: inset 0 0 0 1px rgba(232, 185, 79, 0.28), 0 2px 6px rgba(55, 16, 10, 0.18);
+  font-weight: 700;
+  text-decoration: none;
+  transition: box-shadow var(--motion-fast) var(--motion-ease), transform var(--motion-fast) var(--motion-ease);
+}
+
+.mode-hub__modes a:hover {
+  box-shadow: inset 0 0 0 1px rgba(232, 185, 79, 0.6), 0 6px 14px rgba(55, 16, 10, 0.24);
+  transform: translateY(-1px);
+}
+
+.mode-hub__modes img {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-hub__links li,
+  .mode-hub__modes a { transition: none; }
+  .mode-hub__links li:hover,
+  .mode-hub__links li:focus-within,
+  .mode-hub__modes a:hover { transform: none; }
+}
+
+/* A phone: the long hub title stays at three lines, so the data starts within the first screen. */
+@media (max-width: 639px) {
+  .mode-hub { --site-page-hero-mobile-title-size: 1.6rem; }
 }

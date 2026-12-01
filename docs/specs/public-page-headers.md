@@ -28,6 +28,15 @@ available outside the title area. Long titles wrap without clipping at 320px,
 390px, 768px and 1440px. Artwork never covers text and carries no accessible
 content. Reduced motion produces no banner animation.
 
+On a phone (≤720px) the banner is short, so the page's data starts within the
+first screen: at least `--site-page-hero-mobile-min-height` (14.5rem by default,
+`src/styles/tokens.css`), the copy on top and the art as a full-width strip
+below it, reserved in the bottom padding (`--site-page-hero-mobile-art`, 6rem
+at the default height, less on a page that asks for a shorter banner and none
+at 96px), so neither the title nor the subtitle sits on the art and the art
+shows no cut edge. A banner with a summary plate lays the plate over the art.
+Desktop geometry is unchanged.
+
 Constructed card and archetype detail pages expose their entity H1 in the
 existing identity/metrics header, without a second tavern banner. Archetype
 names use the cream display typeface. The identity sits above six aligned

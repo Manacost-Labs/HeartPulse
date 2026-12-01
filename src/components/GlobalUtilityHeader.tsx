@@ -222,6 +222,8 @@ export default function GlobalUtilityHeader({
               openSearch();
             }}
           />
+          {/* A phone shows this short line instead of the placeholder, which it would cut mid-word (CSS swaps them). */}
+          <span className="global-search__hint" aria-hidden="true">Поиск по сайту</span>
           {!loading && query && (
             <button
               type="button"

@@ -3,6 +3,7 @@ import '@/src/route-parchment.css';
 import type { MetaReportSnapshot } from '@/apps/public-web/lib/publicMetaReportData';
 import type { MetaReportView } from '@/apps/public-web/lib/metaReportView';
 import { reportDateLabel, reportPath, reportTitle } from '@/apps/public-web/lib/metaReportText';
+import { SectionBanner } from '@/src/shared/ui/EditorialRouteChrome';
 import { MetaReportStandard } from './MetaReportStandard';
 import { MetaReportArena, MetaReportHeroes, MetaReportMatchups, MetaReportPatch } from './MetaReportOtherSections';
 import { SharedPageShell } from './SharedPageShell';
@@ -31,11 +32,12 @@ export function MetaReportPage({ snapshot, view, previous, next, linkable }: {
       <nav className="meta-report__crumbs" aria-label="Хлебные крошки">
         <a href="/">Главная</a> › <a href="/reports/meta/">Мета-отчёты</a> › <span>{reportDateLabel(snapshot.date)}</span>
       </nav>
-      <h1>{reportTitle(snapshot.date)}</h1>
-      <p className="meta-report__lead">
-        Срез <time dateTime={snapshot.date}>{reportDateLabel(snapshot.date)}</time> · HSGuru, HSReplay
-        {view.earlyData ? ' · ранние данные: патч вышел меньше чем за 72 часа до среза' : ''}
-      </p>
+      <SectionBanner title={reportTitle(snapshot.date)}>
+        <p className="meta-report__lead">
+          Срез <time dateTime={snapshot.date}>{reportDateLabel(snapshot.date)}</time> · HSGuru, HSReplay
+          {view.earlyData ? ' · ранние данные: патч вышел меньше чем за 72 часа до среза' : ''}
+        </p>
+      </SectionBanner>
       <details className="meta-report__about">
         <summary>Об отчёте</summary>
         Изменения к прошлому отчёту считаются только внутри одного периода HSGuru: в новом периоде игры копятся заново.
@@ -62,12 +64,19 @@ function reportCount(count: number): string {
 export function MetaReportArchive({ dates }: { dates: string[] }) {
   return <SharedPageShell pathname="/reports/meta/">
     <article className="meta-report">
-      <h1>Мета-отчёты Hearthstone по неделям</h1>
-      <p className="meta-report__lead">
-        {reportCount(dates.length)}, последний — <time dateTime={dates[0]}>{reportDateLabel(dates[0])}</time>
-      </p>
+      <SectionBanner title="Мета-отчёты Hearthstone по неделям">
+        <p className="meta-report__lead">
+          {reportCount(dates.length)}, последний — <time dateTime={dates[0]}>{reportDateLabel(dates[0])}</time>
+        </p>
+      </SectionBanner>
       <ul className="meta-report__archive">
-        {dates.map(date => <li key={date}><a href={reportPath(date)}>{reportTitle(date)}</a></li>)}
+        {dates.map(date => {
+          const [day, month] = reportDateLabel(date).split(' ');
+          return <li key={date}>
+            <span className="meta-report__day" aria-hidden="true"><b>{day}</b>{month}</span>
+            <a href={reportPath(date)}>{reportTitle(date)}</a>
+          </li>;
+        })}
       </ul>
     </article>
   </SharedPageShell>;

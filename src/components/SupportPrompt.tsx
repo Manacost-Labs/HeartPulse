@@ -1,14 +1,61 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Gift, X } from 'lucide-react';
 import './SupportPrompt.css';
 
 const STORAGE_KEY = 'manacost_support_prompt_closed_at';
 const INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
 const SUPPORT_URL = 'https://boosty.to/kolodahearthstone';
+/** What a reader can press or type into: the pill must never sit on one of these. */
+const CONTROLS = 'a[href], button, input, select, textarea, summary, label, [role="button"], [role="tab"], [role="link"], [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Whether a control of the page lies under the pill: a grid of points over its box is hit-tested,
+ * and the topmost element under each point that is not the pill itself decides.
+ */
+function controlUnder(prompt: HTMLElement): boolean {
+  const box = prompt.getBoundingClientRect();
+  if (!box.width || !box.height) return false;
+  for (const y of [box.top + 1, box.top + box.height / 2, box.bottom - 1]) {
+    for (let step = 0; step <= 5; step += 1) {
+      const x = box.left + 8 + ((box.width - 16) * step) / 5;
+      const under = document.elementsFromPoint(x, y).find(element => !prompt.contains(element));
+      if (under?.closest(CONTROLS)) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The collapsed pill steps aside (`data-covering`) while a control of the page is under it,
+ * so it never hides a button the reader needs; it comes back once the page moves on.
+ */
+function useStepAside(ref: RefObject<HTMLElement | null>, active: boolean): boolean {
+  const [covering, setCovering] = useState(false);
+  useEffect(() => {
+    if (!active) { setCovering(false); return; }
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      if (ref.current) setCovering(controlUnder(ref.current));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(check); };
+    check();
+    // A scroll, a resize, or a press or key that opened something can move a control under the pill.
+    const events = ['scroll', 'resize', 'click', 'keyup'] as const;
+    for (const event of events) window.addEventListener(event, schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const event of events) window.removeEventListener(event, schedule);
+    };
+  }, [ref, active]);
+  return covering;
+}
 
 export default function SupportPrompt() {
   const [visible, setVisible] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const pillRef = useRef<HTMLElement>(null);
+  const covering = useStepAside(pillRef, visible && !expanded);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -43,9 +90,10 @@ export default function SupportPrompt() {
   if (!visible) return null;
   if (!expanded) {
     return (
-      <aside className="support-prompt support-prompt--collapsed" aria-label="Поддержать Манакост">
+      <aside ref={pillRef} className="support-prompt support-prompt--collapsed" aria-label="Поддержать Манакост"
+        data-covering={covering ? '' : undefined} inert={covering}>
         <button type="button" className="support-prompt__trigger" onClick={() => setExpanded(true)} aria-expanded="false">
-          <Gift size={17} aria-hidden="true" />
+          <Gift size={16} aria-hidden="true" />
           Поддержать проект
         </button>
         <button type="button" className="support-prompt__dismiss" onClick={close} aria-label="Скрыть предложение поддержки">

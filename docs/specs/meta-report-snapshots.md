@@ -134,7 +134,11 @@ The page copies the snapshot field by field once more
   is a collapsed «Об отчёте» beside it, the same for people and robots: the
   change is counted only inside one HSGuru period. No intro paragraph and no
   methodology section; the archive is its H1, one line «N отчётов, последний
-  — …» and the list.
+  — …» and the list. The H1 and its line are the shared page banner
+  (`SectionBanner`), «Об отчёте» sits under it; the tables are the site's
+  native data table (warm header, zebra rows, figures right-aligned); the
+  archive lists one card per report with its date as a badge. The menu marks
+  «Мета» of Standard on both routes.
 
 - Standard, Diamond–Legend: top 10 by winrate among archetypes with at least
   0.5 % of games, top 10 by popularity; winrate, popularity, games.

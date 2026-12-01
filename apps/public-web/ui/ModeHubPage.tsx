@@ -2,15 +2,18 @@ import './ModeHubPage.css';
 import '@/src/route-parchment.css';
 import type { ReactNode } from 'react';
 import { MODE_HUB_ORDER, MODE_HUBS, type ModeHubId } from '@/apps/public-web/lib/modeHubs';
+import { NavigationIcon } from '@/src/app/shell/NavigationIcon';
+import { SectionBanner } from '@/src/shared/ui/EditorialRouteChrome';
 import { SeoStructuredData } from './SeoStructuredData';
 import { SharedPageShell } from './SharedPageShell';
 
 /**
- * A mode hub (`/standard/`, `/arena/`, `/battlegrounds/`, `/wild/`): H1, a
- * one-line lead, the «Сейчас в режиме» block of open data (`children`, absent
- * without data) and plain links to every indexable page of the mode. A server
- * component: the whole text is server HTML, the same for every visitor; only
- * the shared site shell hydrates. `updatedAt` dates the page's JSON-LD.
+ * A mode hub (`/standard/`, `/arena/`, `/battlegrounds/`, `/wild/`): the banner
+ * with the H1 and a one-line lead, the «Сейчас в режиме» block of open data
+ * (`children`, absent without data), a card for every indexable page of the
+ * mode and the other hubs. A server component: the whole text is server HTML,
+ * the same for every visitor; only the shared site shell hydrates.
+ * `updatedAt` dates the page's JSON-LD.
  */
 export function ModeHubPage({ hub: id, updatedAt, children }: {
   hub: ModeHubId; updatedAt?: string | null; children: ReactNode;
@@ -18,16 +21,15 @@ export function ModeHubPage({ hub: id, updatedAt, children }: {
   const hub = MODE_HUBS[id];
   const now = children ? <section className="mode-hub__now" aria-labelledby={`mode-hub-${id}-now`}>
     <h2 id={`mode-hub-${id}-now`}>{hub.nowTitle}</h2>
-    {children}
+    <div className="mode-hub__groups">{children}</div>
   </section> : null;
   return <>
     <SeoStructuredData path={hub.path} data={{ updatedAt }} />
     <SharedPageShell pathname={`${hub.path}/`}>
       <article className="mode-hub">
-        <h1>{hub.heading}</h1>
-        <p className="mode-hub__lead">{hub.lead}</p>
+        <SectionBanner title={hub.heading} subtitle={hub.lead} />
         {now}
-        <section aria-labelledby={`mode-hub-${id}-pages`}>
+        <section className="mode-hub__pages" aria-labelledby={`mode-hub-${id}-pages`}>
           <h2 id={`mode-hub-${id}-pages`}>Разделы режима</h2>
           <ul className="mode-hub__links">
             {hub.links.map(link => <li key={link.href}>
@@ -37,8 +39,9 @@ export function ModeHubPage({ hub: id, updatedAt, children }: {
           </ul>
         </section>
         <nav className="mode-hub__modes" aria-label="Другие режимы">
-          <span>Другие режимы:</span>
+          <span>Другие режимы</span>
           {MODE_HUB_ORDER.filter(other => other !== id).map(other => <a key={other} href={`${MODE_HUBS[other].path}/`}>
+            <NavigationIcon id={`mode-${other}`} size={32} />
             {MODE_HUBS[other].name}
           </a>)}
         </nav>

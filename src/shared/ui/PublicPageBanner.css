@@ -221,9 +221,15 @@
   width: fit-content;
 }
 
+/* A phone: the copy on top, the art as a full-width strip below it, never under the text. The strip is
+   reserved in the bottom padding: 6rem at the default height, less on a page that asks for a shorter
+   banner, none on one that keeps to a title line (96px). A banner with a summary plate lays the plate
+   over the art instead. The data of the page starts within the first screen. */
 @media (max-width: 720px) {
   :is(.traditional-mode-banner, .constructed-cards__header, .section-banner-modern) {
+    --site-page-hero-mobile-art: clamp(0px, calc(var(--site-page-hero-mobile-min-height) - 8.5rem), 6rem);
     min-height: var(--site-page-hero-mobile-min-height);
+    padding-bottom: calc(var(--site-page-hero-padding-block) + var(--site-page-hero-mobile-art));
     grid-template-columns: 1fr;
     align-content: space-between;
     border-width: 8px;
@@ -241,8 +247,20 @@
   :is(.traditional-mode-banner, .constructed-cards__header, .section-banner-modern)::before {
     top: auto;
     bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    aspect-ratio: auto;
+    height: max(calc(var(--site-page-hero-mobile-art) + var(--site-page-hero-padding-block)), 3.5rem);
+    mask-image: linear-gradient(180deg, transparent, #000 45%);
+  }
+
+  :is(.traditional-mode-banner, .constructed-cards__header, .section-banner-modern):has(> .traditional-mode-banner__summary) {
+    padding-bottom: var(--site-page-hero-padding-block);
+  }
+
+  :is(.traditional-mode-banner, .constructed-cards__header, .section-banner-modern):has(> .traditional-mode-banner__summary)::before {
     height: 60%;
-    mask-image: linear-gradient(180deg, transparent, #000 32%);
   }
 
   :is(.traditional-mode-banner__copy, .constructed-cards__header > div) {

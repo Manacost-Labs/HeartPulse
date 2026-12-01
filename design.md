@@ -191,6 +191,9 @@ and provides a selector and a popularity filter to reduce crowded clusters.
 - Mobile uses the same red material, a compact brand and a burger/X button with `aria-expanded`.
 - Opening the mobile drawer locks the document at its current scroll position; the login entry uses a compact inset-gold border rather than an oversized card-art frame.
 - Navigation structure: Home, then Standard and Wild, Arena, Battlegrounds and Community groups, then the administrator panel (see Layout Architecture). Item ids and paths are fixed; a new page joins the group of the mode it belongs to.
+- A page outside the menu that belongs to a mode shows that mode and never marks «Главная»: a mode hub (`/standard/`, `/wild/`, `/arena/`, `/battlegrounds/`) highlights no item, the deck pages of Standard and the weekly meta reports sit under «Мета» (`routing/navigationPlace.ts`).
+- The header search shows the short «Поиск по сайту» instead of its placeholder below 640 px, and no `Ctrl K` hint on a touch screen or a phone.
+- The «Поддержать проект» pill appears on desktop after 12 s or a screen of scrolling, is dismissed for three days, and steps aside (fades out, not clickable) while a link, button or field of the page is under it, so it never hides a control.
 - The public footer is global to `.arena-app-shell`: every route uses the same red tavern cloth, wooden top rule, cream links and muted gold legal copy. Route-specific footer skins are not valid.
 
 ## Home Page

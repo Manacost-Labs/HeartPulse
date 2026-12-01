@@ -36,6 +36,10 @@ test('traditional and Arena headers share geometry without clipping or reduced-m
             artwork: getComputedStyle(el, '::before').backgroundImage,
             artworkOpacity: getComputedStyle(el, '::before').opacity,
             artworkBlend: getComputedStyle(el, '::before').mixBlendMode,
+            // The art strip of a phone banner (bottom-anchored) and the lowest line of the copy above it.
+            artworkTop: rect.bottom - parseFloat(getComputedStyle(el).borderBottomWidth) - parseFloat(getComputedStyle(el, '::before').height),
+            copyBottom: Math.max(...[...el.querySelectorAll('h1, p')].map(child => child.getBoundingClientRect().bottom)),
+            summary: Boolean(el.querySelector(':scope > .traditional-mode-banner__summary')),
             clipped: children.some(child => { const r = child.getBoundingClientRect(); return r.left < rect.left || r.right > rect.right + 1 || r.bottom > rect.bottom + 1; }),
           };
         });
@@ -65,8 +69,17 @@ test('traditional and Arena headers share geometry without clipping or reduced-m
         assert.ok(Math.max(...values) - Math.min(...values) <= 1, `${width}px ${key}: ${values.join(', ')}`);
       }
       const artworkHeights = dimensions.map(d => d.height);
-      assert.ok(Math.max(...artworkHeights) - Math.min(...artworkHeights) <= 1,
-        `${width}px artwork heights: ${artworkHeights.join(', ')}`);
+      if (width > 720) {
+        assert.ok(Math.max(...artworkHeights) - Math.min(...artworkHeights) <= 1,
+          `${width}px artwork heights: ${artworkHeights.join(', ')}`);
+      } else {
+        // A phone banner is as tall as its copy plus the art strip, so the data starts within the first screen,
+        // and the art lies below the copy (a summary plate is laid over it).
+        assert.ok(Math.max(...artworkHeights) <= 320, `${width}px banner heights: ${artworkHeights.join(', ')}`);
+        for (const [index, geometry] of dimensions.entries()) {
+          if (!geometry.summary) assert.ok(geometry.copyBottom <= geometry.artworkTop + 1, `${width}px case ${index}: the art sits under the copy`);
+        }
+      }
       assert.equal(new Set(dimensions.map(d => d.font)).size, 1, `${width}px: heading scale differs`);
     }
     assert.deepEqual(errors, []);
