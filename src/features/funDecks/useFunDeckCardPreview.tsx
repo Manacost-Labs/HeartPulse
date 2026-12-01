@@ -1,10 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useState, type FocusEvent, type MouseEvent } from 'react';
 import type { CardPreviewTarget } from '../CardPreviewTooltip';
-import './FunDeckCardPreview.css';
 
-// The tooltip and its image loader are fetched on the first hover or focus,
-// not with the route.
-const CardPreviewTooltip = lazy(() => import('../CardPreviewTooltip'));
+// The tooltip, its image loader and its styles are fetched on the first hover
+// or focus, not with the route.
+const CardPreviewTooltip = lazy(() => import('./DeckCardPreviewTooltip'));
 
 const POINTER = '(hover: hover) and (pointer: fine)';
 const CARD = '[data-fun-card]';

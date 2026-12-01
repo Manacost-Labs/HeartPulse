@@ -145,8 +145,9 @@ export function DeckRowCard(props: DeckViewCardProps) {
             <ManaCurve entries={view.entries} />
           </>
         ) : <DeckLoadState error={view.error} reload={view.reload} layout="rows" empty={Boolean(view.data)} />}
-        {props.showCode ? <DeckCodeLine deckCode={deckCode} /> : null}
       </div>
+      {/* A line of its own under the deck: in the deck's row the opened code took the cards' width and stacked them in a column. */}
+      {props.showCode ? <footer className="fun-deck-rowcard__code"><DeckCodeLine deckCode={deckCode} /></footer> : null}
     </article>
   );
 }

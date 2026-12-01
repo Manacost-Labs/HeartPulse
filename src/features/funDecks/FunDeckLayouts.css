@@ -746,5 +746,21 @@ a.fun-deck-portrait:focus-visible { outline: 2px solid var(--fun-red); outline-o
 .fun-deck-tiles .fun-deck-code,
 .archetype-deck-card .fun-deck-code { padding: 0 2px; color: #e6d3ab; }
 .archetype-deck-card .fun-deck-code { padding: 6px 8px 0; margin: 0; }
-.fun-deck-rowcard .fun-deck-code { margin: 6px 0 0; padding: 0 10px 6px; color: #4a3323; }
+/* A row's «Показать код»: a quiet line of its own under the deck; the code opens below it across the whole card. */
+.fun-deck-rowcard__code {
+  padding: 0 12px 0 10px;
+  border-top: 1px solid rgba(95, 55, 29, 0.18);
+  background: rgba(78, 42, 20, 0.07);
+}
+
+.fun-deck-rowcard__code :is(.deck-code-reveal > summary, .deck-code-reveal__placeholder) { justify-content: flex-start; }
+
+.fun-deck-rowcard .fun-deck-code {
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border: 1px solid rgba(95, 55, 29, 0.25);
+  border-radius: 4px;
+  color: #4a3323;
+  background: rgba(255, 246, 220, 0.55);
+}
 .fun-deck-tiles__date { margin: 0 0 4px; padding: 0 2px; color: #bfa47a; font-size: 0.6875rem; line-height: 1.3; }
