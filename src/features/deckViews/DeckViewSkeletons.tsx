@@ -28,6 +28,7 @@ export function TileSkeleton({ code = false, funDeck = false }: { code?: boolean
 export function RowSkeleton({ code = false }: { code?: boolean }) {
   return <div className="fun-deck-rowcard fun-deck-rowcard--loading" aria-hidden="true">
     <LoadingBlock className="fun-deck-rows-skeleton-top" />
-    <div className="fun-deck-rowcard__deck"><div className="fun-deck-layout-state fun-deck-layout-state--rows" />{code ? <DeckCodeSkeleton /> : null}</div>
+    <div className="fun-deck-rowcard__deck"><div className="fun-deck-layout-state fun-deck-layout-state--rows" /></div>
+    {code ? <div className="fun-deck-rowcard__code"><DeckCodeSkeleton /></div> : null}
   </div>;
 }

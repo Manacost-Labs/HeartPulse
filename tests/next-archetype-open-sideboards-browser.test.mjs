@@ -293,3 +293,71 @@ test('a guest sees the sideboards of the open lists, reads no full list, and get
     await stand.close();
   }
 });
+
+/** A headless browser reports no mouse (`hover: none`): the preview asks for one, so the page is told it has one. */
+function withMouse() {
+  const native = window.matchMedia.bind(window);
+  window.matchMedia = query => {
+    const list = native(query);
+    return query.includes('hover: hover')
+      ? new Proxy(list, { get: (target, key) => (key === 'matches' ? true : typeof target[key] === 'function' ? target[key].bind(target) : target[key]) })
+      : list;
+  };
+}
+
+// Regression (2026-12-01): in «Строки» the opened code stood in the deck's row and took its width, so the portraits
+// stacked in a column (four wide at 1440 px, one wide and ~950 px high at 1024 and 390 px); and a portrait opened no
+// card preview there, though it does on the fun decks.
+test('a row keeps its cards across the build with the code open, and a card opens its preview', { timeout: 300_000 }, async () => {
+  const stand = await startStand();
+  try {
+    Object.assign(stand.state, { member: false, resolveDelay: 0, resolves: 0, inFlight: 0 });
+    const ROW = '.archetype-builds .fun-deck-rowcard';
+    for (const width of [390, 1024, 1440]) {
+      const view = await stand.open(width, 'rows');
+      try {
+        await galleryIn(view.page, 'rows');
+        await view.page.waitForSelector(`${ROW} .fun-deck-rowcard__cards`, { timeout: 10_000 });
+        await view.page.$eval(ROW, node => node.scrollIntoView({ block: 'start' }));
+        await settle(view.page);
+        const closed = await view.page.$eval(`${ROW} .fun-deck-rowcard__cards`, node => Math.round(node.getBoundingClientRect().height));
+        await view.page.$eval(`${ROW} .fun-deck-rowcard__code summary`, node => node.click());
+        await settle(view.page);
+        const box = await view.page.$eval(ROW, node => {
+          const rect = selector => node.querySelector(selector).getBoundingClientRect();
+          const deck = rect('.fun-deck-rowcard__deck'); const cards = rect('.fun-deck-rowcard__cards'); const code = rect('.fun-deck-code');
+          return { deck: Math.round(deck.width), cards: Math.round(cards.width), cardsBottom: Math.round(cards.bottom), codeTop: Math.round(code.top),
+            code: Math.round(code.width), height: Math.round(cards.height) };
+        });
+        const at = `${width}px: ${JSON.stringify(box)}`;
+        assert.ok(box.codeTop >= box.cardsBottom, `${at}: the opened code is under the cards, not beside them`);
+        assert.ok(box.cards >= box.deck * 0.6, `${at}: the cards keep the deck's width`);
+        assert.ok(box.code >= box.deck * 0.8, `${at}: the code spans the build`);
+        assert.equal(box.height, closed, `${at}: opening the code does not reflow the cards (${closed}px closed)`);
+      } finally {
+        await view.close();
+      }
+    }
+    for (const layout of ['rows', 'tiles']) {
+      const view = await stand.open(1440, layout);
+      try {
+        await galleryIn(view.page, layout);
+        const card = `.archetype-builds [data-fun-card]`;
+        await view.page.waitForSelector(card, { timeout: 10_000 });
+        const id = await view.page.$eval(card, node => node.dataset.funCard);
+        await view.page.evaluate(withMouse);
+        await view.page.hover(card);
+        const tooltip = await view.page.waitForSelector(`[role="tooltip"][data-image-preview-id="${id}"]`, { timeout: 5_000 });
+        // The plate-less look of the deck views comes with the tooltip's lazy chunk, already on its first showing.
+        const plate = await tooltip.evaluate(node => { const style = getComputedStyle(node); return `${style.paddingTop} ${style.borderTopWidth} ${style.backgroundImage}`; });
+        assert.equal(plate, '0px 0px none', `${layout}: the preview is the card alone, without the plate`);
+        await view.page.mouse.move(5, 5);
+        await view.page.waitForFunction(() => !document.querySelector('[role="tooltip"][data-image-preview-id]'), { timeout: 5_000 });
+      } finally {
+        await view.close();
+      }
+    }
+  } finally {
+    await stand.close();
+  }
+});

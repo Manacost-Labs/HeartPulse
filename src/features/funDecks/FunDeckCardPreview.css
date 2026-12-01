@@ -1,4 +1,4 @@
-/* The fun-decks card preview: the card render alone, no plate. Only this page loads it. */
+/* The card preview of the deck views (fun decks, archetype builds, a card's decks): the card render alone, no plate. */
 
 .anchored-image-preview.anchored-image-preview--bare {
   padding: 0;

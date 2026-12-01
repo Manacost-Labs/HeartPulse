@@ -11,6 +11,7 @@ import { DeckLayoutSwitch, useDeckLayout } from './deckViews/DeckLayoutSwitch';
 import { buildsCountText } from './archetypeBuildsModel';
 import type { OpenBuildSeed } from './archetypeOpenBuilds';
 import { seededDeck } from './deckViews/seededDeck';
+import { useFunDeckCardPreview } from './funDecks/useFunDeckCardPreview';
 import { ArchetypeBuildView, GALLERY_CLASS, formatNumber, formatPercent, type ArchetypeBuild, type ArchetypeFormat } from './archetypeBuildViews';
 
 
@@ -210,6 +211,8 @@ export default function ConstructedArchetypeDeckGallery({
 }) {
   const [pendingDecks, setDeckPending] = usePendingDecks();
   const [layout, setLayout] = useDeckLayout();
+  // One full-card preview for the portraits and tiles of every build (a mouse over a card, a keyboard focus on it).
+  const { listeners: previewListeners, tooltip: cardPreview } = useFunDeckCardPreview();
   // The gallery owns one status while any card shows a placeholder; the cards'
   // placeholders are plain blocks. It sits outside the grid so card order and
   // nth-child positions do not change.
@@ -220,7 +223,7 @@ export default function ConstructedArchetypeDeckGallery({
         <p>{buildsCountText(builds.length, total)}</p>
         <DeckLayoutSwitch layout={layout} onChange={setLayout} />
       </div>
-      <div className={GALLERY_CLASS[layout]}>
+      <div className={GALLERY_CLASS[layout]} {...previewListeners}>
         {builds.map((build, index) => layout !== 'images' ? (
           <ArchetypeBuildView key={build.deckCode} build={build} index={index} format={format} archetype={archetype}
             classKey={classKey} layout={layout} seed={seeds?.get(build.deckCode)} full={full} openOnly={openOnly} onPendingChange={setDeckPending} />
@@ -240,6 +243,7 @@ export default function ConstructedArchetypeDeckGallery({
           />
         ))}
       </div>
+      {cardPreview}
     </>
   );
 }

@@ -198,7 +198,8 @@ full card through `CardPreviewTooltip`, on hover and on keyboard focus; leaving,
 blur, Escape, scroll and resize close it. One tooltip serves the whole list and
 its code is loaded on the first hover. On touch a tap opens the card page
 (`/standard/cards/{format}/{id}/`); tokens have no page and no link, but the
-hover preview works for them too.
+hover preview works for them too. The same preview serves the archetype builds
+(`ConstructedArchetypeDeckGallery`) and a card's «Колоды с этой картой».
 
 Every viewer sees every deck of the filter; there is no «Показать ещё». Each
 card requests its deck (`/api/deck/resolve`) when it comes within about one

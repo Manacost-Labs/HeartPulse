@@ -59,6 +59,26 @@ try {
   assert.deepEqual((await sections()).pressed, ['Строки', 'Строки']);
   assert.equal(await page.evaluate(() => window.localStorage.getItem('hp:deck-layout')), 'rows');
 
+  // A card of either list opens its full picture on a mouse over, as on the fun decks, and the preview goes with the mouse.
+  // A headless browser reports no mouse (`hover: none`), so the page is told it has one.
+  await page.evaluate(() => {
+    const native = window.matchMedia.bind(window);
+    window.matchMedia = query => {
+      const list = native(query);
+      return query.includes('hover: hover')
+        ? new Proxy(list, { get: (target, key) => (key === 'matches' ? true : typeof target[key] === 'function' ? target[key].bind(target) : target[key]) })
+        : list;
+    };
+  });
+  for (const section of ['.archetype-builds', '.constructed-card-detail__decks']) {
+    const card = `${section} [data-fun-card]`;
+    const id = await page.$eval(card, node => node.dataset.funCard);
+    await page.hover(card);
+    await page.waitForSelector(`[role="tooltip"][data-image-preview-id="${id}"]`, { timeout: 5_000 });
+    await page.mouse.move(5, 5);
+    await page.waitForFunction(() => !document.querySelector('[role="tooltip"][data-image-preview-id]'), { timeout: 5_000 });
+  }
+
   // Pictures: each section's earlier card.
   await page.click('.constructed-card-detail__decks [aria-label="Вид колод"] button:nth-of-type(3)');
   await page.waitForFunction(() => document.querySelectorAll('.archetype-deck-card').length === 2

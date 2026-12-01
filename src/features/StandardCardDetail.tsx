@@ -76,6 +76,7 @@ import {
 } from '../../shared/constructedCardTranslations';
 import { DeckLayoutSwitch, useDeckLayout, type DeckLayout } from './deckViews/DeckLayoutSwitch';
 import { ConstructedCardDeckView } from './constructedCardDeckViews';
+import { useFunDeckCardPreview } from './funDecks/useFunDeckCardPreview';
 import {
   canonicalCardIdPath, cardName,
   mechanicLabel,
@@ -428,13 +429,16 @@ export function ConstructedCardDecks({ decks, format, winrateLock }: { decks: Co
   // A row of tiles holds five decks.
   const shown = layout === 'tiles' ? Math.max(visibleCount, 5) : visibleCount;
   const visibleDecks = decks.slice(0, shown);
+  // The decks' portraits and tiles open the full card on a mouse over or a keyboard focus, as on the fun decks.
+  const { listeners: previewListeners, tooltip: cardPreview } = useFunDeckCardPreview();
   return (
     <section className="constructed-card-detail__section constructed-card-detail__decks">
       <h2 data-tour-id="card-decks"><Layers3 size={19} /> Колоды с этой картой · {decks.length}</h2>
       <div className="fun-decks-layout-bar fun-decks-layout-bar--end"><DeckLayoutSwitch layout={layout} onChange={setLayout} /></div>
-      <div className={CARD_DECK_GRID[layout]}>{visibleDecks.map(deck => layout === 'images'
+      <div className={CARD_DECK_GRID[layout]} {...previewListeners}>{visibleDecks.map(deck => layout === 'images'
         ? <ConstructedDeckCard key={deck.id} deck={deck} format={format} winrateLock={winrateLock} />
         : <ConstructedCardDeckView key={deck.id} deck={deck} format={format} layout={layout} winrateLock={winrateLock} />)}</div>
+      {cardPreview}
       {shown < decks.length && <button type="button" className="constructed-card-detail__pool-toggle" onClick={() => setVisibleCount(Math.min(shown + 3, decks.length))}>Показать больше · ещё {Math.min(3, decks.length - visibleCount)}</button>}
     </section>
   );

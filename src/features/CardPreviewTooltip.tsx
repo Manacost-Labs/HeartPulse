@@ -39,7 +39,7 @@ export function cardPreviewSources(id: string, imageUrl?: string | null): string
   ])];
 }
 
-/** `bare`: the card render alone, without the plate (the fun-decks page). */
+/** `bare`: the card render alone, without the plate (the deck views: fun decks, archetype builds, a card's decks). */
 export default function CardPreviewTooltip({ preview, bare = false, keepOnScroll = false }: { preview: CardPreviewTarget; bare?: boolean; keepOnScroll?: boolean }) {
   const [preferredSource, ...fallbacks] = cardPreviewSources(preview.id, preview.imageUrl);
   return (
