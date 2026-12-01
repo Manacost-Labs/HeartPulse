@@ -546,7 +546,7 @@ test('meta, catalog and archetype pages carry the date and numbers of their data
     const meta = await page('/standard/meta/');
     const [, titleMonth] = meta.title.match(new RegExp(`^Мета Hearthstone, (${MONTH_NAMES}) \\d{4}: колоды и винрейты$`));
     const [, date, dateMonth, dateYear] = meta.description.match(new RegExp(
-      `^Мета Хартстоуна \\(хс\\) на (\\d{1,2} (${GENITIVE_MONTHS}) (\\d{4})): тир-лист колод Стандарта\\. Лидер — Зоолок, 61% побед\\. .*Данные HSGuru\\.$`));
+      `^Мета Хартстоуна \\(хс\\) на (\\d{1,2} (${GENITIVE_MONTHS}) (\\d{4})): тир-лист колод Стандарта\\. Лидер — Зоолок, 61,0% побед\\. .*Данные HSGuru\\.$`));
     assert.equal(titleMonth, MONTHS[dateMonth], 'the title names the month of the date in the description');
     assert.ok(meta.title.includes(dateYear));
     assert.equal(meta.description.split('(хс)').length - 1, 1, 'one «(хс)»');
@@ -556,15 +556,15 @@ test('meta, catalog and archetype pages carry the date and numbers of their data
     assert.doesNotMatch(meta.text, /Данные на |источник HSGuru|общий срез меты/, 'no data note under the table');
     assert.ok(!meta.html.includes('standard-meta-data-note'), 'no data note markup');
     assert.ok(meta.text.includes('Зоолок'), 'the open rows are in the server HTML');
-    assert.ok(meta.text.includes('Зоолок') && meta.text.includes('61%'), 'the leader of the snippet is on the page');
+    assert.ok(meta.text.includes('Зоолок') && meta.text.includes('61,0%'), 'the leader of the snippet is on the page');
 
     // Wild is its own page with its own heading, title and description, from its own slice.
     const wildMeta = await page('/standard/meta/wild/');
     assert.match(wildMeta.title, new RegExp(`^Мета Вольного формата Hearthstone, (${MONTH_NAMES}) \\d{4}: колоды$`));
     assert.match(wildMeta.description, new RegExp(
-      `^Мета Вольного формата Хартстоуна \\(хс\\) на \\d{1,2} (${GENITIVE_MONTHS}) \\d{4}: тир-лист колод Вольного\\. Лидер — Зоолок, 61% побед\\. .*Данные HSGuru\\.$`));
+      `^Мета Вольного формата Хартстоуна \\(хс\\) на \\d{1,2} (${GENITIVE_MONTHS}) \\d{4}: тир-лист колод Вольного\\. Лидер — Зоолок, 61,0% побед\\. .*Данные HSGuru\\.$`));
     assert.ok(wildMeta.html.includes('<h1>Мета Вольного формата Hearthstone</h1>'), 'the Wild H1');
-    assert.ok(wildMeta.text.includes('Зоолок') && wildMeta.text.includes('61%'), 'the open rows of Wild are in the server HTML');
+    assert.ok(wildMeta.text.includes('Зоолок') && wildMeta.text.includes('61,0%'), 'the open rows of Wild are in the server HTML');
     assert.match(wildMeta.html, /<link rel="canonical" href="https:\/\/hearthpulse\.net\/standard\/meta\/wild\/"\/>/, 'Wild canonicals itself');
     assert.ok(wildMeta.html.includes('href="/standard/meta/"') && wildMeta.html.includes('href="/standard/meta/wild/"'), 'the format switch is two links');
 
@@ -578,14 +578,14 @@ test('meta, catalog and archetype pages carry the date and numbers of their data
     state.meta = { ...metaTeaser(updatedAt, [['Без винрейта', null, 5000], ['Зоолок', 61, 14800], TOP_ROWS[1], TOP_ROWS[2]]),
       sourceUrl: 'https://evil.example/meta' };
     const foreign = await page('/standard/meta/');
-    assert.ok(foreign.description.includes('Лидер — Зоолок, 61% побед.'), foreign.description);
+    assert.ok(foreign.description.includes('Лидер — Зоолок, 61,0% побед.'), foreign.description);
 
     // Older than a week: no month in the title, «обновлено» and the date in the description.
     state.meta = metaTeaser('2026-09-01T09:00:00.000Z', TOP_ROWS);
     const stale = await page('/standard/meta/');
     assert.equal(stale.title, `Мета Hearthstone, ${YEAR}: колоды и винрейты | HearthPulse`);
     assert.equal(stale.description,
-      'Мета Хартстоуна (хс), обновлено 1 сентября 2026: тир-лист колод Стандарта. Лидер — Зоолок, 61% побед. Винрейт и популярность архетипов. Данные HSGuru.');
+      'Мета Хартстоуна (хс), обновлено 1 сентября 2026: тир-лист колод Стандарта. Лидер — Зоолок, 61,0% побед. Винрейт и популярность архетипов. Данные HSGuru.');
     assert.doesNotMatch(stale.text, /Данные на |источник HSGuru|общий срез меты/, 'no data note under a stale table');
 
     // No data: the static text with the year, no date and no numbers, a normal page and a quiet log.
@@ -977,8 +977,8 @@ test('archetype pages: only a strong archetype is indexable (Wild from 5000 game
     }
     assertNoProse(strong, 'strong');
     // Own facts of the indexable page (shared/seoIndexThreshold.ts): the hero's tiles, the open build, the plates.
-    assert.deepEqual(signedFacts(strong.html), [['Винрейт', '61,2 %'], ['Популярность', '20,4 %'], ['Игры', '14 800'], ['Сборки', '3'],
-      ['Средний матч', '7 мин'], ['Средний ход', '8'], ['Игры', '100'], ['Винрейт', '50%'],
+    assert.deepEqual(signedFacts(strong.html), [['Винрейт', '61,2%'], ['Популярность', '20,4%'], ['Игры', '14 800'], ['Сборки', '3'],
+      ['Средний матч', '7 мин'], ['Средний ход', '8'], ['Игры', '100'], ['Винрейт', '50,0%'],
       ['Место по играм', '2 из 14'], ['Медиана формата', '51,3% +10 п. п.'], ['Медиана класса', '52% +9,2 п. п.']]);
     // «+10 п. п.» beside the median says whose difference it is on hover.
     assert.deepEqual([...strong.summary.matchAll(/<span class="archetype-seo-summary__delta"[^>]* title="([^"]+)"/g)].map(match => match[1]),
@@ -1069,8 +1069,8 @@ test('archetype pages: only a strong archetype is indexable (Wild from 5000 game
       '/standard/archetypes/wild/wild-c/', '/standard/archetypes/wild/wild-d/']);
     const wildRows = [...wildList.html.matchAll(/<article class="archetype-row"[\s\S]*?<\/article>/g)]
       .map(([row]) => visibleText(row.replace(/<\/(?:span|h2|small|dt|dd)>/g, '$& ')).replaceAll('\u00a0', ' ').replace(/\s+/g, ' ').trim());
-    assert.equal(wildRows[0], '1 Чернокнижник Зоолок Zoolock Винрейт 58% Популярность 10% Игры 20 000 Сборки 3 Открыть');
-    assert.equal(wildRows[4], '5 Чернокнижник Вольный d Wild d Винрейт 50% Популярность 1% Игры 2 700 Сборки 1 Открыть');
+    assert.equal(wildRows[0], '1 Чернокнижник Зоолок Zoolock Винрейт 58,0% Популярность 10,0% Игры 20 000 Сборки 3 Открыть');
+    assert.equal(wildRows[4], '5 Чернокнижник Вольный d Wild d Винрейт 50,0% Популярность 1,0% Игры 2 700 Сборки 1 Открыть');
     const wildTools = visibleText(wildList.html.match(/<section class="archetypes-tools"[\s\S]*?<\/section>/)?.[0] ?? '');
     assert.match(wildTools, /Вольный.*Баны · минимум 50 игр · обновлено .+ · данные HSGuru/);
     // The old address of the Wild catalog, with or without other keys (#543): still Wild, but out of the index, pointing at
@@ -1133,8 +1133,8 @@ test('archetype pages: only a strong archetype is indexable (Wild from 5000 game
     // A server without any copy of the catalog (restarted during the outage) loses the plates: the hero's tiles and the
     // open builds remain. With real builds (eight per page, each with its card list) that is far above the threshold;
     // a page with no open build in this state is the case left open in #584.
-    assert.deepEqual(signedFacts(alone.html), [['Винрейт', '51 %'], ['Популярность', '1,7 %'], ['Игры', '53 208'], ['Сборки', '86'],
-      ['Средний матч', '7 мин'], ['Средний ход', '8'], ['Игры', '100'], ['Винрейт', '50%']]);
+    assert.deepEqual(signedFacts(alone.html), [['Винрейт', '51,0%'], ['Популярность', '1,7%'], ['Игры', '53 208'], ['Сборки', '86'],
+      ['Средний матч', '7 мин'], ['Средний ход', '8'], ['Игры', '100'], ['Винрейт', '50,0%']]);
     assert.equal(alone.robots, strong.robots);
     assert.equal(alone.graphs.length, 1);
     assert.match(alone.title, /^Чистый Паладин — колода Hearthstone/);

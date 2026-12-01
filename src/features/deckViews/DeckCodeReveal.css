@@ -17,7 +17,7 @@
 .deck-code-reveal > summary::-webkit-details-marker { display: none; }
 .deck-code-reveal > summary:hover span { text-decoration: underline; text-underline-offset: 2px; }
 .deck-code-reveal > summary:focus-visible { outline: 2px solid #8d171d; outline-offset: -2px; }
-.deck-code-reveal > summary svg { flex: none; transition: transform var(--motion-fast, 120ms) ease; }
+.deck-code-reveal > summary svg { flex: none; transition: transform var(--motion-fast) var(--motion-ease); }
 .deck-code-reveal[open] > summary svg { transform: rotate(180deg); }
 .deck-code-reveal[open] .deck-code-reveal__show,
 .deck-code-reveal:not([open]) .deck-code-reveal__hide { display: none; }

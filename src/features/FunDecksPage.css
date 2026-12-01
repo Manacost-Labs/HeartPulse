@@ -414,11 +414,6 @@
   box-shadow: inset 0 1px rgba(255, 250, 232, 0.68);
 }
 
-.fun-decks-tools__search:focus-within {
-  border-color: var(--fun-red);
-  box-shadow: 0 0 0 1px var(--fun-red);
-}
-
 .fun-decks-tools__search svg {
   width: 18px;
   height: 18px;

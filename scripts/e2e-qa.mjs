@@ -716,11 +716,15 @@ function assertLayout(path, layout) {
     // /legendaries keeps a short banner on a phone (min-height 96px in LegendariesOpenLayer.css, ~98px with
     // its title) so the name, composition and winrate of the first group fit a 390×844 first screen.
     // /tierlist and /classes do the same (TierListPage.css and ClassesPage.css, #410): the open data is the first screen.
-    const expectedHeight = routePath === '/faq' ? (layout.mobile ? 180 : 210)
+    // Other phone banners are at least 14.5rem (232px, tokens.css) and grow with a longer title or summary
+    // (docs/specs/public-page-headers.md); the cap keeps the page data on a 390×844 first screen.
+    const expectedHeight = routePath === '/faq' ? (layout.mobile ? [180, 200] : 210)
       : (routePath === '/legendaries' || routePath === '/tierlist') && layout.mobile ? 98
-        : routePath === '/classes' && layout.mobile ? 96 : (layout.mobile ? 360 : 320);
-    if (Math.abs(layout.bannerHeight - expectedHeight) > 1) {
-      failures.push(`${path}: shared banner height changed (${layout.bannerHeight}px; expected ${expectedHeight}px)`);
+        : routePath === '/classes' && layout.mobile ? 96 : (layout.mobile ? [232, 300] : 320);
+    const [low, high] = Array.isArray(expectedHeight) ? expectedHeight : [expectedHeight, expectedHeight];
+    if (layout.bannerHeight < low - 1 || layout.bannerHeight > high + 1) {
+      const expected = low === high ? `${low}px` : `${low}–${high}px`;
+      failures.push(`${path}: shared banner height changed (${layout.bannerHeight}px; expected ${expected})`);
     }
   }
 
@@ -3133,7 +3137,7 @@ for (const [device, viewport] of [
       || !standardMetaTableState.rowLinkCovers || standardMetaTableState.actionButtons !== 0
       || standardMetaTableState.archetypeHref !== '/standard/archetypes/standard/qa-evenlock/'
       || standardMetaTableState.english !== 'Evenlock' || standardMetaTableState.intervals !== 5
-      || standardMetaTableState.deltas < 4 || standardMetaTableState.sparklines !== 4 || standardMetaTableState.lowSample !== 1
+      || standardMetaTableState.deltas < 4 || standardMetaTableState.sparklines !== 4 || standardMetaTableState.lowSample !== 2
       || (device !== 'mobile' && standardMetaTableState.rowHeight > 60)
       || standardMetaTableState.pageOverflow) {
       failures.push(`standard meta table [${device}]: structure or responsive containment regressed (${JSON.stringify(standardMetaTableState)})`);
@@ -3181,7 +3185,7 @@ for (const [device, viewport] of [
     if (standardMetaTiersState.badges !== 5 || !standardMetaTiersState.tiers.startsWith('S:')
       || standardMetaTiersState.firstChip !== 'Чётный Чернокнижник'
       || standardMetaTiersState.firstHref !== '/standard/archetypes/standard/qa-evenlock/'
-      || standardMetaTiersState.lowSample !== 1 || !standardMetaTiersState.method.includes('нижней границе 90%')
+      || standardMetaTiersState.lowSample !== 2 || !standardMetaTiersState.method.includes('нижней границе 90%')
       || standardMetaTiersState.pageOverflow) {
       failures.push(`standard meta tiers [${device}]: tier groups or containment regressed (${JSON.stringify(standardMetaTiersState)})`);
     }

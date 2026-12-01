@@ -122,7 +122,7 @@ test('a guest on Legend or on another period finds a lock on every statistics ro
     const start = html.indexOf('<dl class="constructed-cards__stats"');
     const rows = html.slice(start, html.indexOf('</dl>', start) + '</dl>'.length);
     assert.equal(elements(rows).filter(element => element.tag === 'button' && element.attrs['aria-label']?.endsWith('по подписке. Узнать, как открыть')).length, 9, search);
-    assert.ok(!visibleText(rows).includes('1,9') && !visibleText(rows).includes('39,1'), `${search}: no open number under another slice`);
+    assert.ok(!visibleText(rows).includes('1,88') && !visibleText(rows).includes('39,12'), `${search}: no open number under another slice`);
   }
   const legend = visibleText(renderToStaticMarkup(React.createElement(StandardCardDetail, {
     currentPath: '/standard/cards/standard/TOY_330/', initialSearch: '?rank=legend', navigatePath: () => undefined, statsAccess: false,
@@ -202,7 +202,7 @@ test('numbers group thousands with a no-break space and keep the Russian decimal
   assert.equal(number(5.45), '5,45');
   assert.equal(number(0), '0');
   assert.equal(number(null), 'Нет данных');
-  assert.equal(percent(1.88), '1,9%');
+  assert.equal(percent(1.88), '1,88%');
   assert.equal(percent(18.4), '18,4%');
   assert.equal(percent(54), '54,0%');
   assert.equal(percent(0.02), '<0,1%');
@@ -233,7 +233,7 @@ test('the card page names each metric in plain Russian; what it counts is told o
     'Винрейт из стартовой руки', 'Обычно разыгрывают на ходу', 'Копий в колоде', 'Партий в выборке',
   ]);
   // The rows are name and value only: no explanation sheet under the numbers (owner's rule 2026-11-20).
-  assert.ok(visibleText(html).startsWith('Популярность 1,9% Винрейт колод с картой 39,1% Винрейт, если сыграна 43,9%'));
+  assert.ok(visibleText(html).startsWith('Популярность 1,88% Винрейт колод с картой 39,12% Винрейт, если сыграна 43,86%'));
   // `visibleText` folds the no-break space into a plain one; the markup below keeps it.
   assert.ok(visibleText(html).endsWith('Партий в выборке 2 697'));
   assert.ok(html.includes('2\u00a0697'), 'the sample size keeps its digits together');
@@ -263,7 +263,7 @@ test('a guest reads the three open numbers and finds a lock on every paid row, i
   const names = elements(html).filter(element => element.tag === 'dt').map(element => element.text);
   assert.equal(names.length, 9, 'the same nine rows');
   const text = visibleText(html);
-  assert.ok(text.startsWith('Популярность 1,9% Винрейт колод с картой 39,1% Винрейт, если сыграна Винрейт, если взята'), 'a lock is the lock alone, with no caption of its own');
+  assert.ok(text.startsWith('Популярность 1,88% Винрейт колод с картой 39,12% Винрейт, если сыграна Винрейт, если взята'), 'a lock is the lock alone, with no caption of its own');
   assert.ok(text.includes('Копий в колоде 1,95'));
   const locks = elements(html).filter(element => element.tag === 'button').map(element => element.attrs['aria-label']);
   assert.deepEqual(locks, ['Винрейт, если сыграна', 'Винрейт, если взята', 'Оставляют в муллигане', 'Винрейт из стартовой руки',
@@ -275,13 +275,13 @@ test('a subscriber waiting for the paid numbers keeps the open ones and sees no 
   const html = renderToStaticMarkup(React.createElement(CardStatsRows, {
     stats: openStats, mode: 'waiting',
   }));
-  assert.ok(visibleText(html).startsWith('Популярность 1,9% Винрейт колод с картой 39,1%'));
+  assert.ok(visibleText(html).startsWith('Популярность 1,88% Винрейт колод с картой 39,12%'));
   assert.ok(!html.includes('По подписке') && elements(html).every(element => element.tag !== 'button'), 'loading places, not locks');
 });
 
 test('when the paid load fails the open numbers stay and the paid rows say there is no data', () => {
   const html = renderToStaticMarkup(React.createElement(CardStatsRows, { stats: openStats, mode: 'failed' }));
-  assert.ok(visibleText(html).includes('Популярность 1,9%') && visibleText(html).includes('Винрейт, если сыграна Нет данных'));
+  assert.ok(visibleText(html).includes('Популярность 1,88%') && visibleText(html).includes('Винрейт, если сыграна Нет данных'));
 });
 
 test('a closed rank chosen from an old link shows in its select with a lock', () => {

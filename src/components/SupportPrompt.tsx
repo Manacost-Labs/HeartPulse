@@ -13,17 +13,27 @@ const SUPPORT_URL = 'https://boosty.to/kolodahearthstone';
 const CONTROLS = 'a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [role="link"]';
 
 /**
- * Whether a control of the page lies under the pill: a grid of points over its box is hit-tested,
- * and the topmost element under each point that is not the pill itself decides.
+ * A control larger than this many pills (a whole article or deck card that is one link) stays usable with
+ * a corner under the pill, so the pill does not step aside for it.
+ */
+const LARGE_CONTROL_PILLS = 4;
+
+/**
+ * Whether a control of the page that the pill could hide lies under it: a grid of points over its box is
+ * hit-tested, and the topmost element under each point that is not the pill itself decides.
  */
 function controlUnder(prompt: HTMLElement): boolean {
   const box = prompt.getBoundingClientRect();
   if (!box.width || !box.height) return false;
+  const largest = box.width * box.height * LARGE_CONTROL_PILLS;
   for (const y of [box.top + 1, box.top + box.height / 2, box.bottom - 1]) {
     for (let step = 0; step <= 5; step += 1) {
       const x = box.left + 8 + ((box.width - 16) * step) / 5;
       const under = document.elementsFromPoint(x, y).find(element => !prompt.contains(element));
-      if (under?.closest(CONTROLS)) return true;
+      const control = under?.closest(CONTROLS);
+      if (!control) continue;
+      const rect = control.getBoundingClientRect();
+      if (rect.width * rect.height <= largest) return true;
     }
   }
   return false;
