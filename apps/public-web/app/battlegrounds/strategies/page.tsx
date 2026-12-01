@@ -4,6 +4,7 @@ import { battlegroundBuilderMetadata, type BuilderSearch } from '@/apps/public-w
 import { BattlegroundStrategiesPageClient } from '@/apps/public-web/ui/BattlegroundStrategiesPageClient';
 import { BattlegroundBuildsPublicList, buildAnchor } from '@/apps/public-web/ui/BattlegroundBuildsPublicList';
 import { loadPublicBattlegroundBuilds } from '@/apps/public-web/lib/publicBattlegroundBuilds';
+import { battlegroundBuildTitle } from '@/apps/public-web/lib/publicBattlegroundBuildTitle';
 import { SeoStructuredData } from '@/apps/public-web/ui/SeoStructuredData';
 
 // Rendered per request because the robots policy depends on the query (a builder link with `strategy` is not
@@ -22,7 +23,7 @@ export default async function Page() {
   const data = await loadPublicBattlegroundBuilds('strategies', false);
   return <>
     <SeoStructuredData path="/battlegrounds/strategies" data={data}
-      items={data?.builds.map(build => ({ name: build.title, url: `https://hearthpulse.net/battlegrounds/strategies/#${buildAnchor(build)}` }))} />
+      items={data?.builds.map(build => ({ name: battlegroundBuildTitle(build.title), url: `https://hearthpulse.net/battlegrounds/strategies/#${buildAnchor(build)}` }))} />
     <BattlegroundStrategiesPageClient builds={<BattlegroundBuildsPublicList data={data} />} />
   </>;
 }

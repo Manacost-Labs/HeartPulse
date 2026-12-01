@@ -165,8 +165,17 @@ list of the process and re-parsing field by field in
 minutes); the strategies page stays rendered per request, because its robots
 policy depends on the query. The strategies page renders
 `BattlegroundBuildsPublicList`: tiers S to D, each build with its title, facts
-(archetype, difficulty, average place, popularity), conditions, key minions,
+(tribe, difficulty, average place, popularity), conditions, key minions,
 the rest of the example board and a link to `/battlegrounds/tier-builder/`.
+Firestone names and describes its strategies in English. The page writes a
+name the way the HSReplay compositions read («Mech APM» → «Механизмы: APM»,
+`apps/public-web/lib/publicBattlegroundBuildTitle.ts`: the tribe, then the build
+from a glossary, an unknown build keeping its source spelling); the same name
+goes into the JSON-LD and into the tier list's Firestone source. The tribe of
+the name is the fact «Тип» (the source's archetype is used when the name has
+none). An English description is not body text: it waits in a collapsed
+`<details>` «Описание из Firestone (на английском)» with `lang="en"`; a
+Russian one stays a paragraph.
 
 The tier list renders the subscriber's tier list itself
 (`src/features/BattlegroundTierList.tsx`, moved out of the monolith) on the

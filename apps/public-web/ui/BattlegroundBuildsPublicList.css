@@ -28,14 +28,28 @@
   block-size: 100%;
   padding: 0.7rem 0.8rem;
   border: 1px solid rgba(105, 72, 46, 0.3);
-  border-radius: 8px;
-  background: #fffaf0;
+  border-radius: 6px;
+  /* Honey parchment over the page texture, not a white dashboard card. */
+  background: linear-gradient(180deg, rgba(247, 232, 191, 0.72), rgba(234, 214, 167, 0.5));
 }
-.bg-builds-public__facts { color: #69482e; font-variant-numeric: tabular-nums; }
+.bg-builds-public__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
+  margin: 0.2rem 0 0.45rem;
+  color: #69482e;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.bg-builds-public__facts div { display: inline-flex; gap: 0.3rem; }
+.bg-builds-public__facts dd { margin: 0; color: var(--arena-ink); font-weight: 700; }
 .bg-builds-public__minions { display: flex; flex-wrap: wrap; gap: 0.4rem 0.75rem; margin: 0.4rem 0; }
 .bg-builds-public__minions li { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; font-size: 0.85rem; }
 .bg-builds-public__minions img { inline-size: 40px; block-size: 40px; object-fit: cover; border-radius: 50%; }
 .bg-builds-public__more { font-size: 0.85rem; }
+.bg-builds-public__original { margin: 0.1rem 0 0; color: #69482e; font-size: 0.85rem; }
+.bg-builds-public__original summary { min-block-size: 44px; padding-block: 0.75rem; box-sizing: border-box; cursor: pointer; font-weight: 600; line-height: 1.25; }
+.bg-builds-public__original p { margin: 0 0 0.4rem; font-style: italic; }
 .bg-builds-public__builder { display: inline-flex; align-items: center; min-block-size: 44px; color: inherit; font-weight: 700; }
 
 .bg-builds-locks { max-inline-size: 72rem; margin: 0.75rem auto; }

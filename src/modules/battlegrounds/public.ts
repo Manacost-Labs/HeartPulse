@@ -49,5 +49,6 @@ export { createBuilderHistory } from './model/builderWorkbench';
 export { TierListChoice, TierListChoices, TierListToolbar } from './ui/TierListToolbar';
 export {
   BATTLEGROUND_TIER_LISTS, battlegroundStrategyMetaLine, battlegroundTierCardStats, battlegroundTierListMetaLine,
+  decimal as battlegroundDecimal, percent as battlegroundPercent,
 } from './model/tierList';
 export type { BattlegroundTierListKey, BattlegroundTierStat } from './model/tierList';

@@ -76,7 +76,7 @@ test('the guest HTML of /heroes/ carries the open ranking of both modes and noth
     const cards = [...html.matchAll(/<a href="\/heroes\/(\d+)\/"[^>]*class="battleground-hero-card[^"]*"[^>]*>[\s\S]*?<h4[^>]*>([^<]+)<\/h4><div[^>]*><span[^>]*>([^<]+)<\/span>(?:<span[^>]*>([^<]+)<\/span>)?/g)]
       .map(match => ({ dbfId: Number(match[1]), name: match[2], avg: match[3], pick: match[4] }));
     assert.deepEqual(cards, OPEN_ROWS('solo').map(row => ({
-      dbfId: row.dbfId, name: row.name, avg: format(row.avgPlacement, 2), pick: `${row.pickRate.toFixed(2)}%`,
+      dbfId: row.dbfId, name: row.name, avg: format(row.avgPlacement, 2), pick: `${format(row.pickRate, 1)}%`,
     })), 'every ranked solo hero, in order, with the open figures');
     assert.deepEqual([...html.matchAll(/<h3[^>]*>([A-D]) Тир<\/h3>/g)].map(match => match[1]), ['A', 'B', 'C', 'D'], 'tier sections');
     assert.match(html, /Сила героя: Сила 0/, 'the hero power card');

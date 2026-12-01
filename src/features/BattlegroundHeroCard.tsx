@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { publicResourceUrl } from '../publicResourceUrl';
+import { battlegroundDecimal, battlegroundPercent } from '../modules/battlegrounds/public';
 
 interface HeroCardData {
   name: string;
@@ -19,6 +20,7 @@ export const BattlegroundHeroCard = memo(function BattlegroundHeroCard({ hero, t
   const [previewDismissed, setPreviewDismissed] = useState(false);
   const powerImage = hero.heroPower?.image || hero.heroPower?.imageGold || hero.heroPower?.cropImage;
   const href = hero.dbfId ? `/heroes/${hero.dbfId}/` : '/heroes/';
+  const popularity = battlegroundPercent(hero.popularity);
   return (
     <a
       href={href}
@@ -48,8 +50,8 @@ export const BattlegroundHeroCard = memo(function BattlegroundHeroCard({ hero, t
       </div>
       <h4 className="mt-2 min-h-[2.2rem] font-hs text-sm leading-tight text-[#3d2a1e]">{hero.name}</h4>
       <div className="mt-2 flex flex-wrap justify-center gap-1.5">
-        <span className="rounded-md border border-[#d7b66a]/70 bg-[#fff3c4] px-2.5 py-1 font-hs text-sm leading-none text-[#3d2a1e] shadow-sm">{hero.averagePlace || '—'}</span>
-        {hero.popularity && <span className="relative -top-px rounded-md border border-[#bfdbfe] bg-[#dbeafe] px-2.5 py-1 text-xs font-bold leading-none text-[#1e3a8a] shadow-sm">{hero.popularity}</span>}
+        <span className="rounded-md border border-[#d7b66a]/70 bg-[#fff3c4] px-2.5 py-1 font-hs text-sm leading-none text-[#3d2a1e] shadow-sm">{battlegroundDecimal(hero.averagePlace) ?? '—'}</span>
+        {popularity && <span className="relative -top-px rounded-md border border-[#bfdbfe] bg-[#dbeafe] px-2.5 py-1 text-xs font-bold leading-none text-[#1e3a8a] shadow-sm">{popularity}</span>}
       </div>
       {hero.heroPower && <span className="sr-only">Сила героя: {hero.heroPower.name}.{tier ? ` Тир ${tier}.` : ''}</span>}
     </a>

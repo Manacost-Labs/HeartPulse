@@ -87,8 +87,9 @@ function articlesOf(html) {
       out.push({
         key: article[1], tier: section[1].toUpperCase(),
         title: body.match(/<h3[^>]*>([^<]+)<\/h3>/)?.[1],
-        facts: body.match(/<p class="bg-builds-public__facts">([^<]+)<\/p>/)?.[1] ?? null,
-        description: body.match(/<\/h3>(?:<p class="bg-builds-public__facts">[^<]*<\/p>)?<p>([^<]+)<\/p>/)?.[1],
+        facts: [...(body.match(/<dl class="bg-builds-public__facts">([\s\S]*?)<\/dl>/)?.[1] ?? '')
+          .matchAll(/<dt>([^<]+)<\/dt><dd>([^<]+)<\/dd>/g)].map(match => `${match[1]}: ${match[2]}`).join(' · ') || null,
+        description: body.match(/<\/h3>(?:<dl class="bg-builds-public__facts">[\s\S]*?<\/dl>)?<p>([^<]+)<\/p>/)?.[1],
         core: [...(body.match(/<ul class="bg-builds-public__minions"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '').matchAll(/<span>([^<]+)<\/span>/g)].map(match => match[1]),
         extra: body.match(/Пример стола дополняют: ([^<]+)\.<\/p>/)?.[1].split(', ') ?? [],
         builder: body.match(/<a class="bg-builds-public__builder" href="([^"]+)"/)?.[1],
@@ -103,9 +104,9 @@ function checkStrategiesList(path, html, expected) {
   assert.equal(articlesOf(html).length, BUILD_COUNT, `${path}: every build is printed (${(clean(html).match(/<article id="[^"]+"/g) ?? []).join(' ')}; ${(clean(html).match(/<section id="[^"]+"/g) ?? []).join(' ')})`);
   assert.deepEqual(articlesOf(html), expected.map(item => ({
     key: item.key, tier: item.tier, title: item.title,
-    facts: [item.archetype, `сложность: ${item.difficulty.toLowerCase()}`,
-      item.avgPlacement === null ? null : `среднее место ${format(item.avgPlacement, 2)}`,
-      item.popularity === null ? null : `популярность ${format(item.popularity, 1)}%`].filter(Boolean).join(' · '),
+    facts: [`Тип: ${item.archetype}`, `Сложность: ${item.difficulty.toLowerCase()}`,
+      item.avgPlacement === null ? null : `Среднее место: ${format(item.avgPlacement, 2)}`,
+      item.popularity === null ? null : `Популярность: ${format(item.popularity, 1)}%`].filter(Boolean).join(' · '),
     description: item.description, core: item.core, extra: item.extra, builder: '/battlegrounds/tier-builder/',
   })), `${path}: the open figures of every build, by tier`);
   assert.match(clean(html), /Данные на <time dateTime="2026-11-19T06:00:17\.742Z">19 ноября 2026, 09:00 МСК<\/time> · источник (HSReplay|Firestone)/, 'date and source');

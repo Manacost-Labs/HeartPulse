@@ -1,4 +1,4 @@
-import type { HeroAnalyticsCard } from '../modules/battlegrounds/public';
+import { battlegroundPercent, type HeroAnalyticsCard } from '../modules/battlegrounds/public';
 import { battlegroundHeroPatchEntries } from './battlegroundHeroPatchChanges';
 import {
   BG_FALLBACK_ICON,
@@ -36,7 +36,7 @@ function bgHeroCardMediaItems(
       title: heroPower.name || 'Сила героя',
       image: bgDetailCardSources(heroPower)[0] || '',
       kicker: 'Сила героя',
-      meta: hero.tier ? `Тир ${hero.tier} · выбор ${hero.pick_rate || '—'}` : undefined,
+      meta: hero.tier ? `Тир ${hero.tier} · выбор ${battlegroundPercent(hero.pick_rate) ?? '—'}` : undefined,
       text: bgDetailCardText(heroPower),
     },
     buddy && {

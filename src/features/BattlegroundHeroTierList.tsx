@@ -110,7 +110,7 @@ function HeroListLegend({ state, source, totalHeroes, visibleHeroes, searching }
         </div>
         <div className="bg-heroes-tools__metrics" aria-label="Обозначения показателей" data-tour-id="bg-heroes-metrics">
           <span className="bg-heroes-metric bg-heroes-metric--placement"><strong>4,06</strong>Среднее место</span>
-          <span className="bg-heroes-metric bg-heroes-metric--pickrate"><strong>23.05%</strong>Выбор героя</span>
+          <span className="bg-heroes-metric bg-heroes-metric--pickrate"><strong>23,1%</strong>Выбор героя</span>
         </div>
       </div>
       <label className="bg-heroes-search" data-tour-id="bg-heroes-search">

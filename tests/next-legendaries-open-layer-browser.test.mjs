@@ -123,7 +123,7 @@ test('a guest and a subscriber on /legendaries/ in a real browser', async () => 
       const shift = await page.evaluate(() => window.__layoutShifts.reduce((sum, value) => sum + value, 0));
       assert.ok(shift <= 0.1, `${viewport.width}px: the guest page shifted by ${shift.toFixed(4)}`);
       assert.equal(await page.$('.arena-paywall'), null, 'no gate over the groups');
-      assert.doesNotMatch(await page.evaluate(() => document.body.textContent), /91\.2|87\.7|66\.7|40\.2|95\.5/, 'no paid value for a guest');
+      assert.doesNotMatch(await page.evaluate(() => document.body.textContent), /91[.,]2|87[.,]7|66[.,]7|40[.,]2|95[.,]5/, 'no paid value for a guest');
       assert.equal(stack.protectedReads, 0, 'a guest never asks for the protected groups');
 
       // The first screen of a phone: the name, the companions and the winrate of the first group.
@@ -177,9 +177,9 @@ test('a guest and a subscriber on /legendaries/ in a real browser', async () => 
       && !document.querySelector('.legendary-group-card [data-metric="score"]').textContent.includes('…'), { timeout: 15000 });
     const open1 = await cells(page);
     assert.deepEqual(open1.map(card => card.name), ['Изера Неспящая, Аспект Сновидений', 'Бета Властелин'], 'the class stays');
-    assert.match(open1[0].paid.offerRate.text, /66\.7%|91\.2%/);
-    assert.match(open1[0].paid.score.text, /87\.7/);
-    assert.match(open1[1].paid.score.text, /40\.2/);
+    assert.match(open1[0].paid.offerRate.text, /66,7%|91,2%/);
+    assert.match(open1[0].paid.score.text, /87,7/);
+    assert.match(open1[1].paid.score.text, /40,2/);
     const after = await page.$eval('.legendary-group-card[data-rank="1"]', card => card.getBoundingClientRect().top + scrollY);
     assert.equal(after, before, 'the paid figures arrive without moving the groups');
     assert.equal(await page.$('.legendary-paid-stat__lock'), null, 'no lock for a subscriber');
@@ -203,7 +203,7 @@ test('a guest and a subscriber on /legendaries/ in a real browser', async () => 
     await page.waitForSelector('.legendary-paid-stat__lock', { timeout: 15000 });
     const guestAgain = await cells(page);
     assert.ok(guestAgain.every(card => card.paid.offerRate.state === 'locked' && card.paid.score.state === 'locked'));
-    assert.ok(!(await page.evaluate(() => document.body.textContent)).match(/91\.2|87\.7|66\.7/), 'no paid value after sign-out');
+    assert.ok(!(await page.evaluate(() => document.body.textContent)).match(/91[.,]2|87[.,]7|66[.,]7/), 'no paid value after sign-out');
     assert.deepEqual(errors, []);
     await page.close();
 
@@ -227,7 +227,7 @@ test('a guest and a subscriber on /legendaries/ in a real browser', async () => 
     assert.match(await returning.page.evaluate(() => location.search), /class=mage&group=LEG_B/);
     assert.equal(await returning.page.$eval('.legendary-group-card[data-selected="true"]', card => card.querySelector('.font-hs').textContent), 'Бета Властелин');
     await returning.page.waitForFunction(() => document.querySelector('.legendary-group-card[data-selected="true"] [data-metric="score"]')?.dataset.state === 'open'
-      && /40\.2/.test(document.querySelector('.legendary-group-card[data-selected="true"] [data-metric="score"]').textContent), { timeout: 15000 });
+      && /40,2/.test(document.querySelector('.legendary-group-card[data-selected="true"] [data-metric="score"]').textContent), { timeout: 15000 });
     assert.deepEqual(returning.errors, []);
     await returning.page.close();
   } finally {

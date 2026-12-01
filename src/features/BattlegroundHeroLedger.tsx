@@ -3,13 +3,13 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import { LockedCell } from './BattlegroundHeroLockedCell';
 import { publicResourceUrl } from '../publicResourceUrl';
 import { TierBadge } from '../modules/arenaTierList/public';
-import type {
-  BattlegroundHeroMmr,
-  BattlegroundHeroMode,
-  BattlegroundHeroSortDirection,
-  BattlegroundHeroSortKey,
-  BattlegroundHeroTierEntry,
-  BattlegroundHeroTierSection,
+import {
+  battlegroundDecimal, battlegroundPercent, type BattlegroundHeroMmr,
+  type BattlegroundHeroMode,
+  type BattlegroundHeroSortDirection,
+  type BattlegroundHeroSortKey,
+  type BattlegroundHeroTierEntry,
+  type BattlegroundHeroTierSection,
 } from '../modules/battlegrounds/public';
 
 const TIER_ORDER = ['S', 'A', 'B', 'C', 'D', 'E', 'F'];
@@ -190,7 +190,7 @@ function LedgerRow({
       </div>
       <div className="bg-hero-ledger__metric bg-hero-ledger__metric--pick" role="cell">
         <small>Частота выбора</small>
-        <strong>{hero.popularity || '—'}</strong>
+        <strong>{battlegroundPercent(hero.popularity) ?? '—'}</strong>
         <span aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, pickRate || 0))}%` }} /></span>
       </div>
       <div className="bg-hero-ledger__composition" role="cell">
@@ -207,7 +207,7 @@ function LedgerRow({
       </div>
       <div className="bg-hero-ledger__metric bg-hero-ledger__metric--placement" role="cell">
         <small>Среднее место</small>
-        <strong>{hero.averagePlace || '—'}</strong>
+        <strong>{battlegroundDecimal(hero.averagePlace) ?? '—'}</strong>
         <span aria-hidden="true"><i style={{ width: `${averagePlace ? Math.max(8, 100 - ((averagePlace - 1) / 7) * 100) : 0}%` }} /></span>
       </div>
       <div className="bg-hero-ledger__distribution" role="cell">

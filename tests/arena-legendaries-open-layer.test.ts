@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { loadPublicLegendaries } from '../src/modules/arenaLegendaries/model/publicClient';
 import { mergeLegendaryPaid, parsePublicLegendaries } from '../src/modules/arenaLegendaries/model/publicProjection';
+import { formatLegendaryStat } from '../src/features/legendaries/legendaryStats';
 import { SENTINELS, openAnswer, protectedAnswer } from './helpers/legendariesOpenLayerFixture';
 
 // The open layer's parser is an allowlist: a paid figure that arrives anyway
@@ -61,4 +62,9 @@ assert.equal(calls[0].init?.credentials, 'omit', 'the open read carries no cooki
 assert.equal(await loadPublicLegendaries('hsreplay', { request: answer({ error: 'x' }, 503) }), null);
 assert.equal(await loadPublicLegendaries('hsreplay', { request: async () => { throw new Error('offline'); } }), null);
 assert.equal(await loadPublicLegendaries('hsreplay', { request: answer({ groups: [] }) }), null, 'an empty answer is a failure');
-console.log('Arena legendary open layer: allowlist, merge and browser read passed');
+// The page writes Russian numbers: a comma decimal and no space before the percent sign.
+assert.equal(formatLegendaryStat(60, 'pct'), '60,0%');
+assert.equal(formatLegendaryStat(23.05, 'pct'), '23,1%');
+assert.equal(formatLegendaryStat(71.25, 'score'), '71,3');
+assert.equal(formatLegendaryStat(null, 'pct'), 'Нет данных');
+console.log('Arena legendary open layer: allowlist, merge, browser read and number format passed');
