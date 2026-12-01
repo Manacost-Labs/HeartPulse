@@ -657,7 +657,8 @@ own banner and list; it adds no page and no route.
    by their path: a mode hub (`/standard/`, `/wild/`, `/arena/`,
    `/battlegrounds/`) highlights no item (`item: null`), the deck pages of
    Standard (`/standard/decks/…`) and the weekly meta reports
-   (`/reports/meta/…`) highlight «Мета». `tests/navigation-place.test.ts` is the table.
+   (`/reports/meta/…`) highlight «Мета». `tests/navigation-place.test.ts` is
+   the table.
 3. The query is part of the page's address: `shared/navigation/locationSearch.ts`
    is a store over `pushState`, `replaceState` and `popstate`, and
    `pageFormat.ts` reads and writes `?format=wild` (Standard leaves no
