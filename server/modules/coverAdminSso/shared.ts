@@ -9,7 +9,7 @@ export type AdminSsoPurpose = 'handoff' | 'session';
 
 /** One protected web application behind the shared HearthPulse administrator hand-off. */
 export type AdminSsoApp = {
-  host: 'cover.hs-manacost.ru' | 'inbox.hs-manacost.ru';
+  host: 'cover.hs-manacost.ru' | 'inbox.hs-manacost.ru' | 'kolodahs.ru';
   cookie: string;
   proxyHeader: string;
   unavailableError: string;
@@ -44,6 +44,18 @@ export const MAIL_APP: AdminSsoApp = {
   loginRedirect: '/?login&returnTo=%2Fapi%2Fauth%2Fmail%2Fstart',
 };
 
+export const KOLODAHS_APP: AdminSsoApp = {
+  host: 'kolodahs.ru',
+  cookie: 'kolodahs_admin_session',
+  proxyHeader: 'x-kolodahs-sso-key',
+  unavailableError: 'Kolodahs SSO is not configured',
+  forbiddenStartError: 'Доступ к kolodahs.ru разрешён только администраторам HearthPulse',
+  invalidTicketError: 'Недействительный или устаревший вход в kolodahs.ru',
+  usedTicketError: 'Вход в kolodahs.ru уже использован',
+  revokedError: 'Доступ к kolodahs.ru больше не разрешён',
+  loginRedirect: '/?login&returnTo=%2Fapi%2Fauth%2Fkolodahs%2Fstart',
+};
+
 export type AdminSsoPayload = {
   v: 1;
   audience: AdminSsoApp['host'];
@@ -69,6 +81,7 @@ export type AdminSsoCommon<User extends AdminSsoUser> = {
 
 export type CoverAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & { coverOrigin: string };
 export type MailAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & { mailOrigin: string };
+export type KolodahsAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & { kolodahsOrigin: string };
 
 export function fixedTimeEquals(left: string, right: string): boolean {
   const leftBuffer = Buffer.from(left);

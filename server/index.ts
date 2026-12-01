@@ -42,7 +42,7 @@ import {
   type PatreonAuthorization,
 } from './patreonOAuth.js';
 import { createBrowserSessionCookieHandlers, legacyArenaCookieDomain, requestViewerSession, requestViewerTag } from './modules/browserSessionCookies/public.js';
-import { createCoverAdminSsoRouter, createMailAdminSsoRouter, mailAdminSsoConfigFromEnv } from './modules/coverAdminSso/public.js';
+import { createCoverAdminSsoRouter, createKolodahsAdminSsoRouter, createMailAdminSsoRouter, kolodahsAdminSsoConfigFromEnv, mailAdminSsoConfigFromEnv } from './modules/coverAdminSso/public.js';
 import { csrfRequestAllowed, requestTargetPath } from './csrf.js';
 import { configureLoopbackProxyTrust, corsOriginAllowed, getTrustedClientIp } from './networkBoundary.js';
 import { isPublicMediaApiRequest, rateLimitClientKey } from './apiRateLimitPolicy.js';
@@ -546,6 +546,7 @@ const COVER_SSO_SIGNING_SECRET = (process.env.COVER_SSO_SIGNING_SECRET || '').tr
 const COVER_SSO_PROXY_KEY = (process.env.COVER_SSO_PROXY_KEY || '').trim();
 const COVER_SSO_ORIGIN = (process.env.COVER_SSO_ORIGIN || 'https://cover.hs-manacost.ru').trim();
 const MAIL_SSO = mailAdminSsoConfigFromEnv(process.env);
+const KOLODAHS_SSO = kolodahsAdminSsoConfigFromEnv(process.env);
 const AUTH_FROM = process.env.AUTH_FROM || 'noreply@hs-manacost.ru';
 const NEWSLETTER_FROM = process.env.NEWSLETTER_FROM || AUTH_FROM;
 const NEWSLETTER_FROM_NAME = (process.env.NEWSLETTER_FROM_NAME || 'Manacost').trim();
@@ -6992,6 +6993,8 @@ const apiLimiter = rateLimit({
     // Web mail runs the same keyed auth_request for every request it serves.
     || (req.method === 'GET' && req.path === '/auth/mail/authorize' && MAIL_SSO.proxyKey.length >= 32
       && safeEqualString(req.headers['x-mail-sso-key'], MAIL_SSO.proxyKey))
+    || (req.method === 'GET' && req.path === '/auth/kolodahs/authorize' && KOLODAHS_SSO.proxyKey.length >= 32
+      && safeEqualString(req.headers['x-kolodahs-sso-key'], KOLODAHS_SSO.proxyKey))
     || req.ip === '127.0.0.1'
     || req.ip === '::1'
     // A cross-site cookie mutation is refused by the CSRF rule below without
@@ -8618,6 +8621,7 @@ app.use('/api/auth/verify', authCodeVerifyLimiter);
 const adminSsoDependencies = { authenticate: userAuth, resolveUser: findAuthUserById, isAdmin: isAdminUser, redeemHandoff: redeemCoverSsoHandoff, setPrivateNoStore };
 app.use('/api', createCoverAdminSsoRouter({ ...adminSsoDependencies, signingSecret: COVER_SSO_SIGNING_SECRET, proxyKey: COVER_SSO_PROXY_KEY, coverOrigin: COVER_SSO_ORIGIN }));
 app.use('/api', createMailAdminSsoRouter({ ...adminSsoDependencies, ...MAIL_SSO }));
+app.use('/api', createKolodahsAdminSsoRouter({ ...adminSsoDependencies, ...KOLODAHS_SSO }));
 app.use('/api', createAuthVerificationRouter({
   normalizeEmail,
   isRealEmail,

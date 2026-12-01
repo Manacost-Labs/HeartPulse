@@ -1,6 +1,8 @@
 export {
   createCoverAdminSsoRouter,
+  createKolodahsAdminSsoRouter,
   createMailAdminSsoRouter,
+  kolodahsAdminSsoConfigFromEnv,
   mailAdminSsoConfigFromEnv,
 } from './routes.js';
-export type { CoverAdminSsoDependencies, MailAdminSsoDependencies } from './shared.js';
+export type { CoverAdminSsoDependencies, KolodahsAdminSsoDependencies, MailAdminSsoDependencies } from './shared.js';

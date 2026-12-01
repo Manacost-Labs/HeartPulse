@@ -37,3 +37,9 @@ or diagnostic secret.
 
 The same boundary also protects `https://inbox.hs-manacost.ru` through
 `/api/auth/mail/*`; see `docs/runbooks/mail-admin-sso.md`.
+
+## kolodahs.ru
+
+The same boundary also protects the pages of `https://kolodahs.ru` (the deck-image
+generator) through `/api/auth/kolodahs/*`; see
+`docs/runbooks/kolodahs-admin-sso.md`.
