@@ -251,7 +251,7 @@ const standardMetaLandingSource = readFileSync(new URL('../src/modules/searchLan
   // Meta: month in the title, full date, leader and source in the description.
   assert.deepEqual(await metaText(metaSeed(FRESH, TOP_ROWS)), {
     title: 'Мета Hearthstone, октябрь 2026: колоды и винрейты',
-    description: 'Мета Хартстоуна (хс) на 29 октября 2026: тир-лист колод Стандарта. Лидер — Зоолок, 61% побед. Винрейт и популярность архетипов. Данные HSGuru.',
+    description: 'Мета Хартстоуна (хс) на 29 октября 2026: тир-лист колод Стандарта. Лидер — Зоолок, 61,0% побед. Винрейт и популярность архетипов. Данные HSGuru.',
   });
   // Only a row with at least 1000 games is a leader; a noisy first row does not shadow it.
   assert.equal((await metaText(metaSeed(FRESH, [metaRow('Шум', 70, 999), TOP_ROWS[1], TOP_ROWS[2]]))).description,
@@ -262,12 +262,12 @@ const standardMetaLandingSource = readFileSync(new URL('../src/modules/searchLan
   // A long archetype name costs the closing sentence, never the date or the source.
   const longLeader = 'Колода-завоеватель с очень длинным названием архетипа';
   assert.equal((await metaText(metaSeed(FRESH, [metaRow(longLeader, 61, 14800)]))).description,
-    `Мета Хартстоуна (хс) на 29 октября 2026: тир-лист колод Стандарта. Лидер — ${longLeader}, 61% побед. Данные HSGuru.`);
+    `Мета Хартстоуна (хс) на 29 октября 2026: тир-лист колод Стандарта. Лидер — ${longLeader}, 61,0% побед. Данные HSGuru.`);
   // Older than a week: no month in the title, «обновлено» in the description.
   const stale = await metaText(metaSeed('2026-10-20T10:00:00.000Z', TOP_ROWS));
   assert.equal(stale.title, staticPage(META).title, 'stale data leaves the month out of the title');
   assert.equal(stale.description,
-    'Мета Хартстоуна (хс), обновлено 20 октября 2026: тир-лист колод Стандарта. Лидер — Зоолок, 61% побед. Винрейт и популярность архетипов. Данные HSGuru.');
+    'Мета Хартстоуна (хс), обновлено 20 октября 2026: тир-лист колод Стандарта. Лидер — Зоолок, 61,0% побед. Винрейт и популярность архетипов. Данные HSGuru.');
   // Without a teaser or a date: the registry's static text, no date and no numbers.
   for (const seed of [null, metaSeed(null, TOP_ROWS), metaSeed('сломано', TOP_ROWS)]) {
     assert.deepEqual(await metaText(seed), { title: staticPage(META).title, description: staticPage(META).description });
