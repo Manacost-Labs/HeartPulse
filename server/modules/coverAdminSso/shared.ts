@@ -9,9 +9,13 @@ export type AdminSsoPurpose = 'handoff' | 'session';
 
 /** One protected web application behind the shared HearthPulse administrator hand-off. */
 export type AdminSsoApp = {
-  host: 'cover.hs-manacost.ru' | 'inbox.hs-manacost.ru' | 'kolodahs.ru';
+  host: 'cover.hs-manacost.ru' | 'inbox.hs-manacost.ru' | 'kolodahs.ru' | 'manacost.app';
   cookie: string;
+  /** Set only for a zone-wide app: the session cookie then covers every subdomain of this domain. */
+  cookieDomain?: string;
   proxyHeader: string;
+  /** Authorize also answers with the current administrator's id and URI-encoded name for the gateway to forward. */
+  identityHeaders?: boolean;
   unavailableError: string;
   forbiddenStartError: string;
   invalidTicketError: string;
@@ -56,6 +60,38 @@ export const KOLODAHS_APP: AdminSsoApp = {
   loginRedirect: '/?login&returnTo=%2Fapi%2Fauth%2Fkolodahs%2Fstart',
 };
 
+/**
+ * Every current and future site of the manacost.app zone. One session cookie
+ * scoped to the zone serves all of them; the start request names the site
+ * (`?site=`), so `loginRedirect` is only the prefix the site is appended to.
+ */
+export const MANACOST_APP: AdminSsoApp = {
+  host: 'manacost.app',
+  cookie: 'manacost_admin_session',
+  cookieDomain: 'manacost.app',
+  proxyHeader: 'x-manacost-sso-key',
+  identityHeaders: true,
+  unavailableError: 'manacost.app SSO is not configured',
+  forbiddenStartError: 'Доступ к сайтам manacost.app разрешён только администраторам HearthPulse',
+  invalidTicketError: 'Недействительный или устаревший вход на manacost.app',
+  usedTicketError: 'Вход на manacost.app уже использован',
+  revokedError: 'Доступ к сайтам manacost.app больше не разрешён',
+  loginRedirect: '/?login&returnTo=%2Fapi%2Fauth%2Fmanacost%2Fstart',
+};
+
+export const MANACOST_UNKNOWN_SITE_ERROR = 'Неизвестный сайт manacost.app';
+
+/**
+ * The apex or one label below it: the depth the zone's wildcard certificate
+ * covers. Hand-off tickets are only ever redirected to these hosts.
+ */
+const MANACOST_SITE_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)?manacost\.app$/;
+
+/** Origin of a manacost.app site named by a start request, or null for anything else. */
+export function manacostSiteOrigin(site: unknown): string | null {
+  return typeof site === 'string' && MANACOST_SITE_PATTERN.test(site) ? `https://${site}` : null;
+}
+
 export type AdminSsoPayload = {
   v: 1;
   audience: AdminSsoApp['host'];
@@ -65,7 +101,7 @@ export type AdminSsoPayload = {
   nonce: string;
 };
 
-export type AdminSsoUser = { id: string };
+export type AdminSsoUser = { id: string; name?: string };
 
 export type AdminSsoCommon<User extends AdminSsoUser> = {
   authenticate: (request: Request) => User | null;
@@ -82,6 +118,7 @@ export type AdminSsoCommon<User extends AdminSsoUser> = {
 export type CoverAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & { coverOrigin: string };
 export type MailAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & { mailOrigin: string };
 export type KolodahsAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & { kolodahsOrigin: string };
+export type ManacostAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User>;
 
 export function fixedTimeEquals(left: string, right: string): boolean {
   const leftBuffer = Buffer.from(left);
@@ -152,9 +189,10 @@ export function proxyAuthorized(request: Request, header: string, proxyKey: stri
   return Boolean(proxyKey) && fixedTimeEquals(String(request.headers[header] ?? ''), proxyKey);
 }
 
-export function setSession(response: Response, cookie: string, value: string) {
+export function setSession(response: Response, app: AdminSsoApp, value: string) {
   response.append('Set-Cookie', [
-    `${cookie}=${encodeURIComponent(value)}`,
+    `${app.cookie}=${encodeURIComponent(value)}`,
+    ...(app.cookieDomain ? [`Domain=${app.cookieDomain}`] : []),
     'Path=/',
     'HttpOnly',
     'Secure',

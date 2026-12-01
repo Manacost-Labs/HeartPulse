@@ -1,21 +1,48 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import {
-  COVER_APP, KOLODAHS_APP, MAIL_APP, HANDOFF_TTL_MS, MIN_SHARED_SECRET_LENGTH, SESSION_TTL_MS, cookieValue, decodePayload, encodePayload,
-  normalizeOrigin, proxyAuthorized, setSession,
+  COVER_APP, KOLODAHS_APP, MAIL_APP, MANACOST_APP, MANACOST_UNKNOWN_SITE_ERROR, HANDOFF_TTL_MS, MIN_SHARED_SECRET_LENGTH, SESSION_TTL_MS,
+  cookieValue, decodePayload, encodePayload, manacostSiteOrigin, normalizeOrigin, proxyAuthorized, setSession,
   type AdminSsoApp, type AdminSsoCommon, type AdminSsoPayload, type AdminSsoPurpose, type AdminSsoUser,
-  type CoverAdminSsoDependencies, type KolodahsAdminSsoDependencies, type MailAdminSsoDependencies,
+  type CoverAdminSsoDependencies, type KolodahsAdminSsoDependencies, type MailAdminSsoDependencies, type ManacostAdminSsoDependencies,
 } from './shared.js';
 
 type AdminSsoHandlers = { start: RequestHandler; callback: RequestHandler; authorize: RequestHandler };
 
+/** Where a start request may send its hand-off ticket, and how an anonymous visitor resumes it after login. */
+type HandoffTarget = {
+  /** False when a fixed origin is misconfigured; every route then answers 503. */
+  configured: boolean;
+  /** Origin for this start request, or null when it names no allowed site. */
+  originFor: (request: Request) => string | null;
+  loginRedirectFor: (request: Request) => string;
+  unknownSiteError: string;
+};
+
+function fixedTarget(app: AdminSsoApp, origin: string): HandoffTarget {
+  const normalizedOrigin = normalizeOrigin(origin, app.host);
+  return {
+    configured: Boolean(normalizedOrigin),
+    originFor: () => normalizedOrigin,
+    loginRedirectFor: () => app.loginRedirect,
+    unknownSiteError: app.unavailableError,
+  };
+}
+
+/** The site is part of the resumed start path, so login returns to the same manacost.app host. */
+const manacostSiteTarget: HandoffTarget = {
+  configured: true,
+  originFor: request => manacostSiteOrigin(request.query.site),
+  loginRedirectFor: request => `${MANACOST_APP.loginRedirect}${encodeURIComponent(`?site=${String(request.query.site)}`)}`,
+  unknownSiteError: MANACOST_UNKNOWN_SITE_ERROR,
+};
+
 /** Handlers shared by every protected app; they never receive a HearthPulse session token. */
 function createHandlers<User extends AdminSsoUser>(
   app: AdminSsoApp,
-  origin: string,
+  target: HandoffTarget,
   dependencies: AdminSsoCommon<User>,
 ): AdminSsoHandlers {
-  const normalizedOrigin = normalizeOrigin(origin, app.host);
   const now = dependencies.now ?? Date.now;
   const random = dependencies.random ?? randomBytes;
 
@@ -24,7 +51,7 @@ function createHandlers<User extends AdminSsoUser>(
     response.status(503).json({ error: app.unavailableError });
   };
   const configured = () => Boolean(
-    normalizedOrigin
+    target.configured
     && dependencies.signingSecret.length >= MIN_SHARED_SECRET_LENGTH
     && dependencies.proxyKey.length >= MIN_SHARED_SECRET_LENGTH,
   );
@@ -39,14 +66,16 @@ function createHandlers<User extends AdminSsoUser>(
 
   return {
     start: (request, response) => {
-      if (!configured() || !normalizedOrigin) return unavailable(response);
+      if (!configured()) return unavailable(response);
       dependencies.setPrivateNoStore(response);
+      const origin = target.originFor(request);
+      if (!origin) return response.status(400).json({ error: target.unknownSiteError });
       const user = dependencies.authenticate(request);
-      if (!user) return response.redirect(303, app.loginRedirect);
+      if (!user) return response.redirect(303, target.loginRedirectFor(request));
       if (!dependencies.isAdmin(user)) return response.status(403).json({ error: app.forbiddenStartError });
 
       const ticket = encodePayload(newPayload(user.id, 'handoff', HANDOFF_TTL_MS), dependencies.signingSecret);
-      const callback = new URL('/_hearthpulse/callback', normalizedOrigin);
+      const callback = new URL('/_hearthpulse/callback', origin);
       callback.searchParams.set('ticket', ticket);
       return response.redirect(303, callback.toString());
     },
@@ -62,7 +91,7 @@ function createHandlers<User extends AdminSsoUser>(
       const user = dependencies.resolveUser(handoff.userId);
       if (!user || !dependencies.isAdmin(user)) return response.status(403).json({ error: app.revokedError });
 
-      setSession(response, app.cookie, encodePayload(newPayload(user.id, 'session', SESSION_TTL_MS), dependencies.signingSecret));
+      setSession(response, app, encodePayload(newPayload(user.id, 'session', SESSION_TTL_MS), dependencies.signingSecret));
       response.set('Referrer-Policy', 'no-referrer');
       return response.redirect(303, '/');
     },
@@ -74,6 +103,11 @@ function createHandlers<User extends AdminSsoUser>(
       if (!session) return response.status(401).end();
       const user = dependencies.resolveUser(session.userId);
       if (!user || !dependencies.isAdmin(user)) return response.status(403).end();
+      if (app.identityHeaders) {
+        // Header values must be Latin-1; the gateway forwards the name for the protected site to decode.
+        response.set('X-HearthPulse-User-Id', user.id);
+        response.set('X-HearthPulse-User-Name', encodeURIComponent(user.name ?? ''));
+      }
       return response.status(204).end();
     },
   };
@@ -88,7 +122,7 @@ export function createCoverAdminSsoRouter<User extends AdminSsoUser>(
   dependencies: CoverAdminSsoDependencies<User>,
 ): Router {
   const router = Router();
-  const handlers = createHandlers(COVER_APP, dependencies.coverOrigin, dependencies);
+  const handlers = createHandlers(COVER_APP, fixedTarget(COVER_APP, dependencies.coverOrigin), dependencies);
   router.get('/auth/cover/start', handlers.start);
   router.get('/auth/cover/callback', handlers.callback);
   router.get('/auth/cover/authorize', handlers.authorize);
@@ -100,7 +134,7 @@ export function createMailAdminSsoRouter<User extends AdminSsoUser>(
   dependencies: MailAdminSsoDependencies<User>,
 ): Router {
   const router = Router();
-  const handlers = createHandlers(MAIL_APP, dependencies.mailOrigin, dependencies);
+  const handlers = createHandlers(MAIL_APP, fixedTarget(MAIL_APP, dependencies.mailOrigin), dependencies);
   router.get('/auth/mail/start', handlers.start);
   router.get('/auth/mail/callback', handlers.callback);
   router.get('/auth/mail/authorize', handlers.authorize);
@@ -121,7 +155,7 @@ export function createKolodahsAdminSsoRouter<User extends AdminSsoUser>(
   dependencies: KolodahsAdminSsoDependencies<User>,
 ): Router {
   const router = Router();
-  const handlers = createHandlers(KOLODAHS_APP, dependencies.kolodahsOrigin, dependencies);
+  const handlers = createHandlers(KOLODAHS_APP, fixedTarget(KOLODAHS_APP, dependencies.kolodahsOrigin), dependencies);
   router.get('/auth/kolodahs/start', handlers.start);
   router.get('/auth/kolodahs/callback', handlers.callback);
   router.get('/auth/kolodahs/authorize', handlers.authorize);
@@ -135,4 +169,43 @@ export function kolodahsAdminSsoConfigFromEnv(env: NodeJS.ProcessEnv) {
     proxyKey: (env.KOLODAHS_SSO_PROXY_KEY || '').trim(),
     kolodahsOrigin: (env.KOLODAHS_SSO_ORIGIN || 'https://kolodahs.ru').trim(),
   };
+}
+
+/**
+ * One boundary for every site of the manacost.app zone (own secrets, audience,
+ * zone-wide cookie and proxy header). Authorize forwards the administrator's
+ * identity so a protected application can map HearthPulse users to its own.
+ */
+export function createManacostAdminSsoRouter<User extends AdminSsoUser>(
+  dependencies: ManacostAdminSsoDependencies<User>,
+): Router {
+  const router = Router();
+  const handlers = createHandlers(MANACOST_APP, manacostSiteTarget, dependencies);
+  router.get('/auth/manacost/start', handlers.start);
+  router.get('/auth/manacost/callback', handlers.callback);
+  router.get('/auth/manacost/authorize', handlers.authorize);
+  return router;
+}
+
+/** manacost.app settings from the environment; allowed sites are fixed by the zone pattern, not configured. */
+export function manacostAdminSsoConfigFromEnv(env: NodeJS.ProcessEnv) {
+  return {
+    signingSecret: (env.MANACOST_SSO_SIGNING_SECRET || '').trim(),
+    proxyKey: (env.MANACOST_SSO_PROXY_KEY || '').trim(),
+  };
+}
+
+const KEYED_AUTHORIZE = { mail: MAIL_APP, kolodahs: KOLODAHS_APP, manacost: MANACOST_APP } as const;
+
+/**
+ * True only for a gateway's correctly keyed internal authorize GET, which may
+ * skip the public API rate budget (the router still checks the key itself).
+ */
+export function isKeyedAdminSsoAuthorize(request: Request, proxyKeys: Record<keyof typeof KEYED_AUTHORIZE, string>): boolean {
+  if (request.method !== 'GET') return false;
+  return (Object.keys(KEYED_AUTHORIZE) as Array<keyof typeof KEYED_AUTHORIZE>).some(name => (
+    request.path === `/auth/${name}/authorize`
+    && proxyKeys[name].length >= MIN_SHARED_SECRET_LENGTH
+    && proxyAuthorized(request, KEYED_AUTHORIZE[name].proxyHeader, proxyKeys[name])
+  ));
 }

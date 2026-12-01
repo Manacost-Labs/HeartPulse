@@ -43,3 +43,23 @@ The same boundary also protects `https://inbox.hs-manacost.ru` through
 The same boundary also protects the pages of `https://kolodahs.ru` (the deck-image
 generator) through `/api/auth/kolodahs/*`; see
 `docs/runbooks/kolodahs-admin-sso.md`.
+
+## manacost.app sites
+
+Every current and future site of the `manacost.app` zone (the apex and one
+label below it, such as `https://photoshop.manacost.app`) shares one boundary
+through `/api/auth/manacost/*`; see `docs/runbooks/manacost-app-admin-sso.md`.
+It differs from the hosts above in three ways:
+
+- `start` takes the site host as `?site=`. A host outside the zone pattern gets
+  400 before any login or ticket; the login panel resumes only
+  `/api/auth/manacost/start?site=<allowed host>`.
+- The `manacost_admin_session` cookie carries `Domain=manacost.app`, so one
+  login serves every site of the zone. Every host in the zone must therefore be
+  served by this server's gateway: a subdomain hosted anywhere else would
+  receive hand-off tickets and the zone-wide cookie.
+- A successful `authorize` answers with `X-HearthPulse-User-Id` and the
+  URI-encoded `X-HearthPulse-User-Name`, which the gateway forwards so an
+  application can map HearthPulse administrators to its own accounts, keyed on
+  the id only (the name is a changeable display name). The other apps still
+  return no identity.
