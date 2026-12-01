@@ -24,11 +24,18 @@ const READER_CALLBACKS = new Map([
 ]);
 
 export const MANACOST_STUDIO_CLIENT_ID = 'manacost-studio';
-export const MANACOST_STUDIO_CALLBACK = 'https://studio.hearthpulse.net/auth/callback';
+export const MANACOST_STUDIO_CALLBACK = 'https://studio.manacost.app/auth/callback';
+// Studio moved from studio.hearthpulse.net. Production BROWSER_IDENTITY_CLIENTS still lists the old
+// callback and an unmatched client fails the whole provider closed, so the old exact value stays
+// accepted until that env is switched; remove it afterwards.
+const MANACOST_STUDIO_LEGACY_CALLBACK = 'https://studio.hearthpulse.net/auth/callback';
+const MANACOST_STUDIO_CALLBACKS: readonly string[] = [MANACOST_STUDIO_CALLBACK, MANACOST_STUDIO_LEGACY_CALLBACK];
 
 // Studio is a reserved first-party client but not a Reader: it gets no offline_access policy
 // and no access to the reader-entitlements/reader-permissions APIs.
-const RESERVED_CALLBACKS = new Map([...READER_CALLBACKS, [MANACOST_STUDIO_CLIENT_ID, MANACOST_STUDIO_CALLBACK]]);
+function isExactStudioClient(client: BrowserIdentityClient): boolean {
+  return client.id === MANACOST_STUDIO_CLIENT_ID && MANACOST_STUDIO_CALLBACKS.includes(client.redirectUri);
+}
 
 /** What a person sees as the destination of a hearthpulse.net sign-in. */
 export interface ClientPresentation {
@@ -39,7 +46,7 @@ export interface ClientPresentation {
 const RESERVED_PRESENTATIONS = new Map<string, ClientPresentation>([
   [READER_STAGING_CLIENT_ID, { displayName: 'Манакост — тест', host: 'test.hs-manacost.ru' }],
   [READER_PRODUCTION_CLIENT_ID, { displayName: 'Манакост', host: 'hs-manacost.ru' }],
-  [MANACOST_STUDIO_CLIENT_ID, { displayName: 'Манакост Студия', host: 'studio.hearthpulse.net' }],
+  [MANACOST_STUDIO_CLIENT_ID, { displayName: 'Манакост Студия', host: 'studio.manacost.app' }],
 ]);
 
 export function isExactReaderClient(client: BrowserIdentityClient): boolean {
@@ -47,7 +54,7 @@ export function isExactReaderClient(client: BrowserIdentityClient): boolean {
 }
 
 function isExactReservedClient(client: BrowserIdentityClient): boolean {
-  return RESERVED_CALLBACKS.get(client.id) === client.redirectUri;
+  return isExactReaderClient(client) || isExactStudioClient(client);
 }
 
 /** Reserved Manacost clients get their brand name; any other client is shown by its callback host. */
@@ -106,8 +113,7 @@ export function validateIdentityOptions(options: BrowserIdentityOptions): void {
       && client.id === READER_STAGING_CLIENT_ID && client.redirectUri === READER_STAGING_CALLBACK;
     const productionReader = production
       && client.id === READER_PRODUCTION_CLIENT_ID && client.redirectUri === READER_PRODUCTION_CALLBACK;
-    const studio = production
-      && client.id === MANACOST_STUDIO_CLIENT_ID && client.redirectUri === MANACOST_STUDIO_CALLBACK;
+    const studio = production && isExactStudioClient(client);
     if (!client.id || ids.has(client.id) || client.secret.length < 43
       || (url.pathname !== '/reader-auth/callback' && !studio) || url.port
       || (!production && productionHost)

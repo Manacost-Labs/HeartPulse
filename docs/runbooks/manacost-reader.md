@@ -27,8 +27,12 @@ Production requires client `manacost-reader-production` with exact callback
 trailing slash.
 
 Manacost Studio is an optional third production client: add
-`{"id":"manacost-studio","secret":"<fresh secret, 43+ chars>","redirectUri":"https://studio.hearthpulse.net/auth/callback"}`
-to the same `BROWSER_IDENTITY_CLIENTS` array and restart. It is not a Reader:
+`{"id":"manacost-studio","secret":"<fresh secret, 43+ chars>","redirectUri":"https://studio.manacost.app/auth/callback"}`
+to the same `BROWSER_IDENTITY_CLIENTS` array and restart. While Studio moves
+from `studio.hearthpulse.net`, the legacy exact callback
+`https://studio.hearthpulse.net/auth/callback` is still accepted so an
+unchanged entry keeps the provider up; switch the entry to the new callback,
+then the legacy value is removed from code. It is not a Reader:
 it gets `openid profile` only, no `offline_access`, and its secret is refused by
 `/identity/reader-entitlements` and `/identity/reader-permissions`.
 
