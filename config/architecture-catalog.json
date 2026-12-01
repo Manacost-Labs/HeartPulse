@@ -585,6 +585,10 @@
         },
         {
           "method": "GET",
+          "path": "/api/auth/kolodahs/start"
+        },
+        {
+          "method": "GET",
           "path": "/api/auth/cover/callback"
         },
         {
@@ -593,11 +597,19 @@
         },
         {
           "method": "GET",
+          "path": "/api/auth/kolodahs/callback"
+        },
+        {
+          "method": "GET",
           "path": "/api/auth/cover/authorize"
         },
         {
           "method": "GET",
           "path": "/api/auth/mail/authorize"
+        },
+        {
+          "method": "GET",
+          "path": "/api/auth/kolodahs/authorize"
         }
       ],
       "contracts": [

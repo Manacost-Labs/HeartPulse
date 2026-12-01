@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import {
-  COVER_APP, MAIL_APP, HANDOFF_TTL_MS, MIN_SHARED_SECRET_LENGTH, SESSION_TTL_MS, cookieValue, decodePayload, encodePayload,
+  COVER_APP, KOLODAHS_APP, MAIL_APP, HANDOFF_TTL_MS, MIN_SHARED_SECRET_LENGTH, SESSION_TTL_MS, cookieValue, decodePayload, encodePayload,
   normalizeOrigin, proxyAuthorized, setSession,
   type AdminSsoApp, type AdminSsoCommon, type AdminSsoPayload, type AdminSsoPurpose, type AdminSsoUser,
-  type CoverAdminSsoDependencies, type MailAdminSsoDependencies,
+  type CoverAdminSsoDependencies, type KolodahsAdminSsoDependencies, type MailAdminSsoDependencies,
 } from './shared.js';
 
 type AdminSsoHandlers = { start: RequestHandler; callback: RequestHandler; authorize: RequestHandler };
@@ -113,5 +113,26 @@ export function mailAdminSsoConfigFromEnv(env: NodeJS.ProcessEnv) {
     signingSecret: (env.MAIL_SSO_SIGNING_SECRET || '').trim(),
     proxyKey: (env.MAIL_SSO_PROXY_KEY || '').trim(),
     mailOrigin: (env.MAIL_SSO_ORIGIN || 'https://inbox.hs-manacost.ru').trim(),
+  };
+}
+
+/** Same boundary for the kolodahs.ru deck-image generator (own secrets, audience, cookie and proxy header). */
+export function createKolodahsAdminSsoRouter<User extends AdminSsoUser>(
+  dependencies: KolodahsAdminSsoDependencies<User>,
+): Router {
+  const router = Router();
+  const handlers = createHandlers(KOLODAHS_APP, dependencies.kolodahsOrigin, dependencies);
+  router.get('/auth/kolodahs/start', handlers.start);
+  router.get('/auth/kolodahs/callback', handlers.callback);
+  router.get('/auth/kolodahs/authorize', handlers.authorize);
+  return router;
+}
+
+/** Kolodahs settings from the environment; the origin may only be kolodahs.ru (checked when routes are built). */
+export function kolodahsAdminSsoConfigFromEnv(env: NodeJS.ProcessEnv) {
+  return {
+    signingSecret: (env.KOLODAHS_SSO_SIGNING_SECRET || '').trim(),
+    proxyKey: (env.KOLODAHS_SSO_PROXY_KEY || '').trim(),
+    kolodahsOrigin: (env.KOLODAHS_SSO_ORIGIN || 'https://kolodahs.ru').trim(),
   };
 }

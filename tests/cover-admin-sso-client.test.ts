@@ -24,12 +24,17 @@ try {
   continueToCoverAfterLogin();
   assert.deepEqual(assignments, ['/api/auth/cover/start', '/api/auth/mail/start']);
 
-  for (const hostile of ['https%3A%2F%2Fevil.example%2F', '%2Fapi%2Fauth%2Fmail%2Fstart%2F..%2F..', '%2F%2Fevil.example']) {
+  window.location.search = '?returnTo=%2Fapi%2Fauth%2Fkolodahs%2Fstart';
+  assert.equal(coverSsoReturnTo(), '/api/auth/kolodahs/start');
+  continueToCoverAfterLogin();
+  assert.deepEqual(assignments, ['/api/auth/cover/start', '/api/auth/mail/start', '/api/auth/kolodahs/start']);
+
+  for (const hostile of ['https%3A%2F%2Fevil.example%2F', '%2Fapi%2Fauth%2Fmail%2Fstart%2F..%2F..', '%2F%2Fevil.example', '%2Fapi%2Fauth%2Fkolodahs%2Fstart%3Fx%3D1']) {
     window.location.search = `?returnTo=${hostile}`;
     assert.equal(coverSsoReturnTo(), '');
     continueToCoverAfterLogin();
   }
-  assert.deepEqual(assignments, ['/api/auth/cover/start', '/api/auth/mail/start']);
+  assert.deepEqual(assignments, ['/api/auth/cover/start', '/api/auth/mail/start', '/api/auth/kolodahs/start']);
 } finally {
   Object.defineProperty(globalThis, 'window', { configurable: true, value: previousWindow });
 }
