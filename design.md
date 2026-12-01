@@ -206,6 +206,8 @@ and provides a selector and a popularity filter to reduce crowded clusters.
 - The directories and the FAQ are static links and text and render with the page: every heading the quick index links to is in the document before any script runs, and no placeholder reserves a guessed height for them.
 - Do not restore the removed home “Мета в цифрах” aggregate: class leaders, best cards and legendary groups already have dedicated pages and made the home unnecessarily long.
 - Use the canonical wood frame for the hero spotlight and major directory boundaries. Internal rows stay quiet and readable; do not add generic colored side rails or a grid of white dashboard cards.
+- The live class board is the Arena's while the H1 names the site's meta, so its caption says so first («Арена: топ классов») and its link is «Рейтинг классов Арены». Win rates on the home page are ru-RU with one decimal (`53,4%`, `60,0%`).
+- Each directory sign is the bartender sign asset used as a mask (twice, the asset is a ~66% opaque stamp) over dark wood, with the mode's plate behind the text: BG violet for Поля сражений, Arena red for Арена; the kicker and title never sit on bare parchment. Every tile of a directory has one look (HSDisplay title, Inter description, one padding, no fixed height); in the two-column layout an odd last tile spans the row.
 - On mobile, directories stack before articles and community content, and the page never gains document-level horizontal scrolling.
 
 ## Profile

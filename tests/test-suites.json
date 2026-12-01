@@ -159,6 +159,8 @@
         "tests/share-images.test.ts",
         "tests/article-cover-markup.test.tsx",
         "tests/article-card-links.test.tsx",
+        "tests/home-number-format.test.tsx",
+        "tests/contests-access-card.test.tsx",
         "tests/auth-sessions.test.ts",
         "tests/background-jobs.test.ts",
         "tests/battleground-minion-pool.test.mjs",

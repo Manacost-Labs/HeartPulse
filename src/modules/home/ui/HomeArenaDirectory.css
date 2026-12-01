@@ -15,31 +15,12 @@
 }
 
 .arena-app-home .home-arena-directory__sign {
-  width: min(100%, 650px);
-  aspect-ratio: 4 / 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  padding-top: 0.25rem;
-  background: url('/wallpaper/battlegrounds-bartender-header.webp') center / 100% 100% no-repeat;
+  --home-sign-plate: linear-gradient(#8d171d, #5d0d13);
 }
 
 .arena-app-home .home-arena-directory .home-arena-directory__sign > span {
   color: #efc568;
-  font-size: 0.6875rem;
-  font-weight: 850;
   letter-spacing: 0.16em;
-  transform: translateY(-5px);
-  text-transform: uppercase;
-}
-
-.arena-app-home .home-arena-directory .home-arena-directory__sign h2 {
-  color: #fff0c8;
-  font-size: clamp(1.25rem, 2.2vw, 1.85rem);
-  letter-spacing: 0;
-  transform: translateY(-5px);
-  text-shadow: 0 2px 3px rgba(45, 22, 10, 0.78);
 }
 
 .arena-app-home .home-arena-directory .home-section-heading > p {
@@ -64,26 +45,20 @@
   box-shadow: 0 18px 30px rgba(67, 38, 17, 0.16);
 }
 
+/* Every tile of the grid has one look; `data-featured` only sets the wide row. */
 .arena-app-home .home-arena-directory__link {
-  min-height: 148px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
   gap: 1rem;
-  padding: 1.05rem;
-  border: 1px solid rgba(95, 55, 24, 0.3);
-  border-radius: 1px;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid rgba(112, 67, 35, 0.42);
+  border-radius: 0;
   color: #3e2f23;
   text-decoration: none;
-  background: rgba(255, 244, 216, 0.38);
-  box-shadow: inset 3px 0 rgba(123, 21, 27, 0.52);
+  background: rgba(255, 245, 218, 0.48);
+  box-shadow: 0 6px 14px rgba(75, 42, 15, 0.08);
   transition: transform var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease);
-}
-
-.arena-app-home .home-arena-directory__link[data-featured='true'] {
-  min-height: 164px;
-  background: rgba(255, 246, 221, 0.58);
-  box-shadow: inset 5px 0 var(--arena-red);
 }
 
 @media (hover: hover) {
@@ -91,7 +66,7 @@
     transform: translateY(calc(var(--motion-lift) * -1));
     border-color: rgba(100, 47, 24, 0.52);
     background: rgba(255, 249, 232, 0.78);
-    box-shadow: inset 5px 0 var(--arena-red), 0 10px 18px rgba(75, 42, 15, 0.11);
+    box-shadow: 0 10px 18px rgba(75, 42, 15, 0.11);
   }
 }
 
@@ -133,6 +108,11 @@
   .arena-app-home .home-arena-directory__links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Five tiles in two columns: the last one takes the whole row. */
+@container home-workbench (42rem <= width < 64rem) {
+  .arena-app-home .home-arena-directory__link:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
 @container home-workbench (min-width: 64rem) {
   .arena-app-home .home-arena-directory__links { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .arena-app-home .home-arena-directory__link[data-featured='true'] { grid-column: span 3; }
@@ -155,27 +135,15 @@
 }
 
 @media (max-width: 480px) {
-  .arena-app-home .home-arena-directory__sign {
-    min-height: 82px;
-    aspect-ratio: auto;
-    background-size: 138% 100%;
-  }
-
-  .arena-app-home .home-arena-directory__sign > span { display: none; }
-
-  .arena-app-home .home-arena-directory .home-arena-directory__sign h2 {
-    font-size: clamp(1.05rem, 6vw, 1.3rem);
-  }
-
   .arena-app-home .home-arena-directory__links {
     padding: 0;
     border-width: 30px;
     border-image-width: 30px;
   }
 
-  .arena-app-home .home-arena-directory__link,
-  .arena-app-home .home-arena-directory__link[data-featured='true'] {
-    min-height: 124px;
+  .arena-app-home .home-arena-directory__link {
     padding: 0.78rem;
   }
+
+  .arena-app-home .home-arena-directory__link strong { font-size: 1.08rem; }
 }

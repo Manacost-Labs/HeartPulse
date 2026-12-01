@@ -15,7 +15,7 @@ import './WeeklyDecksLeaderboard.css';
 type Slice = { current: WeeklyDeckSource[]; wider: WeeklyDeckSource[] | null };
 type Load = { period: WeeklyDecksPeriod; slice: Slice | null; failed: boolean };
 
-const percent = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+const percent = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const count = new Intl.NumberFormat('ru-RU');
 
 function gamesLabel(games: number): string {

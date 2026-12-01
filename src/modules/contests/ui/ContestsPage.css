@@ -23,3 +23,27 @@
   min-height: 220px;
   align-content: center;
 }
+
+/* A guest's sign-in takes the place of the card's «Обновить» and looks like it. */
+.contest-access-card .contest-access-login {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(237, 196, 103, 0.35);
+  border-radius: 2px;
+  color: #f2d69d;
+  background: rgba(38, 3, 6, 0.44);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.contest-access-card .contest-access-login:hover {
+  border-color: rgba(237, 196, 103, 0.6);
+  color: #fff0c5;
+}
+
+.contest-access-card .contest-access-login:focus-visible {
+  outline: 2px solid #efc568;
+  outline-offset: 2px;
+}

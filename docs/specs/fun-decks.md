@@ -204,7 +204,9 @@ Every viewer sees every deck of the filter; there is no «Показать ещ�
 card requests its deck (`/api/deck/resolve`) when it comes within about one
 screen of the viewport; the first card does it at once.
 
-The «Как читаются оценки» block follows the detector in the dataset. The
+The «Как читаются оценки» block is closed inside «О странице» (a native
+`<details>` under the banner; its text stays in the server HTML), so the
+filters and decks start on the first screen. It follows the detector in the dataset. The
 numbers come from `methodology` (from the dataset's `filters`:
 `min_fun_score`, `ladder_member_sim`); a field the dataset does not publish is
 `null` and shows as «—», nothing is substituted, so the block keeps one height

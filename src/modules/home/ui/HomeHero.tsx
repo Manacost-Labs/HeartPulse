@@ -9,6 +9,7 @@ const HERO_AVIF_SRCSET = [720, 960, 1280]
 // at 360-2560px: the stacked layout up to 900px, then the stage's right side,
 // capped at 931px from 1920px.
 const HERO_SIZES = '(max-width: 900px) 88vw, (max-width: 1100px) 62vw, (max-width: 1920px) 49vw, 931px';
+const WINRATE = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function HomeHero({ homeSummaryData, loadingHomeSummary, onNavigate }: {
   homeSummaryData: HomeSummaryData | null;
@@ -60,8 +61,9 @@ export function HomeHero({ homeSummaryData, loadingHomeSummary, onNavigate }: {
           </picture>
         </figure>
 
-        <aside data-home-feed="summary" className="home-draft-orbit" aria-live="polite" aria-label="Классы-лидеры текущей меты">
-          <span className="home-draft-orbit__caption">Топ классов Арены</span>
+        {/* The H1 names the site's subject; this board is Arena's, and says so first. */}
+        <aside data-home-feed="summary" className="home-draft-orbit" aria-live="polite" aria-label="Арена: топ классов">
+          <span className="home-draft-orbit__caption">Арена: топ классов</span>
           <div className="home-draft-orbit__board">
             {loadingHomeSummary && topClasses.length === 0
               ? [0, 1, 2].map(index => <span key={index} className={`home-orbit-class home-orbit-class--${index + 1} home-orbit-class--loading`} />)
@@ -82,7 +84,7 @@ export function HomeHero({ homeSummaryData, loadingHomeSummary, onNavigate }: {
                     <span className="home-orbit-class__copy">
                       <small>#{index + 1}</small>
                       <strong>{classItem.name}</strong>
-                      <b>{classItem.winrate.toFixed(1)}%</b>
+                      <b>{WINRATE.format(classItem.winrate)}%</b>
                     </span>
                   </a>
                 );
@@ -103,7 +105,7 @@ export function HomeHero({ homeSummaryData, loadingHomeSummary, onNavigate }: {
             className="home-orbit-action"
             onClick={(event: React.MouseEvent) => { event.preventDefault(); onNavigate('winrates'); }}
           >
-            Полный рейтинг классов <ArrowRight size={15} aria-hidden="true" />
+            Рейтинг классов Арены <ArrowRight size={15} aria-hidden="true" />
           </a>
         </aside>
       </section>

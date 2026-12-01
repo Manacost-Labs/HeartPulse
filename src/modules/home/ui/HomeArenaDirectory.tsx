@@ -18,7 +18,7 @@ export default function HomeArenaDirectory({ onNavigate }: { onNavigate: (tab: s
   return (
     <section aria-labelledby="home-arena-directory-heading" className="home-arena-directory home-reveal">
       <div className="home-section-heading">
-        <div className="home-arena-directory__sign">
+        <div className="home-directory-sign home-arena-directory__sign">
           <span>Hearthstone</span>
           <h2 id="home-arena-directory-heading">Арена</h2>
         </div>
