@@ -177,3 +177,12 @@
 .standard-matchup-matrix__layer {
   display: contents;
 }
+
+/* The phone list: a long name wraps to a second line instead of an ellipsis, so two archetypes that begin alike
+   («К'тун Охотник на демонов…» and «… Бездны») stay apart. */
+.standard-matchup-matrix .ui-matchup-matrix__item-name {
+  overflow: visible;
+  overflow-wrap: break-word;
+  text-overflow: clip;
+  white-space: normal;
+}

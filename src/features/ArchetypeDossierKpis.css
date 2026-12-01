@@ -1,9 +1,11 @@
 /* The change line of the dossier's tiles has one height whatever stands in it: the subscriber's change, a guest's
    lock (24 px, overflowing by 2 px each way like in a table row) or the empty line a subscriber's history fills. */
 .archetype-dossier__metrics .ui-kpi-group__meta { min-block-size: 1.25rem; }
-.archetype-dossier__trend { display: flex; align-items: center; }
+.archetype-dossier__trend { display: flex; gap: 0.35rem; align-items: center; cursor: help; }
 /* On the dark plate the lock's translucent paper would lose its contrast: the same paper, opaque. */
 .archetype-dossier__trend .paid-lock { background: #fff4d9; }
+/* What the lock closes: the week's change of the open value above it. */
+.archetype-dossier__trend-name { color: rgba(255, 240, 200, 0.72); font-size: 0.6875rem; font-weight: 700; white-space: nowrap; }
 
 /* A narrow tile hides the comparison text (KpiGroup.css); the lock stands in for the change, so it stays visible. */
 .archetype-dossier__metrics .ui-kpi-group__caption:has(> .archetype-dossier__trend) {
@@ -12,18 +14,6 @@
   height: auto;
   overflow: visible;
   clip-path: none;
-}
-
-/* A narrow tile (phones) has no room for «По подписке»: the lock keeps its icon, its name stays in its label. */
-@container (max-width: 160px) {
-  .archetype-dossier__trend .paid-lock > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
 }
 
 /* The sparkline's room (KpiGroup.css `.ui-kpi-group__spark`) under a lock or before the history. */
@@ -41,5 +31,8 @@
   .archetype-dossier__metrics .ui-kpi-group__tile:has(.archetype-dossier__trend)::after { display: none; }
 }
 
+/* A value is never cut: a tile too narrow for it shrinks it to fit (about eight characters), never an ellipsis. */
+.archetype-dossier__metrics .ui-kpi-group__value { font-size: min(var(--ui-kpi-group-value-size), 20cqi); text-overflow: clip; }
+
 /* A remembered subscriber is granted at hydration: the server's lock stays out of sight until then (ArchetypePaidFrames.css). */
-html[data-hp-viewer='remembered'] .archetype-dossier__trend .paid-lock { visibility: hidden; }
+html[data-hp-viewer='remembered'] .archetype-dossier__trend > * { visibility: hidden; }

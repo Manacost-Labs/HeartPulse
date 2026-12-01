@@ -1,6 +1,7 @@
 import { KpiGroup, type KpiItem } from '../vendor/varylo-ui/data-display/KpiGroup';
 import { historyKpiComparison } from './archetypeInsightsModel';
 import { PaidMetricLock } from '../shared/ui/PaidLocks';
+import { ruPercent, ruShare } from './constructedStatFormat';
 import '../vendor/varylo-ui/styles/index.css';
 import './archetypeVaryloTheme.css';
 import './ArchetypeDossierKpis.css';
@@ -17,7 +18,6 @@ type DossierItem = {
 type HistoryPoint = { recordedAt: string; winrate: number | null; popularity: number | null; games: number; patch?: string | null };
 
 const DATE = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const PERCENT: Intl.NumberFormatOptions = { style: 'percent', maximumFractionDigits: 1 };
 const LABELS = {
   increase: 'Рост',
   decrease: 'Снижение',
@@ -31,20 +31,31 @@ function rate(value: number | null) {
   return value === null || !Number.isFinite(value) ? null : value / 100;
 }
 
+/** «51,6%», as every constructed page writes it (the kit's percent format would write «51,6 %»); a missing value keeps the kit's dash. */
+function shown(value: number | null, played = false) {
+  return value === null || !Number.isFinite(value) ? undefined : <bdi>{played ? ruShare(value, true) : ruPercent(value)}</bdi>;
+}
+
 /** Percentage-point change: a rate going from 54% to 56% is +2, not +3.7%. */
 function points(latest: number | null, previous: number | null): number | undefined {
   return latest === null || previous === null ? undefined : latest - previous;
 }
 
+const TREND_LOCK_TITLE = 'Динамика за неделю — по подписке';
+
 /**
  * Where a tile's change line stands without the history: a lock for a guest (the change is paid history), an
  * empty line of the same height while a subscriber's history is on its way. Either keeps the room of the change
  * and of the sparkline under it (ArchetypeDossierKpis.css), so the guest's header is the subscriber's and the
- * history arriving moves nothing.
+ * history arriving moves nothing. The lock names what it closes («Динамика», the tooltip says the rest): the value
+ * above it is open, so a bare lock under it read as a closed value.
  */
 function trendSlot(label: string, locked: boolean) {
   return locked
-    ? <span className="archetype-dossier__trend"><PaidMetricLock label={`${label}: изменение за неделю`} closed="paywalled-archetype" /></span>
+    ? <span className="archetype-dossier__trend" title={TREND_LOCK_TITLE}>
+      <PaidMetricLock variant="icon" label={`${label}: динамика за неделю`} closed="paywalled-archetype" />
+      <span className="archetype-dossier__trend-name" aria-hidden="true">Динамика</span>
+    </span>
     : <span className="archetype-dossier__trend" aria-hidden="true" />;
 }
 
@@ -60,13 +71,13 @@ export function ArchetypeDossierKpis({ item, history, trendLocked = false }: {
   const since = comparison ? DATE.format(new Date(comparison.previous.recordedAt)) : '';
   const items: KpiItem[] = [
     {
-      id: 'winrate', label: 'Винрейт', value: rate(item.winrate), format: PERCENT,
+      id: 'winrate', label: 'Винрейт', value: rate(item.winrate), display: shown(item.winrate),
       delta: comparison ? points(comparison.latest.winrate, comparison.previous.winrate) : undefined,
       trend: comparison?.trend.map(point => point.winrate),
       caption: comparison ? `п. п. к ${since}` : trendSlot('Винрейт', trendLocked),
     },
     {
-      id: 'popularity', label: 'Популярность', value: rate(item.popularity), format: PERCENT,
+      id: 'popularity', label: 'Популярность', value: rate(item.popularity), display: shown(item.popularity, item.games > 0),
       delta: comparison ? points(comparison.latest.popularity, comparison.previous.popularity) : undefined,
       trend: comparison?.trend.map(point => point.popularity),
       caption: comparison ? `п. п. к ${since}` : trendSlot('Популярность', trendLocked),

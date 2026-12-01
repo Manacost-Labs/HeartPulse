@@ -142,10 +142,11 @@ function groupThousands(formatted: string): string {
   return formatted.replace(/\d+/, digits => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'));
 }
 
+/** One decimal like every constructed page («3,5%»); a share above zero too small for it reads «<0,1%», not «0,0%». */
 export function percent(value: number | null | undefined): string {
-  return value === null || value === undefined
-    ? 'Нет данных'
-    : `${groupThousands(value.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 2, useGrouping: false }))}%`;
+  if (value === null || value === undefined) return 'Нет данных';
+  if (value > 0 && value < 0.05) return '<0,1%';
+  return `${groupThousands(value.toLocaleString('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }))}%`;
 }
 
 export function number(value: number | null | undefined): string {

@@ -3,6 +3,7 @@ import { useReportedPending } from './archetypeDeckGalleryPending';
 import type { DeckLayout } from './deckViews/DeckLayoutSwitch';
 import { DeckRowCard, DeckTileCard, useDeckView, winRateTone, type DeckViewCardProps } from './deckViews/DeckViewCards';
 import { deckClassMeta } from './deckViews/deckClass';
+import { ruPercent } from './constructedStatFormat';
 import type { DeckListSideboard } from './decklist/DeckListView';
 import type { FunDeckCard } from './funDecks/deckEntries';
 
@@ -28,9 +29,7 @@ export function formatNumber(value: number | null): string {
 }
 
 export function formatPercent(value: number | null): string {
-  return value === null || !Number.isFinite(value)
-    ? '—'
-    : `${value.toLocaleString('ru-RU', { maximumFractionDigits: 1 })}%`;
+  return ruPercent(value);
 }
 
 /** A build in the tile or row view; it reports itself pending until its list arrives. */

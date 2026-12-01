@@ -10,8 +10,9 @@ field-by-field allowlist in `publicFunDecksPreviewData.ts`) and renders
 (`orderFunDecks()`), in the default tile view (`FunDeckTilesCard`). A tile
 carries the class, format and streamer, the «Новая» badge, the win rate (one
 decimal, «57,7%»), games, fun index and distance from the meta («Вне меты»), the
-reasons, the card list, the date of the data, the deck code as text and
-«Копировать код». The card list on the server is the answer's open `cards` and
+reasons, the card list, the date of the data, the deck code as text folded
+under «Показать код» (`DeckCodeReveal`, in the HTML but out of the tile's look)
+and «Копировать код». The card list on the server is the answer's open `cards` and
 `sideboards` (`funDeckSeed()`): each card links to
 `/standard/cards/<format>/<id>/` of the deck's own format (Wild decks to
 `wild`), a card outside the catalog is named without a link, and a card nobody

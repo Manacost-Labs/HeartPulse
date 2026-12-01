@@ -1,5 +1,6 @@
 import { wilsonInterval } from '../vendor/varylo-ui/gaming/stats';
 import type { StandardMetaItem } from '../../shared/standardMetaContract';
+import { FEW_GAMES } from './constructedStatFormat';
 import {
   STANDARD_META_TIER_FLOORS,
   standardMetaTier,
@@ -7,8 +8,8 @@ import {
   type StandardMetaTier,
 } from './standardMetaClassModel';
 
-/** Fewer games than this: the win rate is a rough estimate and is drawn muted. */
-export const STANDARD_META_LOW_SAMPLE_GAMES = 500;
+/** Fewer games than this: the win rate is a rough estimate, drawn muted and marked «мало игр». */
+export const STANDARD_META_LOW_SAMPLE_GAMES = FEW_GAMES;
 
 export type StandardMetaWinrateEstimate = {
   winrate: number;

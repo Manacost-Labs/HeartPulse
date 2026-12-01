@@ -1,13 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Copy,
-  RefreshCw,
-  TriangleAlert,
-} from 'lucide-react';
-import DeckListView, {
-  type DeckListCard,
-  type DeckListSideboard,
-} from './decklist/DeckListView';
+import { Copy, RefreshCw, TriangleAlert } from 'lucide-react';
+import DeckListView, { type DeckListCard, type DeckListSideboard } from './decklist/DeckListView';
 import DeckRenderPreview, { type DeckRenderState } from './deckrender/DeckRenderPreview';
 import { LoadingBlock, LoadingSurface } from '../shared/ui/LoadingSurface';
 import '../shared/ui/LoadingSurface.css';
@@ -15,7 +8,7 @@ import './ConstructedArchetypeDeckGallery.css';
 import { usePendingDecks, useReportedPending } from './archetypeDeckGalleryPending';
 import { DeckCodeLine } from './deckViews/deckViewParts';
 import { DeckLayoutSwitch, useDeckLayout } from './deckViews/DeckLayoutSwitch';
-import { pluralRu } from './deckViews/deckClass';
+import { buildsCountText } from './archetypeBuildsModel';
 import type { OpenBuildSeed } from './archetypeOpenBuilds';
 import { seededDeck } from './deckViews/seededDeck';
 import { ArchetypeBuildView, GALLERY_CLASS, formatNumber, formatPercent, type ArchetypeBuild, type ArchetypeFormat } from './archetypeBuildViews';
@@ -198,6 +191,7 @@ export default function ConstructedArchetypeDeckGallery({
   seeds,
   full = false,
   openOnly = false,
+  total,
 }: {
   builds: ArchetypeBuild[];
   format: ArchetypeFormat;
@@ -211,6 +205,8 @@ export default function ConstructedArchetypeDeckGallery({
   full?: boolean;
   /** A guest's archetype gallery: only the seeds are shown, nothing is read (a build without one shows its list as unavailable). */
   openOnly?: boolean;
+  /** All the archetype's builds, when the gallery shows a page of them: the bar reads «8 из 200 сборок». */
+  total?: number;
 }) {
   const [pendingDecks, setDeckPending] = usePendingDecks();
   const [layout, setLayout] = useDeckLayout();
@@ -221,7 +217,7 @@ export default function ConstructedArchetypeDeckGallery({
     <>
       {pendingDecks.size > 0 ? <LoadingSurface label="Загружаем сборки" quiet layout="rows" className="sr-only"><></></LoadingSurface> : null}
       <div className="fun-decks-layout-bar archetype-deck-gallery__bar">
-        <p>{builds.length} {pluralRu(builds.length, ['сборка', 'сборки', 'сборок'])}</p>
+        <p>{buildsCountText(builds.length, total)}</p>
         <DeckLayoutSwitch layout={layout} onChange={setLayout} />
       </div>
       <div className={GALLERY_CLASS[layout]}>

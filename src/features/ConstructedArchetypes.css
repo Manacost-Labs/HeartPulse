@@ -879,7 +879,9 @@
   .archetype-dossier__art { display: none; }
   .archetype-dossier__identity { align-items: center; gap: 0.65rem; }
   .archetype-dossier__identity > img { width: 62px; height: 62px; }
-  .archetype-dossier h1 { font-size: clamp(1.65rem, 9vw, 2.35rem); }
+  /* The longest word of a name («Бесконечностью», 8.5em) fits the title's line at any phone width, so a word
+     never breaks in the middle; the name wraps between words only. */
+  .archetype-dossier h1 { font-size: clamp(1.35rem, 7.3vw, 2.35rem); overflow-wrap: break-word; text-wrap: balance; }
   /* Phones keep the change line but not the sparkline. */
   .archetype-dossier__metrics { --ui-kpi-group-padding: 0.55rem 0.5rem; --ui-kpi-group-value-size: 1.1rem; }
   .archetype-dossier__metrics .ui-kpi-group__tile { min-height: 5.6rem; }
@@ -890,6 +892,11 @@
   .archetype-build-preview dl { width: 100%; }
   .archetype-section-heading__count { align-self: flex-start; }
   .archetype-history__charts { padding: 0.55rem; }
+}
+
+/* Phones: two statistics a row, so «Популярность» and a six-digit count of games fit whole. */
+@media (max-width: 560px) {
+  .archetype-dossier { --dossier-metric-columns: 2; }
 }
 
 @media (max-width: 390px) {

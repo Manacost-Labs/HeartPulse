@@ -3,7 +3,8 @@ import { ArrowLeft, Sparkles, TrendingUp } from 'lucide-react';
 import { ArchetypeDetailSection, useArchetypeDetail } from '../modules/constructedArchetypes/public';
 import PaywallGate, { type PaywallAccessState } from '../components/PaywallGate';
 import { archetypeClassBackdrop, archetypeHeroArt } from './archetypeDetailModel';
-import { BUILDS_PENDING_MESSAGE, classIcon, ErrorState, formatNumber, LoadingState, pagePeriod, viewerId } from './archetypeDetailHelpers';
+import { BUILDS_PENDING_MESSAGE, classIcon, ErrorState, LoadingState, pagePeriod, viewerId } from './archetypeDetailHelpers';
+import { ruPercent } from './constructedStatFormat';
 import { ArchetypeBuildsSection } from './ArchetypeBuildsSection';
 import { ArchetypeDossierKpis } from './ArchetypeDossierKpis';
 import { ArchetypeHistoryCharts } from './ArchetypeHistoryCharts';
@@ -182,7 +183,7 @@ export function ArchetypeDetailPage({ format, slug, navigatePath, hasFullAccess,
             <h2 id="archetype-build-preview-title">Самая большая подтверждённая выборка</h2>
           </div>
           <dl>
-            <div><dt>Винрейт</dt><dd>{formatNumber(detail.featuredBuild.winrate, '%')}</dd></div>
+            <div><dt>Винрейт</dt><dd>{ruPercent(detail.featuredBuild.winrate)}</dd></div>
             <div><dt>Игры</dt><dd>{detail.featuredBuild.games?.toLocaleString('ru-RU') ?? '—'}</dd></div>
           </dl>
         </section>

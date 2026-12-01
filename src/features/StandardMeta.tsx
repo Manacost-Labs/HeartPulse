@@ -38,6 +38,8 @@ import {
 import StandardMetaChart from './StandardMetaChart';
 import { PeriodCoinFloorFilters } from './StandardMetaGuestFilters';
 import { MetaLockedRank, MetaLockedValue } from './StandardMetaLocks';
+import { ruPercent, ruShare } from './constructedStatFormat';
+import { FewGamesMark } from './FewGamesMark';
 import { useHydrated } from '../shared/ui/useHydrated';
 import { usePaidOffer } from '../shared/ui/paidOfferContext';
 import { STANDARD_META_CLASS_COLORS, standardMetaClassIcon } from './standardMetaClassModel';
@@ -225,8 +227,8 @@ const classIcon = standardMetaClassIcon;
 function WinrateMedallion({ value }: { value: number | null }) {
   const tone = winrateTone(value);
   return (
-    <div className={`standard-meta__winrate standard-meta__winrate--${tone}`} aria-label={`Винрейт ${formatNumber(value, '%')}`}>
-      <strong>{formatNumber(value, '%')}</strong>
+    <div className={`standard-meta__winrate standard-meta__winrate--${tone}`} aria-label={`Винрейт ${ruPercent(value)}`}>
+      <strong>{ruPercent(value)}</strong>
       <span>винрейт</span>
     </div>
   );
@@ -363,7 +365,7 @@ export function DeckModal({ state, onClose, onRenderPreview }: { state: DeckModa
             <div className="standard-meta-modal__deck-meta">
               {state.recommendation.streamer && <span><Trophy size={15} /> {state.recommendation.streamer}</span>}
               {state.recommendation.sampleGames !== null && <span>{state.recommendation.sampleGames.toLocaleString('ru-RU')} игр</span>}
-              {state.recommendation.winrate !== null && <span>{formatNumber(state.recommendation.winrate, '%')} WR</span>}
+              {state.recommendation.winrate !== null && <span>{ruPercent(state.recommendation.winrate)} WR</span>}
             </div>
             <div className="standard-meta-modal__workspace">
               <section className="standard-meta-modal__visual-pane" aria-label="Изображение колоды">
@@ -715,13 +717,14 @@ function StandardMetaContent({
                   <div className="standard-meta-card__rank" aria-label={`Место ${rankById.get(item.id)}`}>{rankById.get(item.id)}</div>
                   <img className="standard-meta-card__class" src={classIcon(item.classKey)} alt="" width="56" height="56" loading="lazy" decoding="async" />
                   <div className="standard-meta-card__title">
-                    <span>{item.translated ? item.archetype : 'ПЕРЕВОД ОЖИДАЕТСЯ'}</span>
-                    <h2>{item.archetypeLabel}</h2>
+                    {/* The source's English name only as a tooltip: the card speaks Russian. */}
+                    {item.translated ? null : <span>ПЕРЕВОД ОЖИДАЕТСЯ</span>}
+                    <h2 title={item.translated ? item.archetype : undefined}>{item.archetypeLabel}</h2>
                   </div>
                   <WinrateMedallion value={item.winrate} />
                   <dl className="standard-meta-card__metrics">
-                    <div><dt>Популярность</dt><dd>{formatNumber(item.popularity, '%')}</dd></div>
-                    <div><dt>Игры</dt><dd>{item.games?.toLocaleString('ru-RU') ?? '—'}</dd></div>
+                    <div><dt>Популярность</dt><dd>{ruShare(item.popularity, Boolean(item.games))}</dd></div>
+                    <div><dt>Игры</dt><dd>{item.games?.toLocaleString('ru-RU') ?? '—'}<FewGamesMark games={item.games} /></dd></div>
                     <div><dt>Ходы</dt><dd>{hasFullAccess ? formatNumber(item.turns) : <MetaLockedValue what="Ходы" />}</dd></div>
                     <div><dt>Длительность</dt><dd>{hasFullAccess ? formatNumber(item.durationMinutes, ' мин') : <MetaLockedValue what="Длительность" />}</dd></div>
                   </dl>

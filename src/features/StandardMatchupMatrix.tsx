@@ -6,10 +6,14 @@ import {
   confidenceOfRank, gamesConfidence, standardMatrix, type StandardMatchupsData,
 } from '../modules/standardMatchups/public';
 import { standardMetaPeriodLabel } from './standardMetaFilterModel';
+import { ruPercent } from './constructedStatFormat';
 import type { StandardMetaPeriod } from '../../shared/standardMetaContract';
 import './StandardMatchupMatrix.css';
 
 const CONFIDENCE_LABEL = { low: 'точность низкая', medium: 'точность средняя', high: 'надёжно' };
+
+/** The matrix's win rates as the rest of the page writes them: «57,8%», not ru-RU's «57,8 %». */
+const matrixPercent = (ratio: number) => ruPercent(ratio * 100);
 
 function matrixLabels(minSample: number | null, counted: boolean): Partial<MatchupMatrixLabels> {
   const sample = minSample ? `от ${minSample} игр` : '';
@@ -73,7 +77,7 @@ export default function StandardMatchupMatrix({ data, labelOf, selected, onSelec
     <PortalContainerContext.Provider value={layer}>
       <MatchupMatrix champions={champions} matchups={matrix.pairs} selected={selected}
         onSelectedChange={onSelectedChange} minGames={matrix.minGames} headingLevel={3} locale="ru-RU"
-        labels={labels}
+        formatPercent={matrixPercent} labels={labels}
         subtitle={[data.formatLabel, data.rankLabel, periodLabel].filter(Boolean).join(' · ') + (matrix.counted
           ? `. Пустые клетки — меньше ${matrix.minSample ?? 1} игр, приглушены пары, где меньше 100 игр.`
           : '. Пустые клетки — мало игр, приглушены пары редких архетипов.')} />
