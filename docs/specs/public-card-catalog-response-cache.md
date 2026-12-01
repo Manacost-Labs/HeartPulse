@@ -126,7 +126,11 @@ a catalog stored without a backup) are unchanged. Check:
 The Next seed keeps its own 30-second freshness and validation. When Express
 itself cannot be read, Next serves its stored copy marked stale (see above);
 a backend LKG result arrives through a new validated read with truthful source
-metadata.
+metadata. Next applies the same one-hour rule to its own copy: its notice
+«Источник данных временно недоступен…» appears only when the copy Next stored
+is older than an hour (`markStaleCatalog` receives the copy's age from
+`createDefaultCatalogCache`); a warning Express already set is kept. Check:
+`tests/next-public-card-seed.test.ts`.
 
 ## Express read deadlines
 

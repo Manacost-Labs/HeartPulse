@@ -45,8 +45,12 @@ function ArticleImage({ src, title, lead }: { src: string; title: string; lead: 
   );
 }
 
+// Editors type tags by hand; the known capitalisation slip reads as on /articles/ (ArticlesTab TAG_LABELS).
+const TAG_LABELS: Record<string, string> = { 'Поля Сражений': 'Поля сражений' };
+
 function articleSectionLabel(article: HomeArticle): string {
-  if (article.tag) return article.tag;
+  const tag = article.tag?.trim();
+  if (tag) return TAG_LABELS[tag] ?? tag;
   if (article.mode === 'battlegrounds') return 'Поля сражений';
   if (article.mode === 'standard') return 'Стандарт';
   if (article.mode === 'wild') return 'Вольный';

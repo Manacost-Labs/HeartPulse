@@ -1158,16 +1158,6 @@
       linear-gradient(180deg, rgba(244, 248, 255, 0.42) 0%, rgba(232, 240, 252, 0.56) 52%, rgba(219, 230, 244, 0.70) 100%);
   }
 
-  .section-banner-modern h2,
-  .section-banner-modern .font-hs {
-    color: #e5f2ff !important;
-    text-shadow: 0 3px 18px rgba(0, 0, 0, 0.48) !important;
-  }
-
-  .section-banner-modern p {
-    color: #bfdbfe !important;
-  }
-
 }
 
 @media (min-width: 1024px) {

@@ -10,7 +10,7 @@
 .hp-builder button { cursor: pointer; }
 .hp-builder button:disabled, .hp-builder-pagination button[aria-disabled="true"] { cursor: default; opacity: .5; }
 .hp-builder :is(button, input, select, a, summary, textarea):focus-visible { outline: 3px solid #a14819; outline-offset: 3px; }
-.hp-builder > .section-banner-modern { min-height: 128px; --site-page-hero-padding-block: 16px; grid-template-columns: 1fr; margin-bottom: 16px; }
+.hp-builder > .section-banner-modern { min-height: 128px; --site-page-hero-mobile-min-height: 128px; --site-page-hero-padding-block: 16px; grid-template-columns: 1fr; margin-bottom: 16px; }
 .hp-builder > .section-banner-modern h1 { font-size: clamp(26px, 3vw, 40px); }
 .hp-builder label { display: grid; gap: 6px; font-size: 12px; font-weight: 800; }
 .hp-builder :is(input, select, textarea) { min-width: 0; width: 100%; border: 1px solid #b29264; border-radius: 6px; background: #fff6e2; color: var(--builder-ink); padding: 10px 12px; font-size: 14px; font-weight: 500; min-height: 44px; }

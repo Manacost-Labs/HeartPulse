@@ -153,14 +153,16 @@ test('an outage shows the last good catalog as stale with a warning, and the sto
   up = false;
   time = 31_000;
   const fallback = await recover('wild');
-  assert.equal(fallback.dataStatus, 'stale', 'the visitor is told the catalog is old, as the Express route does');
-  assert.equal(fallback.warning, STALE_CATALOG_WARNING);
+  assert.equal(fallback.dataStatus, 'stale', 'the copy is marked stale, as the Express route does');
+  assert.equal(fallback.warning, null, 'a copy confirmed seconds ago is the current library: no outage notice');
+  time = 3_700_000;
+  assert.equal((await recover('wild')).warning, STALE_CATALOG_WARNING, 'a copy older than an hour tells the visitor the source is down');
   assert.equal(fallback.statsAccess, false, 'the stale projection stays anonymous');
   assert.notEqual(fallback, publicCatalog, 'a new projection, not the stored object');
   assert.equal(publicCatalog.dataStatus, 'fresh', 'the original good copy is not mutated');
   assert.equal(publicCatalog.warning, null);
   up = true;
-  time = 40_000;
+  time = 3_740_000;
   assert.equal((await recover('wild')).dataStatus, 'fresh', 'a recovered source is shown as fresh again');
   assert.equal(markStaleCatalog({ ...publicCatalog, warning: 'Источник: своё предупреждение' }).warning, 'Источник: своё предупреждение',
     'a warning that Express already set is kept');

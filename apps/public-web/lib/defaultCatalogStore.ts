@@ -17,12 +17,16 @@ export async function readCatalog(format: CardFormat, url: string, signal?: Abor
 type Catalog = Awaited<ReturnType<typeof readCatalog>>;
 
 /**
- * The last good catalog is shown as the Express route does for its own: `dataStatus: 'stale'` and
- * a `warning`, which the page prints as its data notice. The stored copy stays `fresh`.
+ * The last good catalog is shown as the Express route does for its own: `dataStatus: 'stale'`, and
+ * a `warning` (the page's data notice) only once the copy is older than an hour. A younger copy is the
+ * current library that Express merely did not confirm within the deadline under load, so an outage
+ * notice would be false alarm. A warning Express already set is kept. The stored copy stays `fresh`.
  */
 export const STALE_CATALOG_WARNING = 'Источник данных временно недоступен. Показывается последняя проверенная версия каталога.';
-export function markStaleCatalog(catalog: Catalog): Catalog {
-  return { ...catalog, dataStatus: 'stale', warning: catalog.warning ?? STALE_CATALOG_WARNING };
+const STALE_NOTICE_AFTER_MS = 60 * 60_000;
+export function markStaleCatalog(catalog: Catalog, ageMs = Infinity): Catalog {
+  const warning = catalog.warning ?? (ageMs > STALE_NOTICE_AFTER_MS ? STALE_CATALOG_WARNING : null);
+  return { ...catalog, dataStatus: 'stale', warning };
 }
 const STORE_KEY = Symbol.for('hearthpulse.defaultCatalogStore');
 
