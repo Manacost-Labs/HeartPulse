@@ -403,15 +403,25 @@ test('with the staging bridge both clients are named by their own interaction', 
 
 test('Manacost Studio is named on the login card and the consent page without remembered login', async () => {
   const harness = await startConsentHarness({ deployment: 'production', issuer: PRODUCTION_ISSUER,
+    clientId: 'manacost-studio', redirectUri: 'https://studio.manacost.app/auth/callback' });
+  try {
+    const interactionUrl = await harness.startInteraction();
+    assert.equal(await (await harness.request(`${interactionUrl.pathname}/client`)).text(),
+      '{"name":"Манакост Студия","host":"studio.manacost.app"}');
+    harness.login();
+    const html = await (await harness.request(interactionUrl)).text();
+    assert.ok(html.includes('в Манакост Студия <span class="host">(studio.manacost.app)</span>'));
+    assert.ok(!html.includes('до 30 дней'));
+  } finally { await harness.close(); }
+});
+
+test('Manacost Studio on its legacy callback keeps the Studio name during the host move', async () => {
+  const harness = await startConsentHarness({ deployment: 'production', issuer: PRODUCTION_ISSUER,
     clientId: 'manacost-studio', redirectUri: 'https://studio.hearthpulse.net/auth/callback' });
   try {
     const interactionUrl = await harness.startInteraction();
     assert.equal(await (await harness.request(`${interactionUrl.pathname}/client`)).text(),
-      '{"name":"Манакост Студия","host":"studio.hearthpulse.net"}');
-    harness.login();
-    const html = await (await harness.request(interactionUrl)).text();
-    assert.ok(html.includes('в Манакост Студия <span class="host">(studio.hearthpulse.net)</span>'));
-    assert.ok(!html.includes('до 30 дней'));
+      '{"name":"Манакост Студия","host":"studio.manacost.app"}');
   } finally { await harness.close(); }
 });
 

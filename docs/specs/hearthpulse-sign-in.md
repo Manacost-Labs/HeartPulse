@@ -124,17 +124,20 @@ production-провайдера, а список допустимых клиен
 - В production провайдер принимает только точные клиенты Манакоста:
   `manacost-reader-production` с callback
   `https://hs-manacost.ru/reader-auth/callback`, `manacost-studio`
-  (Манакост Студия) с callback `https://studio.hearthpulse.net/auth/callback`
-  и (по отдельному флагу, по умолчанию выключен) `manacost-reader-staging` с
-  callback `https://test.hs-manacost.ru/reader-auth/callback`. Студия — не
+  (Манакост Студия) с callback `https://studio.manacost.app/auth/callback`
+  (на время переезда Студии принимается и прежний точный callback
+  `https://studio.hearthpulse.net/auth/callback`; карточка входа и страница
+  согласия показывают хост `studio.manacost.app`) и (по отдельному флагу, по
+  умолчанию выключен) `manacost-reader-staging` с callback
+  `https://test.hs-manacost.ru/reader-auth/callback`. Студия — не
   кабинет читателя: scope только `openid profile`, `offline_access` ей
   недоступен, API `reader-entitlements` и `reader-permissions` её секрет не
   принимают. Любая другая запись в
   `BROWSER_IDENTITY_CLIENTS` не пройдёт `validateIdentityOptions`, и провайдер
   не запустится: конфигурация fail-closed.
 - Путь redirect URI для любого клиента сегодня может быть только
-  `/reader-auth/callback`; единственное исключение — точный callback
-  `manacost-studio`.
+  `/reader-auth/callback`; единственное исключение — точные callback
+  `manacost-studio` (новый и прежний).
 - Общие правила redirect URI: схема `https`, без логина и пароля, query,
   fragment, wildcard и явного порта; строка должна совпадать с нормализованным
   URL посимвольно. Один redirect URI на клиента. Близкие значения (`www`,

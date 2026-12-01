@@ -62,17 +62,24 @@ test('configuration rejects unsafe redirects, missing key material and mixed sta
   } finally { db.close(); }
 });
 
-test('production accepts the Manacost Studio client only with its exact callback', () => {
+test('production accepts the Manacost Studio client only with its exact new or legacy callback', () => {
   const db = new DatabaseSync(':memory:');
   try {
     const production = { ...options(db), issuer: 'https://hearthpulse.net/identity', deployment: 'production' as const };
     const studio = (redirect: string, id = 'manacost-studio') => ({ ...production, clients: [{ id, secret, redirectUri: redirect }] });
-    assert.ok(createBrowserIdentityProvider(studio('https://studio.hearthpulse.net/auth/callback')));
+    for (const redirect of ['https://studio.manacost.app/auth/callback', 'https://studio.hearthpulse.net/auth/callback']) {
+      assert.ok(createBrowserIdentityProvider(studio(redirect)), redirect);
+      assert.throws(() => createBrowserIdentityProvider(studio(redirect, 'another-client')), undefined, redirect);
+      assert.throws(() => createBrowserIdentityProvider({ ...options(db),
+        clients: [{ id: 'manacost-studio', secret, redirectUri: redirect }] }), undefined, redirect);
+    }
     for (const redirect of ['https://evil.example.test/auth/callback', 'https://studio.hearthpulse.net/reader-auth/callback',
-      'https://studio.hearthpulse.net/auth/callback/', 'https://www.studio.hearthpulse.net/auth/callback']) {
+      'https://studio.hearthpulse.net/auth/callback/', 'https://www.studio.hearthpulse.net/auth/callback',
+      'https://studio.manacost.app/auth/callback/', 'http://studio.manacost.app/auth/callback',
+      'https://evil.manacost.app/auth/callback', 'https://studio.manacost.app:8443/auth/callback',
+      'https://studio.manacost.app/reader-auth/callback', 'https://manacost.app/auth/callback']) {
       assert.throws(() => createBrowserIdentityProvider(studio(redirect)), undefined, redirect);
     }
-    assert.throws(() => createBrowserIdentityProvider(studio('https://studio.hearthpulse.net/auth/callback', 'another-client')));
     assert.deepEqual(readerGrantPolicy('manacost-studio', 'openid profile offline_access'), {
       rememberLogin: false, ttlSeconds: DEFAULT_READER_GRANT_TTL_SECONDS,
     });

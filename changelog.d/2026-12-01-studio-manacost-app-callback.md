@@ -1,0 +1,1 @@
+Вход через hearthpulse.net для «Манакост Студии» переехал на новый адрес: клиент `manacost-studio` принимает callback `https://studio.manacost.app/auth/callback` и показывает на странице согласия хост `studio.manacost.app`, а прежний `https://studio.hearthpulse.net/auth/callback` временно остаётся допустимым на время переезда.
