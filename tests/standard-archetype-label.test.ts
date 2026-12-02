@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {
+  archetypeIdentity,
   archetypeLabel,
   disambiguateArchetypeLabels,
   findDuplicateArchetypeLabels,
@@ -77,4 +78,16 @@ assert.equal(matchArchetypeTranslation('   ', translations), null);
     archetypeLabel: archetypeLabel(archetype, { ...map, 'summoner mage': 'Манашторм Маг' }),
   })));
   assert.deepEqual(labelled.map(row => row.archetypeLabel), ['Манашторм Маг (Manastorm Mage)', 'Манашторм Маг']);
+}
+
+{
+  // Deck sites spell one archetype their own way: typographic apostrophes, another word order, their word for the card
+  // («Troublemaker» is HSGuru's «Two-Bit», «Aya» its «AYAYA»). One archetype keeps one label, without English brackets.
+  const spellings = ['C’Thun Warlock', "C'Thun Warlock", 'Troublemaker Rogue', 'Two-Bit Rogue', 'Aya Rogue', 'AYAYA Rogue',
+    'Herald Blood Death Knight', 'Blood Herald Death Knight'];
+  const labelled = disambiguateArchetypeLabels(spellings.map(archetype => ({ archetype, archetypeLabel: archetypeLabel(archetype, {}) })));
+  assert.deepEqual(labelled.map(row => row.archetypeLabel), ["К'тун Чернокнижник", "К'тун Чернокнижник", 'Смутьян Разбойник',
+    'Смутьян Разбойник', 'Айя Разбойник', 'Айя Разбойник', 'Рыцарь смерти Крови на возвещении', 'Рыцарь смерти Крови на возвещении']);
+  assert.equal(archetypeIdentity('Troublemaker Rogue'), archetypeIdentity('Two-Bit Rogue'));
+  assert.notEqual(archetypeIdentity('Void Demon Hunter'), archetypeIdentity('Void Soul Demon Hunter'));
 }

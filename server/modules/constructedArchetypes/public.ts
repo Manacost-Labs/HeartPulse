@@ -1,6 +1,7 @@
 export { createArchetypeCatalogCache } from './catalogCache.js';
 export {
   archetypeFallbackTranslations,
+  archetypeIdentity,
   archetypeLabel,
   archetypeTranslationKey,
   disambiguateArchetypeLabels,
