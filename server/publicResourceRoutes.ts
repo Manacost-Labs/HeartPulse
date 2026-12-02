@@ -106,6 +106,35 @@ async function readLimitedResourceBody(body: ReadableStream<Uint8Array>): Promis
   return Buffer.concat(chunks, total);
 }
 
+/** The image type of a file by its first bytes (PNG, JPEG, GIF, WebP); null for anything else. */
+export function sniffedImageType(body: Uint8Array): string | null {
+  const starts = (offset: number, ...bytes: number[]) => bytes.every((byte, index) => body[offset + index] === byte);
+  if (starts(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (starts(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (starts(0, 0x47, 0x49, 0x46, 0x38)) return 'image/gif';
+  if (starts(0, 0x52, 0x49, 0x46, 0x46) && starts(8, 0x57, 0x45, 0x42, 0x50)) return 'image/webp';
+  return null;
+}
+
+const isUntypedImage = (contentType: string, source: PublicResourceSource) =>
+  source.untypedImages === true && /^application\/octet-stream(?:;|$)/.test(contentType);
+
+/** An image the source sent as `application/octet-stream`: served with the type its bytes have, or refused. */
+async function sendUntypedImage(
+  response: ExpressResponse, upstream: Response, imageTransform: ReturnType<typeof battlegroundImageTransformFromQuery>,
+): Promise<unknown> {
+  const body = upstream.body ? await readLimitedResourceBody(upstream.body) : Buffer.alloc(0);
+  const type = sniffedImageType(body);
+  if (!type) return response.status(502).json({ error: 'Источник вернул некорректный ресурс' });
+  const optimized = imageTransform ? await optimizeBattlegroundImage(body, imageTransform) : null;
+  copyPublicResourceHeaders(response, upstream, optimized?.contentType ?? type);
+  const sent = optimized?.body ?? body;
+  if (optimized) response.removeHeader('Content-Range');
+  response.status(optimized ? 200 : upstream.status);
+  response.set('Content-Length', String(sent.byteLength));
+  return response.end(sent);
+}
+
 export function createPublicResourceRouter(options: PublicResourceRouterOptions = {}): Router {
   const router = Router();
   const fetchResource = options.fetchResource ?? fetch;
@@ -151,15 +180,17 @@ export function createPublicResourceRouter(options: PublicResourceRouterOptions 
       const finalUrl = upstream.url || currentUrl.toString();
       const contentType = String(upstream.headers.get('content-type') ?? '').trim().toLowerCase();
       const contentLength = Number(upstream.headers.get('content-length'));
+      const untyped = isUntypedImage(contentType, source);
       if (
         !upstream.ok
         || !isAllowedFinalUrl(finalUrl, source)
-        || !isAllowedPublicContentType(contentType)
+        || (!isAllowedPublicContentType(contentType) && !untyped)
         || (Number.isFinite(contentLength) && contentLength > MAX_PUBLIC_RESOURCE_BYTES)
       ) {
         await upstream.body?.cancel();
         return response.status(502).json({ error: 'Источник вернул некорректный ресурс' });
       }
+      if (untyped) return sendUntypedImage(response, upstream, imageTransform);
 
       response.status(upstream.status);
       if (imageTransform && contentType.startsWith('image/') && upstream.body) {

@@ -61,4 +61,24 @@ const untouched = { heroes: [{ hero_power: { dbf: 59808, card: { text: '(Еще 
 assert.equal(withBattlegroundHeroPowerTexts(untouched, new Map()).heroes[0].hero_power.card.text, '(Еще !)',
   'before HearthstoneJSON is downloaded the source text stays');
 
+// Right after a patch HSReplay names a new hero in English and sends its power without the card (Eternus, 37.2).
+const eternusPower = '[x]Вы пропускаете первый ход\nи попадаете в ключевую\n<b>хрономалию</b>. <i>(Еще 45!)</i>';
+const withHeroes = battlegroundHeroPowersOf([
+  { id: 'BG37_HERO_301', dbfId: 136236, type: 'HERO', set: 'BATTLEGROUNDS', battlegroundsHero: true, heroPowerDbfId: 136237, name: 'Вечнос' },
+  { id: 'BG37_HERO_301_SKIN_A', dbfId: 999001, type: 'HERO', set: 'BATTLEGROUNDS', battlegroundsHero: true, heroPowerDbfId: 136237, name: 'Вечнос в шляпе' },
+  { id: 'BG37_HERO_301p', dbfId: 136237, type: 'HERO_POWER', set: 'BATTLEGROUNDS', name: 'Рассвет Бесконечности', text: eternusPower },
+]);
+assert.deepEqual(withHeroes.get(136237)?.hero, { dbfId: 136236, name: 'Вечнос' }, 'the hero, not its skin');
+const fresh = { view: { heroes: [
+  { hero: 'Eternus', dbfId: 136236, hero_power: { dbf: 136237, card: null } },
+  { hero: 'Эксперимент Вечноса', dbfId: 555, hero_power: { dbf: 136237, card: null } },
+] } };
+withBattlegroundHeroPowerTexts(fresh, withHeroes);
+const [eternus, other] = fresh.view.heroes;
+assert.equal(eternus.hero, 'Вечнос');
+assert.deepEqual(eternus.hero_power.card, { dbf: 136237, card_id: 'BG37_HERO_301p', name: 'Рассвет Бесконечности',
+  text: 'Вы пропускаете первый ход и попадаете в ключевую хрономалию. (Еще 45!)',
+  image: 'https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/BG37_HERO_301p.png' });
+assert.equal(other.hero, 'Эксперимент Вечноса', 'a Russian name and another hero\'s row keep their name');
+
 console.log('battleground hero power texts: ok');
