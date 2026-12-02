@@ -46,6 +46,10 @@ profile: {
   patches: [{ heading: 'Balance changes', entries: [{ date: '2025-01-01', patch: 'Patch 31.2.0.1', patch_url: null, wiki_url: null,
     items: ['Now has 5 armor (previously: 7).'], placement: 'SENTINEL_PATCH_PLACEMENT' }] }],
 } };
+// A hero no rating has yet (a new one right after a patch): the projection has its power and no statistics.
+const newHero = { hero: { dbfId: 136099, cardId: 'BG37_HERO_300', name: 'Главарь Ванесса', image: 'https://hearthpulse.net/assets/og-preview.png',
+  heroPower: { name: 'Стратегическое преимущество', text: 'Вы раскапываете существо 1-го уровня.',
+    image: 'https://hearthpulse.net/assets/og-preview.png' } }, stats: null, profile: null };
 // A hero whose profile does not fit the proxy's request header (the statistics do: their parser caps them): the page
 // reads the projection itself, once (the loaders share one request-scoped read).
 const bigHero = { ...hero,
@@ -81,6 +85,7 @@ test('Next hero detail renders a safe teaser and real 404 without guest statisti
     if (pathname === '/api/bg/heroes/public/57947') {
       bigStatsCalls += 1; response.end(JSON.stringify(bigStatsHero)); return;
     }
+    if (pathname === '/api/bg/heroes/public/136099') { response.end(JSON.stringify(newHero)); return; }
     if (pathname === '/api/bg/heroes/public/888888') {
       response.writeHead(503, { 'Retry-After': '45' }).end('{"error":"unavailable"}'); return;
     }
@@ -203,6 +208,15 @@ test('Next hero detail renders a safe teaser and real 404 without guest statisti
     assert.match(bigStatsHtml, /Компаньон QA/, 'the profile is there');
     assert.match(bigStatsHtml, /Падальщик Падальщик/, 'the statistics are there');
     assert.equal(bigStatsCalls, 2, 'the proxy read and one read shared by the statistics and profile loaders');
+    const fresh = await fetch(`${origin}/heroes/136099/`);
+    assert.equal(fresh.status, 200, 'a hero without statistics has a page');
+    const freshHtml = await fresh.text();
+    assert.match(freshHtml, /Главарь Ванесса/);
+    assert.match(freshHtml, /Вы раскапываете существо 1-го уровня/, 'with its hero power');
+    assert.match(freshHtml, /<meta name="robots" content="noindex, follow"/, 'and stays out of the index until it is rated');
+    const errorsBeforeFresh = errors.length;
+    await page.goto(`${origin}/heroes/136099/`, { waitUntil: 'networkidle2' });
+    assert.deepEqual(errors.slice(errorsBeforeFresh), [], 'it hydrates without errors');
     // The date of the open figures is computed on the server: a browser whose clock is five days behind (the data date
     // then lies in its future) hydrates the same text, without a mismatch.
     const skewed = await browser.newPage();
