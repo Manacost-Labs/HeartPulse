@@ -103,12 +103,21 @@ function cardEnName(card: LibraryCard): string {
   return card.name?.en || card.card_id;
 }
 
+/** Removes markup until none is left: one pass over `<<b>b>` would leave a tag behind. */
+function withoutTags(value: string): string {
+  let current = value;
+  let previous;
+  do {
+    previous = current;
+    current = current.replace(/<[^>]*>/g, '');
+  } while (current !== previous);
+  return current;
+}
+
 function cardRulesText(card: LibraryCard): string {
   const raw = String(card.text?.ru || card.text_ru || card.text?.en || '');
   // The catalog appends a service tail ("Механики: AURA", "EN: …") to the Russian text.
-  const text = cardTextWithoutRepeat(raw.split(/\n(?:Механики|EN):/)[0])
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, '')
+  const text = withoutTags(cardTextWithoutRepeat(raw.split(/\n(?:Механики|EN):/)[0]).replace(/<br\s*\/?>/gi, '\n'))
     .replace(/\u00a0/g, ' ');
   // `[x]` marks manual line breaks of the in-game card frame, not paragraphs.
   return (/\[x\]/i.test(text) ? text.replace(/\[x\]/gi, '').replace(/\s*\n\s*/g, ' ') : text)
