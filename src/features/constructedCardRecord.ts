@@ -41,7 +41,8 @@ export type CardRecord = {
   card_type?: { slug?: string | null; name_ru?: string | null };
   rarity?: string | null;
   class?: string | null;
-  multi_class?: string[];
+  /** The classes of a multi-class card, as CardClass ids (the catalog) or keys. */
+  multi_class?: Array<string | number>;
   minion_type?: string | null;
   spell_school?: string | null;
   mana_cost?: number | null;
@@ -80,6 +81,8 @@ export type ConstructedDeck = {
   title: string;
   archetype?: string | null;
   archetypeLabel?: string | null;
+  /** Archetype page slug; the server sends it only for archetypes the page catalog lists. */
+  archetypeSlug?: string | null;
   className?: string | null;
   deckCode: string;
   source?: string | null;

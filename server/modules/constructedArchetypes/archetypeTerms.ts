@@ -21,6 +21,7 @@ export const ARCHETYPE_TERMS: Readonly<Record<string, ArchetypeTerm>> = {
   std: q('из Стандарта'), lc: q('Затерянный город'), jtu: q("Ун'Горо"), sou: q('Ульдум'),
   // Codes whose expansion is not certain stay as HSGuru writes them, for the admin to name.
   att: q('AtT'), bbu: q('BBU'), bu: q('BU'), lpg: q('LPG'), ffu: q('FFU'), dmh: q('DMH'),
+  uub: q('UUB'), bbb: q('BBB'),
   cta: s('с Призывом к оружию'), 'call to arms': s('с Призывом к оружию'),
   '6 7': q('6–7'), other: p('Прочий'), otk: p('ОТК'),
   // Plans and jargon, as the admin writes them.
@@ -67,6 +68,9 @@ export const ARCHETYPE_TERMS: Readonly<Record<string, ArchetypeTerm>> = {
   chad: p('Таддиус'), leoroxx: p('Леорокс'), herenn: p('Геренн'), dungar: p('Дунгар'), hostage: p('Заложник'),
   zarimi: p('Зарими'), merithra: p('Меритра'), vyranoth: p('Виранот'), ursol: p('Урсол'), moragg: p('Морагг'),
   "alara'shi": p("Алара'ши"), 'two-bit': p('Смутьян'), two: p('Смутьян'), champions: p('Защитники'),
+  // Deck sites (Metastats, hearthstone-decks.net) name the same decks their own way.
+  troublemaker: p('Смутьян'), azalina: p('Азалина'), coin: s('на монетках'), 'hand buff': p('Хэндбафф'),
+  ramp: p('Рамп'), alexstrasza: p('Алекстраза'),
   "lo'gosh": p("Ло'гош"), logosh: p("Ло'гош"), finja: p('Мурлиндзя'), soothsayer: p('Гадалка'), murmur: p('Рокотун'),
   "sul'thraze": p("Суль'траз"), manastorm: s('с Бурей маны'), summoner: p('Тамсин'), leyline: s('на силовых линиях'),
   astral: p('Астрал'), asteroid: p('Астероид'), animancer: p('Анимант'), gladiator: p('Гладиатор'),

@@ -71,6 +71,31 @@ export function constructedClassLabel(value: string): string {
   return translatedCode(value, CONSTRUCTED_CLASS_LABELS);
 }
 
+/** HearthstoneJSON CardClass ids: the card catalog sends `multi_class` as these numbers. */
+const CARD_CLASS_BY_ID: Readonly<Record<number, string>> = {
+  1: 'DEATHKNIGHT', 2: 'DRUID', 3: 'HUNTER', 4: 'MAGE', 5: 'PALADIN', 6: 'PRIEST', 7: 'ROGUE', 8: 'SHAMAN', 9: 'WARLOCK',
+  10: 'WARRIOR', 14: 'DEMONHUNTER',
+};
+
+/** The classes of a multi-class card (`ROGUE`, `WARRIOR`); empty for a card of one class. */
+function multiClassKeys(value: ReadonlyArray<string | number> | null | undefined): string[] {
+  const keys = (value ?? [])
+    .map(item => (typeof item === 'number' ? CARD_CLASS_BY_ID[item] : String(item).trim().toUpperCase()))
+    .filter((item): item is string => Boolean(item) && item !== 'NEUTRAL');
+  return keys.length > 1 ? keys : [];
+}
+
+/**
+ * The class row of a card page. A multi-class card is `NEUTRAL` in `class` and lists its classes in
+ * `multi_class`; it reads «Классы: Разбойник, Воин», not «Нейтральные».
+ */
+export function constructedCardClassLabel(card: { class?: string | null; multi_class?: ReadonlyArray<string | number> | null }): { label: string; value: string } {
+  const classes = multiClassKeys(card.multi_class);
+  return classes.length
+    ? { label: 'Классы', value: classes.map(constructedClassLabel).join(', ') }
+    : { label: 'Класс', value: constructedClassLabel(card.class || 'NEUTRAL') };
+}
+
 export function constructedRarityLabel(value: string): string {
   return translatedCode(value, CONSTRUCTED_RARITY_LABELS);
 }

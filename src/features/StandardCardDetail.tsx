@@ -39,6 +39,7 @@ import { constructedSetLabel, constructedSoundGroupLabel } from './constructedCa
 import {
   constructedClassIcon as classIcon,
   constructedClassLabel as classLabel,
+  constructedCardClassLabel,
   constructedRarityLabel,
   constructedTypeLabel,
 } from './constructedCardFilterOptions';
@@ -272,7 +273,7 @@ function RelatedCardGroups({ groups, onOpen }: {
         {groups.map(group => (
           <article className="constructed-card-detail__related-group" key={group.id}>
             <header>
-              <div><h3>{group.headingRu}</h3>{group.headingEn && group.headingEn !== group.headingRu && <span lang="en">{group.headingEn}</span>}</div>
+              <div><h3>{group.headingRu}</h3></div>
               <strong>{group.cards.length}</strong>
             </header>
             <div className="constructed-card-detail__related-card-grid">
@@ -446,7 +447,7 @@ export function ConstructedCardDecks({ decks, format, winrateLock }: { decks: Co
 
 const cardIdentityFacts = (card: CardRecord, format: CardFormat) => [
   { label: 'Мана', value: number(card.mana_cost) },
-  { label: 'Класс', value: classLabel(card.class || 'NEUTRAL') },
+  constructedCardClassLabel(card),
   { label: 'Тип', value: card.card_type?.name_ru || constructedTypeLabel(card.card_type?.slug || '—') },
   { label: 'Редкость', value: constructedRarityLabel(card.rarity || '—') },
   { label: 'Дополнение', value: card.card_set ? constructedSetLabel(card.card_set) : 'Не указано' },

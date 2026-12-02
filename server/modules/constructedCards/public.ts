@@ -68,3 +68,4 @@ export type { CardAssembleListPayload, CardAssemblePayload } from './cardAssembl
 export type { CatalogCardMedia } from './catalogCardMedia.js';
 export { formatEvidence } from './catalogFormatEvidence.js';
 export { createCatalogHealthSummary, type CatalogSummaryInspection } from './catalogHealthSummary.js';
+export { constructedDeckIsComplete, constructedDecksContainingCard } from './cardDecks.js';

@@ -1,4 +1,11 @@
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useMemo } from 'react';
+import { isBoolean, isString, isStringArray, useHistoryEntryState } from '../shared/navigation/historyEntryState';
+
+type Paging = { filterKey: string; count: number; page: number };
+
+const isPaging = (value: unknown): value is Paging => Boolean(value) && typeof value === 'object'
+  && typeof (value as Paging).filterKey === 'string' && Number.isSafeInteger((value as Paging).count)
+  && Number.isSafeInteger((value as Paging).page);
 import {
   cleanSearch, compareLibraryCards, INITIAL_VISIBLE_CARDS, libraryDisplayGroup, searchText,
   type LibraryCard, type LibraryDisplayGroup, type LibraryMeta,
@@ -64,16 +71,18 @@ function archivePageNumbers(count: number, current: number): number[] {
  * filters start empty there.
  */
 export function useBgLibraryListFilters(cards: LibraryCard[], meta: LibraryMeta, kind: LibraryKind, pool: PoolMode) {
-  const [query, setQuery] = useState('');
+  // «Назад» from a card returns the listing the reader left: the filters and paging live in the history entry.
+  const entry = `bg-library:${kind}:${pool}`;
+  const [query, setQuery] = useHistoryEntryState(`${entry}:query`, '', isString);
   const deferredQuery = useDeferredValue(query);
-  const [tavernFilters, setTavernFilters] = useState<string[]>([]);
-  const [raceFilters, setRaceFilters] = useState<string[]>([]);
-  const [groupFilter, setGroupFilter] = useState('ALL');
-  const [mechanic, setMechanic] = useState('ALL');
-  const [includeDuos, setIncludeDuos] = useState(false);
+  const [tavernFilters, setTavernFilters] = useHistoryEntryState<string[]>(`${entry}:tiers`, [], isStringArray);
+  const [raceFilters, setRaceFilters] = useHistoryEntryState<string[]>(`${entry}:tribes`, [], isStringArray);
+  const [groupFilter, setGroupFilter] = useHistoryEntryState(`${entry}:group`, 'ALL', isString);
+  const [mechanic, setMechanic] = useHistoryEntryState(`${entry}:mechanic`, 'ALL', isString);
+  const [includeDuos, setIncludeDuos] = useHistoryEntryState(`${entry}:duos`, false, isBoolean);
   // The paging belongs to one set of filters: another set starts at the first page.
   const filterKey = JSON.stringify([query, tavernFilters, raceFilters, groupFilter, mechanic, includeDuos]);
-  const [paging, setPaging] = useState({ filterKey, count: INITIAL_VISIBLE_CARDS, page: 1 });
+  const [paging, setPaging] = useHistoryEntryState(`${entry}:paging`, { filterKey, count: INITIAL_VISIBLE_CARDS, page: 1 }, isPaging);
   const current = paging.filterKey === filterKey ? paging : { filterKey, count: INITIAL_VISIBLE_CARDS, page: 1 };
   const visibleCount = current.count;
   const archivePage = current.page;

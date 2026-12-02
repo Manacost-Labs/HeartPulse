@@ -128,6 +128,19 @@ function finiteNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+/** HearthstoneJSON CardClass ids: the catalog sends `multi_class` as these numbers (as the card page reads them). */
+const CARD_CLASS_BY_ID: Readonly<Record<number, string>> = {
+  1: 'DEATHKNIGHT', 2: 'DRUID', 3: 'HUNTER', 4: 'MAGE', 5: 'PALADIN', 6: 'PRIEST', 7: 'ROGUE', 8: 'SHAMAN', 9: 'WARLOCK',
+  10: 'WARRIOR', 14: 'DEMONHUNTER',
+};
+
+function multiClassKeys(value: unknown): string[] {
+  const keys = (Array.isArray(value) ? value : [])
+    .map(item => (typeof item === 'number' ? CARD_CLASS_BY_ID[item] : String(item ?? '').trim().toUpperCase()))
+    .filter((item): item is string => Boolean(item) && item !== 'NEUTRAL');
+  return keys.length > 1 ? keys : [];
+}
+
 function codeLabel(value: string | null, labels: Record<string, string>): string | null {
   if (!value) return null;
   const normalized = value.toLocaleUpperCase('en-US');
@@ -164,7 +177,9 @@ export function projectPublicConstructedCardSeoData(
     flavorText: plainCatalogText(flavor.ru ?? flavor.en, 400),
     set: codeLabel(text(card.card_set, 100), SET_LABELS),
     type: text(cardType.name_ru, 100) ?? codeLabel(text(cardType.slug, 100), TYPE_LABELS),
-    className: codeLabel(text(card.class, 100), CLASS_LABELS),
+    // A multi-class card is NEUTRAL in `class`: it is named by its classes («Разбойник, Воин»).
+    className: multiClassKeys(card.multi_class).map(key => codeLabel(key, CLASS_LABELS)).join(', ')
+      || codeLabel(text(card.class, 100), CLASS_LABELS),
     rarity: codeLabel(text(card.rarity, 100), RARITY_LABELS),
     mana: finiteNumber(card.mana_cost),
     attack: finiteNumber(card.attack),

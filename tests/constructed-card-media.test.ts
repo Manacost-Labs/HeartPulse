@@ -358,3 +358,22 @@ assert.equal(relatedArtMedia[0].sourceUrl, 'https://hearthstone.wiki.gg/wiki/Fil
 assert.equal(relatedArtMedia.some(item => item.url.includes('crop')), false, 'crop images must not enter related full-art media');
 
 console.log('constructed card media normalization tests passed');
+
+// Related cards come with the game's markup (HearthstoneJSON): a reader sees the text as the collection shows it.
+assert.equal(normalizeConstructedRelatedCardText('[x]Наносит $4 ед. урона\nсуществам противника.'), 'Наносит 4 ед. урона существам противника.');
+assert.equal(normalizeConstructedRelatedCardText('+$a5 к атаке\nдо конца хода.'), '+5 к атаке до конца хода.');
+assert.equal(normalizeConstructedRelatedCardText('Восстанавливает #4 ед. здоровья.'), 'Восстанавливает 4 ед. здоровья.');
+assert.equal(normalizeConstructedRelatedCardText('Можно улучшить.@<b>Предсмертный хрип:</b> наносит {0} ед. урона.'), 'Можно улучшить.');
+assert.equal(normalizeConstructedRelatedCardText('Наносит {0} ед. урона.'), 'Наносит X ед. урона.');
+assert.equal(normalizeConstructedRelatedCardText('Вызывает 3 (катаклизм,катаклизма,катаклизмов).'), 'Вызывает 3 катаклизма.');
+assert.equal(normalizeConstructedRelatedCardText('Через 2 |4(ход,хода,ходов) вы берете карту.'), 'Через 2 хода вы берете карту.');
+
+// Group headings are Russian, whatever language the source sent: «Choice cards» are Titan abilities only on a Titan.
+const headings = (card: Record<string, unknown>) => normalizeConstructedRelatedCardGroups(card).map(group => group.headingRu);
+const group = (ru: string, en: string) => ({ heading: { ru, en }, cards: [{ card_id: `CARD_${en}`, name: { ru: 'Карта', en: 'Card' } }] });
+assert.deepEqual(headings({ mechanics: [{ slug: 'BATTLECRY' }], related_cards_localized: [
+  group('Способности Титана', 'Choice cards'), group('Other versions', 'Other versions'), group('Сила героя', 'Hero power'),
+  group('Related cards', 'Related cards'), group('Mystery group', 'Mystery group'),
+] }), ['Варианты выбора', 'Другие версии', 'Сила героя', 'Сопутствующие карты', 'Сопутствующие карты']);
+assert.deepEqual(headings({ mechanics: [{ slug: 'TITAN' }], related_cards_localized: [group('Способности Титана', 'Choice cards')] }),
+  ['Способности Титана']);

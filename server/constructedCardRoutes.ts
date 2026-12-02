@@ -1,5 +1,4 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
-import { decode } from '@firestone-hs/deckstrings';
 import { isPublicConstructedTerm } from '../shared/constructedCardTranslations.js';
 import { archetypeFallbackTranslations, archetypeLabel, distinctArchetypeLabels } from './modules/constructedArchetypes/public.js';
 import {
@@ -36,9 +35,11 @@ import {
   type ConstructedCardRank,
   type ConstructedCardRankDescriptor,
   validateConstructedCardStatsDataset as validateConstructedCardStatsDatasetModel, BoundedCache, guestConstructedCard,
+  constructedDecksContainingCard,
 } from './modules/constructedCards/public.js';
 
 export {
+  constructedDecksContainingCard,
   ConstructedCardCatalogUnavailableError,
   ConstructedCardDetailUnavailableError,
   ConstructedCardUpstreamError,
@@ -122,6 +123,8 @@ type DataServiceDependencies = {
   patchesUrl?: string;
   constructedDecksUrl?: string;
   getArchetypeTranslations?: () => Promise<Record<string, string>>;
+  /** Archetype page slugs of a format keyed by lower-case English archetype name. */
+  getArchetypeSlugs?: (format: ConstructedCardFormat) => Promise<ReadonlyMap<string, string>>;
   stateDirectory?: string;
   now?: () => number;
   maxCatalogStaleMs?: number;
@@ -269,11 +272,6 @@ function readHistoryDays(value: unknown): number {
   return Number.isFinite(parsed) ? Math.max(7, Math.min(parsed, 365)) : 90;
 }
 
-function finiteNumber(value: unknown): number | null {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
 export function constructedCardCoverage(cards: JsonRecord[]) {
   const cardsWithStats = cards.filter(card => card?.stats !== null && card?.stats !== undefined).length;
   return {
@@ -370,56 +368,6 @@ export function completeConstructedCatalogCandidate(
 
 export function completeConstructedCatalog(payloads: JsonRecord[]): JsonRecord[] {
   return completeConstructedCatalogCandidate(payloads).cards;
-}
-
-function deckFormatMatches(row: JsonRecord, decodedFormat: number, format: ConstructedCardFormat): boolean {
-  const explicit = String(row?.format ?? '').trim().toLowerCase();
-  if (explicit === 'standard' || explicit === 'wild') return explicit === format;
-  return format === 'standard' ? decodedFormat === 2 : decodedFormat === 1;
-}
-
-export function constructedDecksContainingCard(
-  rows: JsonRecord[],
-  card: JsonRecord,
-  format: ConstructedCardFormat,
-  limit = Number.MAX_SAFE_INTEGER,
-): ConstructedCardDeck[] {
-  const dbf = finiteNumber(card?.dbf);
-  if (dbf === null) return [];
-  const seenCodes = new Set<string>();
-  let fallbackId = 0;
-  const matches = rows.flatMap((row: JsonRecord) => {
-    const deckCode = String(row?.deck_code ?? '').trim();
-    if (!/^[A-Za-z0-9+/=]{40,}$/.test(deckCode) || seenCodes.has(deckCode)) return [];
-    try {
-      const decoded = decode(deckCode);
-      if (!deckFormatMatches(row, decoded.format, format) || !decoded.cards.some(([cardDbf]) => cardDbf === dbf)) return [];
-    } catch {
-      return [];
-    }
-    seenCodes.add(deckCode);
-    fallbackId += 1;
-    const rawId = String(row?.id ?? '').trim();
-    const id = /^[A-Za-z0-9_-]{1,80}$/.test(rawId) ? rawId : `deck-${fallbackId}`;
-    const archetype = String(row?.archetype ?? '').trim() || null;
-    const title = String(row?.title ?? '').trim() || archetype || `Колода ${fallbackId}`;
-    return [{
-      id,
-      title,
-      archetype,
-      archetypeLabel: archetype || title,
-      className: String(row?.class ?? '').trim() || null,
-      deckCode,
-      source: String(row?.source_id ?? '').trim() || null,
-      sourceUrl: String(row?.url ?? '').trim() || null,
-      winrate: finiteNumber(row?.win_rate ?? row?.winrate),
-      score: String(row?.score ?? '').trim() || null,
-      updatedAt: String(row?.updated_at ?? row?.added_at ?? '').trim() || null,
-    }];
-  });
-  return matches
-    .sort((left, right) => Date.parse(right.updatedAt ?? '') - Date.parse(left.updatedAt ?? ''))
-    .slice(0, Math.max(1, limit));
 }
 
 function normalizedPatchVersion(value: unknown): string {
@@ -759,11 +707,16 @@ export function createConstructedCardDataService(dependencies: DataServiceDepend
     detail: JsonRecord,
     collection: ConstructedCardCollection,
   ): Promise<{ value: JsonRecord; partial: boolean; warning: string | null }> => {
-    const [patches, deckRows, archetypeTranslations] = await Promise.all([
+    const [patches, deckRows, archetypeTranslations, archetypeSlugs] = await Promise.all([
       loadPatches(),
       loadDeckRows(),
       dependencies.getArchetypeTranslations?.().catch(() => archetypeFallbackTranslations())
         ?? Promise.resolve(archetypeFallbackTranslations()),
+      // A slow archetype catalog only costs the links, never the card page.
+      dependencies.getArchetypeSlugs
+        ? withDeadline(dependencies.getArchetypeSlugs(format), 1_500, `constructed-cards:archetype-slugs:${format}`, dependencies.onDeadline)
+          .catch(() => new Map<string, string>())
+        : Promise.resolve(new Map<string, string>()),
     ]);
     const catalogIds = new Set(collection.cards.map(card => String(card?.card_id ?? '').trim().toUpperCase()).filter(Boolean));
     const rawRelatedCards = (Array.isArray(detail?.wiki?.related_cards) ? detail.wiki.related_cards : [])
@@ -796,7 +749,11 @@ export function createConstructedCardDataService(dependencies: DataServiceDepend
     return {
       value: {
         ...enriched,
-        decks: decks.map(deck => ({ ...deck, archetypeLabel: deckLabels.get(deck.archetype || deck.title) })),
+        decks: decks.map(deck => ({
+          ...deck,
+          archetypeLabel: deckLabels.get(deck.archetype || deck.title),
+          archetypeSlug: archetypeSlugs.get((deck.archetype ?? '').toLowerCase()) ?? null,
+        })),
       },
       partial: patches.degraded || deckRows.degraded,
       warning: warnings.join(' ') || null,

@@ -85,8 +85,8 @@ test('the card page groups tokens and companions in Russian, each opening in the
   assert.ok(headings(detailHtml).includes('h2 Токены, награды и связанные карты · 1'));
   assert.ok(headings(detailHtml).includes('h3 Модули'));
   assert.ok(buttons(detailHtml).some(button => button.name === 'Открыть карту «Модуль» в полном размере'));
-  assert.ok(detailText.includes('Модули Modules 1 Модуль TOY_330t5 Пулы генерации'),
-    'a related card shows its name and ID, without its mana cost');
+  assert.ok(detailText.includes('Модули 1 Модуль TOY_330t5 Пулы генерации'),
+    'a related card shows its name and ID, without its mana cost; the group heading is Russian only');
   assert.ok(!links(detailHtml).some(link => link.href.includes('wiki/Module')), 'no redundant wiki link on related cards');
   assert.ok(elements(detailHtml).some(element => element.tag === 'img'
     && element.attrs.src === '/api/card-image/TOY_330t5/full.webp?v=constructed-cards-patch-36-2-20260805'),

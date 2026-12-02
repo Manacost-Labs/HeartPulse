@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { DEFAULT_FUN_DECKS_VIEW, funDecksFiltered, type FunDecksView } from './funDecksPreview';
 import { readFunDecksQuery, writeFunDecksQuery } from './funDecksQuery';
+import { isString, useHistoryEntryState } from '../shared/navigation/historyEntryState';
 
 export type FunDecksFilters = Omit<FunDecksView, 'query'>;
 
@@ -11,8 +12,13 @@ export type FunDecksFilters = Omit<FunDecksView, 'query'>;
  * is read before the first paint.
  */
 export function useFunDecksFilters(initial?: FunDecksFilters) {
-  const [filters, setFilters] = useState<FunDecksFilters>(initial ?? DEFAULT_FUN_DECKS_VIEW);
-  const [query, setQuery] = useState('');
+  // «Назад» restores the page rendered for the query of the first visit: the filters are read from the address.
+  const [filters, setFilters] = useState<FunDecksFilters>(() => {
+    if (!initial || typeof window === 'undefined') return initial ?? DEFAULT_FUN_DECKS_VIEW;
+    const { query: _query, ...fromAddress } = readFunDecksQuery(window.location.search);
+    return fromAddress;
+  });
+  const [query, setQuery] = useHistoryEntryState('fun-decks:query', '', isString);
   const [urlRead, setUrlRead] = useState(initial !== undefined);
   const deferredQuery = useDeferredValue(query);
 

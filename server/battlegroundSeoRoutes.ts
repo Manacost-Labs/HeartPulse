@@ -7,7 +7,7 @@ import { isPositiveDbfId, registerPublicBattlegroundHeroRoute } from './battlegr
 import { createHeroStatsLoader } from './battlegroundHeroStatsLoader.js';
 import { createHeroProfileLoader, heroLibraryUrl } from './battlegroundHeroPublicProfile.js';
 import type { PublicBattlegroundHero } from './battlegroundHeroPublicTypes.js';
-import { renderTextPlurals } from '../shared/hearthstoneCardText.js';
+import { cardTextWithoutRepeat, renderTextPlurals, tightCardPunctuation } from '../shared/hearthstoneCardText.js';
 export type { PublicBattlegroundHero } from './battlegroundHeroPublicTypes.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -42,11 +42,11 @@ function text(value: unknown, maximum = 500): string | null {
 function plainCatalogText(value: unknown, maximum = 500): string | null {
   const normalized = text(value, maximum * 2);
   if (!normalized) return null;
-  const plain = normalized
+  const plain = tightCardPunctuation(cardTextWithoutRepeat(normalized)
     .replace(/<[^>]*>/g, ' ')
     .replace(/\[[^\]]+]/g, ' ')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim());
   return plain ? plain.slice(0, maximum) : null;
 }
 

@@ -42,6 +42,7 @@ type HarnessOptions = {
   stats?: () => Promise<any> | any;
   patches?: () => Promise<any> | any;
   decks?: (url: URL) => Promise<any> | any;
+  archetypeSlugs?: (format: string) => Promise<ReadonlyMap<string, string>>;
   cacheTtlMs?: number;
   detailCacheTtlMs?: number;
   negativeDetailCacheMaxEntries?: number;
@@ -97,6 +98,7 @@ function serviceHarness(options: HarnessOptions) {
     statsBaseUrl: 'https://stats.example.test',
     patchesUrl: options.patches ? 'https://patches.example.test/api/patches' : undefined,
     constructedDecksUrl: options.decks ? 'https://decks.example.test/v1/constructed/decks' : undefined,
+    getArchetypeSlugs: options.archetypeSlugs,
   });
   return { service, calls };
 }
@@ -540,6 +542,7 @@ try {
       directory: deckPaginationDirectory,
       now: () => deckNow,
       cacheTtlMs: 1_000,
+      archetypeSlugs: async () => new Map([['test mage', 'test-mage']]),
       decks: url => {
         const offset = Number(url.searchParams.get('offset') ?? 0);
         const data = offset === 0
@@ -552,6 +555,8 @@ try {
     assert.equal(completeDeckDetail?.partial, false);
     assert.ok(Array.isArray(completeDeckDetail?.card.decks));
     assert.equal(completeDeckDetail?.card.decks.length, 1);
+    assert.equal(completeDeckDetail?.card.decks[0].archetypeSlug, 'test-mage',
+      'a deck of an archetype the page catalog lists links that archetype page');
 
     deckNow += 1_001;
     deckPageMode = 'duplicate-offset';

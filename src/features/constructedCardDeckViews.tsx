@@ -4,6 +4,7 @@ import { DeckRowCard, DeckTileCard, useDeckView, winRateTone } from './deckViews
 import { deckClassMeta } from './deckViews/deckClass';
 import type { ConstructedDeck } from './constructedCardRecord';
 import { cardDeckStats } from './constructedCardDeckStats';
+import { canonicalPagePath } from '../app/routing/canonicalPagePath';
 
 /** A deck with the card in the shared tile or row view (StandardCardDetail «Колоды с этой картой»). */
 export function ConstructedCardDeckView({ deck, format, layout, winrateLock }: {
@@ -28,6 +29,7 @@ export function ConstructedCardDeckView({ deck, format, layout, winrateLock }: {
     tagsLabel: 'Оценка',
     view,
     heading: 'h3' as const,
+    titleHref: deck.archetypeSlug ? canonicalPagePath(`/standard/archetypes/${format}/${deck.archetypeSlug}`) : null,
   };
   return layout === 'tiles' ? <DeckTileCard {...props} /> : <DeckRowCard {...props} />;
 }

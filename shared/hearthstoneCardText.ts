@@ -84,3 +84,46 @@ export function cardRulesText(text: string, original?: string | null): string {
 export function renderTextPlurals<T>(value: T): T {
   return (typeof value === 'string' ? renderCardPlurals(value) : value) as T;
 }
+
+const BARE_RU_PLURAL = /\(([а-яё]+(?:,\s*[а-яё]+){1,2})\)/giu;
+
+/**
+ * Card text as the collection shows it, from the game's markup (HearthstoneJSON keeps it):
+ * `$4` and `#4` are numbers spell damage and healing change, `$a2` and `$d2` a hero power's
+ * attack and armor; `@` starts the in-game variants with counters after the collection text;
+ * `{0}` is a number the game fills in during a match (shown as X); `|4(…)` and a bare
+ * `(форма,формы,форм)` take the noun form for the number before them.
+ */
+export function cardCollectionText(text: string): string {
+  const collection = text.split('@').find(part => part.trim()) ?? '';
+  const counted = renderCardPlurals(collection).replace(BARE_RU_PLURAL, (_group, forms: string, offset: number, whole: string) => {
+    const list = splitForms(forms);
+    const count = countBefore(whole, offset);
+    return list[count === null ? list.length - 1 : pluralIndex(count, list.length)];
+  });
+  return counted.replace(/[$#][ad]?(\d+)/g, '$1').replace(/\{\d+\}/g, 'X');
+}
+
+/**
+ * HearthstoneJSON glues some Battlegrounds texts to their own copy after a counter:
+ * «…<i>(3 раза за бой.)</i>3Когда вы призываете…». The copy begins with the first words of the
+ * text right after a number that follows markup, a bracket or a full stop; it is cut off there.
+ */
+export function cardTextWithoutRepeat(text: string): string {
+  const start = text.replace(/^(?:\s|\[x\])+/i, '');
+  const head = start.slice(0, 24);
+  if (head.length < 12) return text;
+  let index = text.indexOf(head, text.length - start.length + head.length);
+  while (index > 0) {
+    const before = text.slice(0, index);
+    const counter = /([>).])\s*\d+$/.exec(before);
+    if (counter) return before.slice(0, counter.index + 1).trimEnd();
+    index = text.indexOf(head, index + 1);
+  }
+  return text;
+}
+
+/** Markup replaced by spaces leaves «задание . Выполните»: punctuation joins the word before it. */
+export function tightCardPunctuation(text: string): string {
+  return text.replace(/\s+([,.;:!?])/g, '$1');
+}

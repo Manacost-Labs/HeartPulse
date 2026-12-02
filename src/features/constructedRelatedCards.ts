@@ -1,3 +1,5 @@
+import { cardCollectionText } from '../../shared/hearthstoneCardText.js';
+
 type JsonRecord = Record<string, any>;
 
 export type ConstructedRelatedArtMetadata = {
@@ -65,7 +67,7 @@ function mediaUrl(value: unknown): string | null {
 export function normalizeConstructedRelatedCardText(value: unknown): string | null {
   const result = string(value);
   if (!result) return null;
-  return result
+  return cardCollectionText(result)
     .replace(/\[x\]/gi, '')
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/[\r\n\u00a0\u2007\u202f]+/g, ' ')
@@ -129,6 +131,32 @@ function uniqueCards(values: unknown[]): ConstructedRelatedCard[] {
   });
 }
 
+/** Russian group headings by the source's English heading; the source leaves some in English. */
+const RUSSIAN_HEADINGS: Readonly<Record<string, string>> = {
+  'other versions': 'Другие версии',
+  'related cards': 'Сопутствующие карты',
+  'hero power': 'Сила героя',
+  'choice cards': 'Варианты выбора',
+  rewards: 'Награды',
+  tokens: 'Токены',
+};
+
+function isTitan(card: JsonRecord): boolean {
+  const mechanics: unknown[] = Array.isArray(card?.mechanics) ? card.mechanics : [];
+  return mechanics.some(item => String(record(item).slug ?? item).toUpperCase() === 'TITAN');
+}
+
+/**
+ * The heading a reader sees. «Choice cards» are a Titan's abilities only on a Titan (the source
+ * names them so on Deathwing's choices too); a heading without Russian falls back to a general one.
+ */
+function russianHeading(ru: string | null, en: string | null, titan: boolean): string {
+  const key = (en ?? '').trim().toLocaleLowerCase('en-US');
+  if (key === 'choice cards') return titan ? 'Способности Титана' : RUSSIAN_HEADINGS[key];
+  if (ru && /[а-яё]/i.test(ru)) return ru;
+  return RUSSIAN_HEADINGS[key] ?? 'Сопутствующие карты';
+}
+
 export function normalizeConstructedRelatedCardGroups(card: JsonRecord): ConstructedRelatedCardGroup[] {
   const localized = Array.isArray(card?.related_cards_localized) ? card.related_cards_localized : [];
   const groups = localized.flatMap((value: unknown, index: number) => {
@@ -137,7 +165,7 @@ export function normalizeConstructedRelatedCardGroups(card: JsonRecord): Constru
     if (cards.length === 0) return [];
     const heading = record(group.heading);
     const headingEn = string(heading.en ?? (typeof group.heading === 'string' ? group.heading : null));
-    const headingRu = string(heading.ru) ?? headingEn ?? 'Сопутствующие карты';
+    const headingRu = russianHeading(string(heading.ru), headingEn, isTitan(card));
     return [{ id: `localized-${index}`, headingRu, headingEn, cards }];
   });
   if (groups.length > 0) return groups;

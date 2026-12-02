@@ -135,6 +135,8 @@ export type ConstructedCardDeck = {
   title: string;
   archetype: string | null;
   archetypeLabel: string;
+  /** Slug of the archetype page when the archetype catalog of the format lists it. */
+  archetypeSlug?: string | null;
   className: string | null;
   deckCode: string;
   source: string | null;

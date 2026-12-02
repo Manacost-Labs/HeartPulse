@@ -15,6 +15,7 @@ import { ViewSwitch } from '../components/transitions/ViewSwitch';
 import { MODE_ORDER } from '../components/transitions/transitionOrder';
 import { RecoverableSurfaceBoundary } from './recovery/RecoverableSurface';
 import './recovery/RecoverableSurface.css';
+import { isOneOf, isString, useHistoryEntryState } from '../shared/navigation/historyEntryState';
 
 // The matrix, the overview and their vendored kit load on demand: only a verified subscriber with data sees them.
 const loadStandardMatchupMatrix = () => import('./StandardMatchupMatrix');
@@ -24,6 +25,7 @@ const StandardMatchupsOverview = lazy(() => import('./StandardMatchupsOverview')
 type StandardMatchupsView = 'overview' | 'matrix';
 /** The order of the view buttons: Полная матрица, then Обзор архетипа. */
 const MATCHUP_VIEWS: readonly StandardMatchupsView[] = ['matrix', 'overview'];
+const isMatchupsView = isOneOf(MATCHUP_VIEWS);
 
 const MOSCOW_DATE = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', day: '2-digit', month: '2-digit',
   year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -125,8 +127,9 @@ export type StandardMatchupsExternal = {
 
 function StandardMatchupsPage({ external }: { external?: StandardMatchupsExternal }) {
   const [legacyFormat, setFormat] = useState<StandardMatchupsFormat>('standard');
-  const [view, setView] = useState<StandardMatchupsView>('matrix');
-  const [selectedArchetype, setSelectedArchetype] = useState('');
+  // «Назад» from an archetype returns the view and the archetype the reader left (the history entry keeps them).
+  const [view, setView] = useHistoryEntryState<StandardMatchupsView>('matchups:view', 'matrix', isMatchupsView);
+  const [selectedArchetype, setSelectedArchetype] = useHistoryEntryState('matchups:archetype', '', isString);
   const [datasets, setDatasets] = useState<Partial<Record<StandardMatchupsFormat, StandardMatchupsData>>>({
     standard: EMPTY_STANDARD_MATCHUPS,
   });
@@ -192,9 +195,13 @@ function StandardMatchupsPage({ external }: { external?: StandardMatchupsExterna
     };
   }, [format, reloadToken, externalMode]);
 
+  // Another format drops the chosen archetype; the first render keeps the one «Назад» restored.
+  const selectionFormat = React.useRef(format);
   useEffect(() => {
+    if (selectionFormat.current === format) return;
+    selectionFormat.current = format;
     setSelectedArchetype('');
-  }, [format]);
+  }, [format, setSelectedArchetype]);
 
   const columns = useMemo(
     () => (data.columns ?? []).filter(column => !isOtherStandardArchetype(column.name)),
@@ -231,7 +238,7 @@ function StandardMatchupsPage({ external }: { external?: StandardMatchupsExterna
         block: 'start',
       }));
     });
-  }, []);
+  }, [setView]);
 
   const openMatrix = useCallback(() => {
     setView('matrix');
@@ -241,7 +248,7 @@ function StandardMatchupsPage({ external }: { external?: StandardMatchupsExterna
         block: 'start',
       }));
     });
-  }, []);
+  }, [setView]);
 
   return (
     <section className="standard-matchups space-y-5 sm:space-y-6" id="matchups-overview">
