@@ -84,8 +84,7 @@ export function bgDetailCardTooltipText(value: any): string {
     .replace(/\s+Механики:\s*[\s\S]*$/i, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;|&#160;/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim());
+    .replace(/\s+/g, ' ').trim());
 }
 
 /** How many entries of a tier are shown at first, and how many more each «Показать ещё» adds. */

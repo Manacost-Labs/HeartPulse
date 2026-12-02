@@ -1,7 +1,7 @@
 import { decode } from '@firestone-hs/deckstrings';
 import type { ConstructedCardDeck, ConstructedCardFormat } from './serviceContracts.js';
 
-type JsonRecord = Record<string, any>;
+type JsonRecord = Record<string, unknown>;
 
 function finiteNumber(value: unknown): number | null {
   const parsed = Number(value);
