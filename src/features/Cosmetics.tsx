@@ -53,6 +53,7 @@ import { AsyncSurfaceState } from './recovery/RecoverableSurface';
 import '../shared/ui/LoadingSurface.css';
 import './recovery/RecoverableSurface.css';
 import './Cosmetics.css';
+import { addressSearch } from '../shared/navigation/historyEntryState';
 
 export type HeroSummary = {
   cardId: string;
@@ -893,7 +894,8 @@ export default function Cosmetics({ currentPath, navigatePath, initialSearch, in
   const meta = KIND_META[route.kind];
   // `/cosmetics/` lists the skins like `/cosmetics/heroes/`, but answers the wider query.
   const isHub = !/^\/cosmetics\/(?:heroes|coins|pets)/.test(normalizedPath(currentPath));
-  const search = initialSearch ?? (typeof window === 'undefined' ? '' : window.location.search);
+  // «Назад» restores the page rendered for the query of the first visit: the filters are read from the address.
+  const [search] = useState(() => addressSearch(initialSearch ?? ''));
   return (
     <div className="route-parchment-page cosmetics-page">
       {!route.cardId && (

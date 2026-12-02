@@ -187,3 +187,51 @@ test('the archetype catalog renders only the rows near the viewport', { timeout:
     await closeLocal(legacy);
   }
 });
+
+// «Назад» from an archetype: the App Router renders the catalog again while the browser restores the scroll position.
+// The class (kept in the address), the sort and the search (kept in the history entry) must come back with it, or the
+// reader lands in the middle of a list they never chose.
+test('Back from an archetype returns the class, the sort and the search the reader left', { timeout: 90_000 }, async () => {
+  const legacy = http.createServer(answerApi);
+  let next, gateway, browser;
+  try {
+    const legacyOrigin = await listenLocal(legacy);
+    next = await startNextServer({ legacyOrigin });
+    gateway = await startGateway(next.origin);
+    browser = await launchBrowser({ executablePath: chromiumPath, headless: true, args: ['--no-sandbox'] });
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1280, height: 900 });
+    await page.goto(`${gateway.origin}/standard/archetypes/`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.archetype-row');
+    const view = () => page.evaluate(() => ({
+      pressed: [...document.querySelectorAll('main button[aria-pressed="true"]')].map(button => button.getAttribute('aria-label')),
+      sort: document.querySelector('.archetypes-sort select').value,
+      search: document.querySelector('.archetypes-search input').value,
+      rows: [...document.querySelectorAll('.archetype-row h2')].map(heading => heading.textContent),
+    }));
+    await page.click('main button[aria-label^="Маг:"]');
+    await page.waitForFunction(() => document.querySelector('main button[aria-label^="Маг:"]')?.getAttribute('aria-pressed') === 'true');
+    await page.select('.archetypes-sort select', 'winrate');
+    await page.type('.archetypes-search input', 'Архетип');
+    // The search is written to the history entry once typing settles.
+    await new Promise(resolve => setTimeout(resolve, 600));
+    const left = await view();
+    assert.deepEqual(left, {
+      pressed: ['Маг: 8 архетипов'], sort: 'winrate', search: 'Архетип',
+      rows: ['Архетип 27', 'Архетип 71', 'Архетип 16', 'Архетип 60', 'Архетип 5', 'Архетип 49', 'Архетип 38', 'Архетип 82'],
+    });
+
+    await page.click('.archetype-row a.archetype-row__open');
+    await page.waitForFunction(() => location.pathname.startsWith('/standard/archetypes/standard/'));
+    await page.goBack();
+    await page.waitForFunction(() => location.pathname === '/standard/archetypes' || location.pathname === '/standard/archetypes/');
+    await page.waitForSelector('.archetype-row');
+    assert.deepEqual(await view(), left, '«Назад» returns the catalog as the reader left it');
+    assert.match(page.url(), /class=mage/);
+  } finally {
+    if (browser) await browser.close();
+    if (gateway) await closeLocal(gateway.server);
+    if (next) await next.close();
+    await closeLocal(legacy);
+  }
+});

@@ -40,3 +40,11 @@ of sampled cards of its class and of the whole format
 slice synchronously (about 0.1 s on production data), so averages are cached per
 slice, class, range start and collection update. Callers expose it only to
 readers with statistics access.
+
+## Decks with a card
+
+`constructedDecksContainingCard` (`cardDecks.ts`) picks the decks of the deck
+source that contain a card for «Колоды с этой картой». A deck is listed only
+when its deckstring holds as many cards as the game requires: 30, 40 with
+Prince Renathal or Timethief Rafaam, 20 with Azalina Soulsever. Metastats sends
+partial lists, and «Копировать код» must import a deck the game can build.

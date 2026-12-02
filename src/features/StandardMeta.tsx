@@ -52,6 +52,7 @@ import '../shared/ui/LoadingSurface.css';
 import { LoadingValue } from '../shared/ui/LoadingShapes';
 import './StandardMeta.css';
 import { ViewSwitch } from '../components/transitions/ViewSwitch';
+import { isOneOf, isString, useHistoryEntryState } from '../shared/navigation/historyEntryState';
 import { MODE_ORDER } from '../components/transitions/transitionOrder';
 type MetaFormat = 'standard' | 'wild';
 type MetaRank = 'all' | 'diamond' | 'diamond_legend' | 'legend'
@@ -62,6 +63,7 @@ type MetaMinGames = 100 | 250 | 500 | 1000 | 2500 | 5000;
 type MetaView = 'cards' | 'tiers' | 'table';
 /** The order of the view buttons; a format changes when its slice arrives (`data.format`). */
 const META_VIEWS: readonly MetaView[] = ['cards', 'tiers', 'table'];
+const isMetaView = isOneOf(META_VIEWS);
 type MetaClass = 'deathknight' | 'demonhunter' | 'druid' | 'hunter' | 'mage' | 'paladin' | 'priest' | 'rogue' | 'shaman' | 'warlock' | 'warrior';
 
 type MetaItem = {
@@ -484,7 +486,8 @@ function StandardMetaContent({
   const [period, setPeriod] = useState<MetaPeriod | null>(initialTeaser?.period ?? null);
   const [coin, setCoin] = useState<MetaCoin>(TEASER_SEED_FILTERS.coin);
   const [minGames, setMinGames] = useState<MetaMinGames>(TEASER_SEED_FILTERS.minGames);
-  const [query, setQuery] = useState('');
+  // «Назад» from an archetype returns the search and the view the reader left (the history entry keeps them).
+  const [query, setQuery] = useHistoryEntryState(`meta:${format}:query`, '', isString);
   // A subscriber arrives from the other format with the filters in the address. The page is not remounted when access
   // arrives, so they are taken then, in the render that grants it (before any paid request); a guest's filters are the page's own.
   const [carriedTaken, setCarriedTaken] = useState(false);
@@ -500,7 +503,7 @@ function StandardMetaContent({
   const openOffer = usePaidOffer();
   const hydrated = useHydrated();
   const deferredQuery = useDeferredValue(query);
-  const [view, setView] = useState<MetaView>('cards');
+  const [view, setView] = useHistoryEntryState<MetaView>(`meta:${format}:view`, 'cards', isMetaView);
   const tableRef = useRef<HTMLTableElement>(null);
   // A subscriber's page starts from the open slice too; the full slice replaces it in place.
   const [data, setData] = useState<MetaPayload>(initialTeaser?.data ?? EMPTY_DATA);

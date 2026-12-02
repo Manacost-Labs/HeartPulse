@@ -28,6 +28,7 @@ import {
 } from './recovery/RecoverableSurface';
 import { pluralRu } from '../shared/text/pluralRu';
 import { useViewerTimeZone } from '../shared/ui/useViewerTimeZone';
+import { addressSearch, isOneOf, isString, useHistoryEntryState } from '../shared/navigation/historyEntryState';
 import { MODE_ORDER } from '../components/transitions/transitionOrder';
 import { useListTransition } from '../components/transitions/useListTransition';
 import {
@@ -41,7 +42,9 @@ import {
 export type { ArchetypeCatalog, ArchetypeDetail } from './archetypeDetailTypes';
 import type { ArchetypeCatalog, ArchetypeDetail } from './archetypeDetailTypes';
 
-type SortKey = 'games' | 'winrate' | 'popularity' | 'decks' | 'name';
+const SORT_KEYS = ['games', 'winrate', 'popularity', 'decks', 'name'] as const;
+type SortKey = typeof SORT_KEYS[number];
+const isSortKey = isOneOf(SORT_KEYS);
 
 /** Each format's catalog has its own address (`/standard/archetypes/wild/` for Wild), so the switch is two links. */
 const FORMATS: Array<{ id: ArchetypeFormat; label: string; description: string; asset: string; href: string }> = [
@@ -137,13 +140,15 @@ type ArchetypeCatalogProps = {
 
 function ArchetypeCatalogPage({ navigatePath, initialSearch, embedded, initialCatalog, pathFormat }: ArchetypeCatalogProps) {
   const Root = embedded ? 'section' : 'main';
-  const filters = readInitialCatalogFilters(initialSearch, CLASS_FILTERS);
+  // «Назад» restores the page rendered for the query of the first visit: the class is read from the address.
+  const [mountSearch] = useState(() => addressSearch(initialSearch));
+  const filters = readInitialCatalogFilters(mountSearch, CLASS_FILTERS);
   const format = pathFormat ?? filters.format;
   const seed = initialCatalog?.format === format ? initialCatalog : null;
   const [classFilter, setClassFilter] = useState<ArchetypeClassFilter>(filters.classFilter);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useHistoryEntryState('archetypes:query', '', isString);
   const deferredQuery = useDeferredValue(query);
-  const [sort, setSort] = useState<SortKey>('games');
+  const [sort, setSort] = useHistoryEntryState<SortKey>('archetypes:sort', 'games', isSortKey);
   const [arrivesLater] = useState(!seed);
   const { data: catalog, loading, error, retry } = useArchetypeCatalog(format, seed);
 

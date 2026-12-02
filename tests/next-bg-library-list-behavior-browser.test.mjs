@@ -150,6 +150,10 @@ test('the library listing behaves the same for a guest and a subscriber, and the
       await page.click('[data-library-card-tile]');
       await page.waitForFunction(href => decodeURI(location.pathname) === decodeURI(href), { timeout: 10_000 }, tile.href);
       await page.waitForFunction(name => document.querySelector('h1')?.textContent?.trim() === name, { timeout: 10_000 }, tile.name);
+      // «Назад» from the card returns the listing the reader left: Duo on and every page shown.
+      await page.goBack();
+      await page.waitForFunction(count => document.querySelectorAll('[data-library-card-tile]').length === count, { timeout: 10_000 }, POOL.length);
+      assert.match((await state(page)).status, new RegExp(`^${POOL.length} найдено`), '«Назад» keeps Duo and the pages of the listing');
       assert.deepEqual(errors, [], `no page error at ${viewport.width}px`);
       await page.close();
     }
