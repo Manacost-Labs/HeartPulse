@@ -12,7 +12,7 @@ import {
 import { BG_RACE_ICON, BG_RACE_NAMES, bgTavernIcon } from './battlegroundTierListItems';
 import type { BattlegroundStrategySource, BattlegroundTrinketSize } from './battlegroundTierListState';
 
-export type TierListFilters = { primary?: ReactNode; secondary?: { summary: string; content: ReactNode } };
+export type TierListFilters = { primary?: ReactNode; secondary?: { summary: string; content: ReactNode }; notice?: ReactNode };
 
 /** Race and tavern choices of the minion list; the choices come from the loaded minions. */
 export function minionFilters({ races, taverns, race, onRace, tavern, onTavern }: {
@@ -60,11 +60,14 @@ function selectStrategySource(entry: BattlegroundStrategySource, onSource: (sour
   window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params.toString()}`);
 }
 
-export function strategyFilters({ source, onSource }: {
+export function strategyFilters({ source, onSource, outdated = false }: {
   source: BattlegroundStrategySource;
   onSource: (source: BattlegroundStrategySource) => void;
+  /** The loaded list is marked `outdated` by the server. */
+  outdated?: boolean;
 }): TierListFilters {
   return {
+    notice: outdated ? <OutdatedStrategiesNote source={source} onSource={onSource} /> : undefined,
     primary: (
       <TierListChoices label="Источник стратегий">
         {(['firestone', 'hsreplay'] as const).map(entry => (
@@ -81,7 +84,7 @@ export function strategyFilters({ source, onSource }: {
  * A strategies list made before the current patch (the server marks it `outdated`: most builds use minions the tavern
  * no longer offers). A source publishes its builds for a new patch days after it; the other source may have them.
  */
-export function OutdatedStrategiesNote({ source, onSource }: {
+function OutdatedStrategiesNote({ source, onSource }: {
   source: BattlegroundStrategySource;
   onSource: (source: BattlegroundStrategySource) => void;
 }) {
