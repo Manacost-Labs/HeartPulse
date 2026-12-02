@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   classFilterOptions,
+  constructedCardClassLabel,
   constructedTypeLabel,
   numericFilterOptions,
   rarityFilterOptions,
@@ -99,3 +100,9 @@ assert.equal(mixedRarities[1].icon, '/assets/common.png');
 const mixedTypes = textFilterOptions('Все типы', ['location', 'LOCATION', 'MINION', 'minion', 'SPELL', 'spell', 'WEAPON', 'weapon'], constructedTypeLabel);
 assert.deepEqual(mixedTypes.map(option => option.label), ['Все типы', 'Локация', 'Существо', 'Заклинание', 'Оружие']);
 assert.equal(setFilterOptions(['BE'])[1].icon, undefined, 'missing set artwork must use the consistent fallback, never a broken URL');
+
+// A multi-class card names its classes: the catalog sends them as CardClass ids (7 Rogue, 10 Warrior, 14 Demon Hunter).
+assert.deepEqual(constructedCardClassLabel({ class: 'NEUTRAL', multi_class: [7, 10] }), { label: 'Классы', value: 'Разбойник, Воин' });
+assert.deepEqual(constructedCardClassLabel({ class: 'NEUTRAL', multi_class: [3, 14] }), { label: 'Классы', value: 'Охотник, Охотник на демонов' });
+assert.deepEqual(constructedCardClassLabel({ class: 'MAGE', multi_class: [] }), { label: 'Класс', value: 'Маг' });
+assert.deepEqual(constructedCardClassLabel({ class: null }), { label: 'Класс', value: 'Нейтральные' });

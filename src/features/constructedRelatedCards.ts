@@ -1,4 +1,4 @@
-import { cardCollectionText } from '../../shared/hearthstoneCardText';
+import { cardCollectionText } from '../../shared/hearthstoneCardText.js';
 
 type JsonRecord = Record<string, any>;
 

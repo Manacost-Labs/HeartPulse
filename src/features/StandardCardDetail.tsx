@@ -39,6 +39,7 @@ import { constructedSetLabel, constructedSoundGroupLabel } from './constructedCa
 import {
   constructedClassIcon as classIcon,
   constructedClassLabel as classLabel,
+  constructedCardClassLabel,
   constructedRarityLabel,
   constructedTypeLabel,
 } from './constructedCardFilterOptions';
@@ -446,7 +447,7 @@ export function ConstructedCardDecks({ decks, format, winrateLock }: { decks: Co
 
 const cardIdentityFacts = (card: CardRecord, format: CardFormat) => [
   { label: 'Мана', value: number(card.mana_cost) },
-  { label: 'Класс', value: classLabel(card.class || 'NEUTRAL') },
+  constructedCardClassLabel(card),
   { label: 'Тип', value: card.card_type?.name_ru || constructedTypeLabel(card.card_type?.slug || '—') },
   { label: 'Редкость', value: constructedRarityLabel(card.rarity || '—') },
   { label: 'Дополнение', value: card.card_set ? constructedSetLabel(card.card_set) : 'Не указано' },
