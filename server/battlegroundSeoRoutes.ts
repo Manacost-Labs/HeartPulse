@@ -8,6 +8,7 @@ import { createHeroStatsLoader } from './battlegroundHeroStatsLoader.js';
 import { createHeroProfileLoader, heroLibraryUrl } from './battlegroundHeroPublicProfile.js';
 import type { PublicBattlegroundHero } from './battlegroundHeroPublicTypes.js';
 import { cardTextWithoutRepeat, renderTextPlurals, tightCardPunctuation } from '../shared/hearthstoneCardText.js';
+import { withBattlegroundHeroPowerTexts, type BattlegroundHeroPowerCard } from './battlegroundHeroPowerTexts.js';
 export type { PublicBattlegroundHero } from './battlegroundHeroPublicTypes.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -19,6 +20,8 @@ export type BattlegroundHeroSeoRouterDependencies = {
   catalogTimeoutMs?: number;
   retryAfterSeconds?: number;
   onError?: (error: unknown) => void;
+  /** HearthstoneJSON's hero powers by dbfId: their texts replace the source's, which lose the numbers. */
+  heroPowers?: () => Promise<ReadonlyMap<number, BattlegroundHeroPowerCard>>;
 };
 
 const CATALOG_URL = 'http://127.0.0.1:3108/api/bg/heroes';
@@ -118,7 +121,7 @@ function parseCatalog(payload: unknown): PublicBattlegroundHero[] {
   return result;
 }
 
-function projectLibraryHero(value: unknown): PublicBattlegroundHero | null {
+function projectLibraryHero(value: unknown, powers: ReadonlyMap<number, BattlegroundHeroPowerCard>): PublicBattlegroundHero | null {
   const hero = record(value);
   if (!isPositiveDbfId(hero.dbf)) return null;
   const names = record(hero.name);
@@ -127,7 +130,8 @@ function projectLibraryHero(value: unknown): PublicBattlegroundHero | null {
   const powerCard = record(power.card);
   const name = plainCatalogText(names.ru ?? names.en, 180);
   if (!name) return null;
-  const powerName = plainCatalogText(powerCard.name, 180);
+  const original = powers.get(Number(power.dbf)); // A new hero's power the library has no card for yet.
+  const powerName = plainCatalogText(powerCard.name, 180) ?? original?.name ?? null;
   return {
     dbfId: Number(hero.dbf),
     cardId: text(hero.card_id, 100),
@@ -136,18 +140,21 @@ function projectLibraryHero(value: unknown): PublicBattlegroundHero | null {
     heroPower: powerName
       ? {
           name: powerName,
-          text: plainCatalogText(renderTextPlurals(powerCard.text), 500),
-          image: text(powerCard.image, 1_000),
+          text: original?.text ?? plainCatalogText(renderTextPlurals(powerCard.text), 500),
+          image: text(powerCard.image, 1_000) ?? original?.image ?? null,
         }
       : null,
   };
 }
 
-function mergeLibraryHero(hero: PublicBattlegroundHero, payload: unknown): PublicBattlegroundHero {
+/** The rated hero with the library's names and art; a hero no rating has yet (a new one) is the library's own. */
+function mergeLibraryHero(
+  hero: PublicBattlegroundHero | undefined, dbfId: string, payload: unknown, powers: ReadonlyMap<number, BattlegroundHeroPowerCard>,
+): PublicBattlegroundHero | undefined {
   const root = record(payload);
   const rows = Array.isArray(root.data) ? root.data : [];
-  const localized = rows.map(projectLibraryHero).find(candidate => candidate?.dbfId === hero.dbfId);
-  if (!localized) return hero;
+  const localized = rows.map(row => projectLibraryHero(row, powers)).find(candidate => String(candidate?.dbfId) === dbfId);
+  if (!localized || !hero) return localized ?? hero;
   return {
     dbfId: hero.dbfId,
     cardId: localized.cardId || hero.cardId,
@@ -377,31 +384,29 @@ export function createBattlegroundHeroSeoRouter(
 
   const loadHero = async (dbfId: string): Promise<PublicBattlegroundHero | null> => {
     const controller = new AbortController();
+    const powers = await (dependencies.heroPowers?.() ?? new Map<number, BattlegroundHeroPowerCard>());
     const fetchCatalog = async (url: string): Promise<PublicBattlegroundHero[]> => {
       const upstream = await fetchImpl(url, {
         signal: controller.signal,
         headers: { Accept: 'application/json', 'User-Agent': 'HearthPulse/BattlegroundHeroSEO' },
       });
       if (!upstream.ok) throw new Error(`Battleground hero catalog HTTP ${upstream.status}`);
-      return parseCatalog(await upstream.json());
+      return parseCatalog(withBattlegroundHeroPowerTexts(await upstream.json(), powers));
     };
     const soloHeroes = await withDeadline(fetchCatalog(CATALOG_URL), catalogTimeoutMs, controller);
     let hero = soloHeroes.find(candidate => String(candidate.dbfId) === dbfId);
     if (!hero) {
       const duoHeroes = await withDeadline(fetchCatalog(DUOS_CATALOG_URL), catalogTimeoutMs, controller);
       hero = duoHeroes.find(candidate => String(candidate.dbfId) === dbfId);
-      if (hero) {
-        try {
-          const libraryUrl = heroLibraryUrl(dbfId);
-          const libraryResponse = await withDeadline(fetchImpl(libraryUrl, {
-            signal: controller.signal,
-            headers: { Accept: 'application/json', 'User-Agent': 'HearthPulse/BattlegroundHeroSEO' },
-          }), catalogTimeoutMs, controller);
-          if (libraryResponse.ok) hero = mergeLibraryHero(hero, await libraryResponse.json());
-        } catch (libraryError) {
-          try { dependencies.onError?.(libraryError); } catch {
-            // Optional localization diagnostics must not replace a valid hero page.
-          }
+      try {
+        const libraryResponse = await withDeadline(fetchImpl(heroLibraryUrl(dbfId), {
+          signal: controller.signal,
+          headers: { Accept: 'application/json', 'User-Agent': 'HearthPulse/BattlegroundHeroSEO' },
+        }), catalogTimeoutMs, controller);
+        if (libraryResponse.ok) hero = mergeLibraryHero(hero, dbfId, await libraryResponse.json(), powers);
+      } catch (libraryError) {
+        try { dependencies.onError?.(libraryError); } catch {
+          // Optional localization diagnostics must not replace a valid hero page.
         }
       }
     }

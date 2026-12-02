@@ -7412,7 +7412,7 @@ app.use(createConstructedCardSeoRouter({
 }));
 
 app.use(createBattlegroundHeroSeoRouter({
-  frontendAssets: constructedCardFrontendAssets,
+  frontendAssets: constructedCardFrontendAssets, heroPowers: () => originalCardTexts.heroPowers(2_000),
   onError: error => console.error(
     '[battleground-hero-seo] catalog failed:',
     error instanceof Error ? error.message : error,
@@ -8089,7 +8089,7 @@ app.use('/api', createBattlegroundProxyRouter({
   proxyLegacy: proxyLegacyBattlegroundEndpoint,
   proxyApp: proxyBattlegroundAppEndpoint,
   proxyExtraLibrary: proxyExtraBattlegroundLibraryEndpoint,
-  enrichHeroPayload: enrichBattlegroundHeroPayload,
+  enrichHeroPayload: enrichBattlegroundHeroPayload, heroPowers: () => originalCardTexts.heroPowers(2_000),
 }));
 
 const upstreamDataHealth = createUpstreamDataHealthMonitor({
