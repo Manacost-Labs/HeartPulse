@@ -7,7 +7,7 @@ import { PortalContainerContext } from '../vendor/valyro-ui/primitives/Portal';
 import { useStandardMatchups } from '../modules/standardMatchups/public';
 import { classIconUrl } from './classIcons';
 import {
-  formatProfileValue, matchupBetween, profileComparison, profileSummary,
+  formatProfileValue, matchupBetween, percentileCaption, profileComparison, profileSummary, profileVerdict,
 } from './archetypeComparisonModel';
 import '../vendor/varylo-ui/styles/index.css';
 import '../shared/ui/varyloParchment.css';
@@ -119,26 +119,20 @@ function PercentileBars({ mine, theirs }: { mine: number | null; theirs: number 
   return <span className="profile-percentiles">
     {([['mine', mine], ['theirs', theirs]] as const).map(([side, value]) => <span key={side} className="profile-percentiles__row" data-side={side}>
       <span className="profile-percentiles__track"><i style={{ inlineSize: `${value ?? 0}%` }} /></span>
-      <small>{value === null ? '—' : `${value} из 100`}</small>
+      <small>{percentileCaption(value)}</small>
     </span>)}
   </span>;
 }
 
 function tableMetrics(rows: Rows, mineLabel: string, theirLabel: string): ComparisonMetric[] {
   return rows.map(row => {
-    const leaderName = row.leader === 'mine' ? mineLabel : theirLabel;
-    const mineIsBetter = row.leaderIsBetter === null ? null : row.leaderIsBetter === (row.leader === 'mine');
     return {
       label: row.label,
       value: row.mine ?? 0,
       previous: row.theirs ?? 0,
       format: value => formatProfileValue(row.key, value),
       chart: <PercentileBars mine={row.minePercentile} theirs={row.theirPercentile} />,
-      badge: !row.leader
-        ? { label: 'Вровень', color: 'gray', title: 'Разница меньше, чем заметно в игре' }
-        : row.better
-          ? { label: `Лучше: ${mineIsBetter ? mineLabel : theirLabel}`, color: mineIsBetter ? 'green' : 'red', title: `${row.label}: ${row.better === 'higher' ? 'больше' : 'меньше'} — лучше` }
-          : { label: `Выше: ${leaderName}`, color: 'blue', title: `${row.label} не делает архетип сильнее, только описывает его` },
+      badge: profileVerdict(row, mineLabel, theirLabel),
     };
   });
 }

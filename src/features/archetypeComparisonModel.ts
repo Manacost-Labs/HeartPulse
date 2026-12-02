@@ -146,6 +146,32 @@ export function profileComparison(mine: ProfileItem, theirs: ProfileItem, items:
   });
 }
 
+type ProfileRow = ReturnType<typeof profileComparison>[number];
+
+/**
+ * The verdict badge of a metric. It names the side ahead and wears that side's colour on the radar
+ * (this archetype red, the opponent blue), so «Лучше: Айя Разбойник» is never painted in this
+ * archetype's red. A descriptive metric (match length in turns, popularity) says «Выше».
+ */
+export function profileVerdict(row: ProfileRow, mineLabel: string, theirLabel: string): { label: string; color: 'gray' | 'red' | 'blue'; title: string } {
+  if (!row.leader) return { label: 'Вровень', color: 'gray', title: 'Разница меньше, чем заметно в игре' };
+  if (row.leaderIsBetter === null) {
+    return { label: `Выше: ${row.leader === 'mine' ? mineLabel : theirLabel}`, color: row.leader === 'mine' ? 'red' : 'blue',
+      title: `${row.label} не делает архетип сильнее, только описывает его` };
+  }
+  const winner = row.leaderIsBetter === (row.leader === 'mine') ? 'mine' : 'theirs';
+  return { label: `Лучше: ${winner === 'mine' ? mineLabel : theirLabel}`, color: winner === 'mine' ? 'red' : 'blue',
+    title: `${row.label}: ${row.better === 'higher' ? 'больше' : 'меньше'} — лучше` };
+}
+
+/** A percentile on the radar: the share of the format's archetypes with a smaller value. */
+export function percentileCaption(value: number | null): string {
+  if (value === null) return '—';
+  if (value >= 100) return 'выше всех';
+  if (value <= 0) return 'ниже всех';
+  return `выше ${value}% архетипов`;
+}
+
 /**
  * «Биг Шаман выигрывает чаще и быстрее поднимается по ладдеру, но играет более долгие матчи.»
  * Strengths come first, weaknesses after «но», descriptive differences in a second sentence.
