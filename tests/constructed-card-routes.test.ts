@@ -34,7 +34,7 @@ const catalogCards = [
   },
   {
     card_id: 'CARD_2', dbf: 2, name: { ru: 'Бета', en: 'Beta' }, card_set: 'SET_B',
-    card_type: { slug: 'SPELL', name_ru: 'Заклинание' }, class: 'WARRIOR', multi_class: [5], rarity: 'RARE',
+    card_type: { slug: 'SPELL', name_ru: 'Заклинание' }, class: 'WARRIOR', multi_class: [99], rarity: 'RARE', // 99 is no class id
     mana_cost: 5, attack: null, health: null, minion_type: null, spell_school: 'FIRE',
     mechanics: [], referenced_tags: [5, 'TAUNT'], images: { card: 'beta.png' },
   },

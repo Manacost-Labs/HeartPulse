@@ -1,3 +1,5 @@
+import { cardClassKey } from './cardClassIds.js';
+
 type JsonRecord = Record<string, unknown>;
 const CANONICAL_ORIGIN = 'https://hearthpulse.net';
 const CONSTRUCTED_CARD_ID_PATTERN = /^(?:[A-Za-z0-9_]{2,80}|blizzard:[1-9][0-9]{0,18})$/;
@@ -128,16 +130,9 @@ function finiteNumber(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-/** HearthstoneJSON CardClass ids: the catalog sends `multi_class` as these numbers (as the card page reads them). */
-const CARD_CLASS_BY_ID: Readonly<Record<number, string>> = {
-  1: 'DEATHKNIGHT', 2: 'DRUID', 3: 'HUNTER', 4: 'MAGE', 5: 'PALADIN', 6: 'PRIEST', 7: 'ROGUE', 8: 'SHAMAN', 9: 'WARLOCK',
-  10: 'WARRIOR', 14: 'DEMONHUNTER',
-};
-
 function multiClassKeys(value: unknown): string[] {
-  const keys = (Array.isArray(value) ? value : [])
-    .map(item => (typeof item === 'number' ? CARD_CLASS_BY_ID[item] : String(item ?? '').trim().toUpperCase()))
-    .filter((item): item is string => Boolean(item) && item !== 'NEUTRAL');
+  const keys = (Array.isArray(value) ? value : []).map(cardClassKey)
+    .filter(item => Boolean(item) && item !== 'NEUTRAL');
   return keys.length > 1 ? keys : [];
 }
 

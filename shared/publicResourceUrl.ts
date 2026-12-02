@@ -32,6 +32,11 @@ export const PUBLIC_RESOURCE_SOURCES = {
     origin: 'https://api.blizzcore.ru',
     allowedPathPrefixes: ['/static/generated/'],
   },
+  // Blizzard's card render CDN: the hero library links a new hero's portrait there before the wiki has one.
+  blizzard: {
+    origin: 'https://d15f34w2p8l1cc.cloudfront.net',
+    allowedPathPrefixes: ['/hearthstone/'],
+  },
 } as const satisfies Record<string, PublicResourceSource>;
 
 const PUBLIC_RESOURCE_SOURCE_BY_HOST = new Map(

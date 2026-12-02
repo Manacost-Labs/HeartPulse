@@ -362,7 +362,7 @@ await assertUnavailable('timeout', () => new Promise<Response>(() => {}), '15');
     hero_power: { dbf: 59808, card: { dbf: 59808, name: 'Кровавая ярость', text: 'Открывает портал в Круговерть Пустоты! (Еще !)' } } };
   const libraryRows: Record<string, unknown> = {
     136099: { data: [{ dbf: 136099, card_id: 'BG37_HERO_300', name: { ru: 'Главарь Ванесса', en: 'Vanessa the Ringleader' },
-      images: { hero: 'https://cdn.example.test/heroes/vanessa.png' }, hero_power: { dbf: 136100, card: null } }] },
+      images: { hero: 'https://d15f34w2p8l1cc.cloudfront.net/hearthstone/vanessa.png' }, hero_power: { dbf: 136100, card: null } }] },
   };
   patchApp.use(createBattlegroundHeroSeoRouter({
     fetchImpl: async url => {
@@ -392,6 +392,8 @@ await assertUnavailable('timeout', () => new Promise<Response>(() => {}), '15');
     assert.equal(fresh.status, 200, 'a hero no rating has yet opens from the hero library');
     const freshBody = await fresh.json();
     assert.equal(freshBody.hero.name, 'Главарь Ванесса');
+    assert.equal(freshBody.hero.image, 'https://hearthpulse.net/api/public-resource/blizzard/hearthstone/vanessa.png',
+      'its portrait from the library, not the placeholder');
     assert.deepEqual(freshBody.hero.heroPower, {
       name: 'Стратегическое преимущество', text: 'Вы раскапываете существо 1-го уровня.',
       image: 'https://hearthpulse.net/api/public-resource/hsjson/v1/bgs/latest/ruRU/512x/BG37_HERO_300p.png',

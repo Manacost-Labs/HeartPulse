@@ -93,11 +93,6 @@ export function layerArchetypeTranslations(rows: readonly ArchetypeTranslationRo
 }
 
 /**
- * Labels of one list made distinct: when translations still give different
- * archetypes one label (two names translated alike), every archetype but the
- * shortest-named one adds its English name in brackets. Order is preserved.
- */
-/**
  * Other words for an HSGuru archetype word: «Troublemaker» is the card HSGuru calls «Two-Bit» (and
  * sometimes cuts to «Two»), «Stealth» is its «Sneaky».
  */
@@ -112,16 +107,37 @@ export function archetypeIdentity(name: string): string {
     .map(word => ARCHETYPE_WORD_ALIASES[word] ?? word).sort().join(' ');
 }
 
+/** Whether `longer` keeps every word of `label` (case aside): it says what the label says, and more. */
+function extendsLabel(longer: string, label: string): boolean {
+  const words = new Set(longer.toLocaleLowerCase('ru-RU').split(/\s+/));
+  return label.toLocaleLowerCase('ru-RU').split(/\s+/).every(word => words.has(word));
+}
+
+/**
+ * Labels of one list made distinct: when translations still give different
+ * archetypes one label (two names translated alike), every archetype but the
+ * shortest-named one takes its automatic label if that one is complete, free
+ * and keeps the shared label's words, else adds its English name in brackets.
+ * Order is preserved.
+ */
 export function disambiguateArchetypeLabels<T extends { archetype: string; archetypeLabel: string }>(items: readonly T[]): T[] {
   const byLabel = new Map<string, T[]>();
   for (const item of items) byLabel.set(item.archetypeLabel, [...(byLabel.get(item.archetypeLabel) ?? []), item]);
+  const taken = new Set(byLabel.keys());
   const renamed = new Map<T, string>();
   for (const [label, group] of byLabel) {
     const names = new Set(group.map(item => archetypeIdentity(item.archetype)));
     if (names.size < 2) continue;
     const [kept] = [...group].sort((left, right) => left.archetype.length - right.archetype.length || left.archetype.localeCompare(right.archetype));
     for (const item of group) {
-      if (archetypeIdentity(item.archetype) !== archetypeIdentity(kept.archetype)) renamed.set(item, `${label} (${item.archetype})`);
+      if (archetypeIdentity(item.archetype) === archetypeIdentity(kept.archetype)) continue;
+      // A translation that dropped a word («XL HL Igneous Warrior» → «Ренатал Хайландер Воин») gives way to the
+      // automatic label when that one says the same and more: it names every English word, keeps every word of the
+      // translation («Ренатал Хайландер Магмоед Воин») and no other archetype of the list has it.
+      const auto = autoArchetypeLabel(item.archetype);
+      const own = auto && !auto.unknown.length && !taken.has(auto.label) && extendsLabel(auto.label, label) ? auto.label : null;
+      if (own) taken.add(own);
+      renamed.set(item, own ?? `${label} (${item.archetype})`);
     }
   }
   return items.map(item => {

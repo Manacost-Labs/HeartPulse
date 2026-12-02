@@ -20,7 +20,9 @@ export function BattlegroundHeroOpenStatistics({ stats, date }: { stats: PublicB
   return <BattlegroundHeroStatistics
     description="Рейтинг «Топ 50%», Соло и Дуо."
     overview={<>
-      {stats ? <BattlegroundHeroPublicStats stats={stats} date={date} /> : null}
+      {stats ? <BattlegroundHeroPublicStats stats={stats} date={date} /> : <div className="bg-hero-public">
+        <p>Рейтинга у героя пока нет: HSReplay ещё не набрал по нему игр. Цифры появятся, когда герой попадёт в рейтинг «Топ 50%».</p>
+      </div>}
       <Locked label="Распределение мест и бои по ходам" />
     </>}
     power={<Locked label="Сила героя по ходам и уровням таверны" />}

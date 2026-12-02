@@ -49,7 +49,7 @@ const cards = [
     card_set: 'ESCAPEFROM_VIOLET_HOLD',
     card_type: { slug: 'MINION' },
     class: 'MAGE',
-    multi_class: ['MAGE', 5],
+    multi_class: ['MAGE', 99], // 99 is no class id: ignored
     rarity: 'LEGENDARY',
     mana_cost: 3,
     attack: 3,
@@ -146,6 +146,13 @@ assert.deepEqual(
   cardIds(queryConstructedCards([cards[0], cards[1], multiClassCard], { deckClass: 'mage' })),
   ['NEUTRAL_UNKNOWN', 'MAGE_NEW', 'WARRIOR_MAGE'],
 );
+// The catalog sends a Standard multiclass card without `class`, its classes as ids (END_022, Mage and Warrior: [4, 10]):
+// the deck builder of either class lists it, the others do not.
+const idClassCard = { ...cards[2], card_id: 'END_022', class: null, multi_class: [4, 10] };
+assert.deepEqual(cardIds(queryConstructedCards([idClassCard], { deckClass: 'mage' })), ['END_022']);
+assert.deepEqual(cardIds(queryConstructedCards([idClassCard], { deckClass: 'warrior' })), ['END_022']);
+assert.deepEqual(cardIds(queryConstructedCards([idClassCard], { deckClass: 'hunter' })), []);
+assert.deepEqual(cardIds(queryConstructedCards([idClassCard], { class: 'warrior' })), ['END_022']);
 
 const fallbackQuery: ConstructedCardCatalogQueryInput = {
   mana: 'not-a-number',
