@@ -377,6 +377,7 @@
    с чередованием фона вместо линий, без прокрутки вбок. */
 
 .leaderboards-table { display: grid; gap: 0.5rem; min-width: 0; }
+.leaderboards-table[data-stale] { opacity: 0.62; }
 .leaderboards-table[aria-busy='true'] { opacity: 0.55; transition: opacity var(--motion-fast) var(--motion-ease); }
 
 .leaderboards-table table {

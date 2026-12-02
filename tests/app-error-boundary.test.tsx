@@ -81,6 +81,17 @@ recovery?.retry();
 delete browserGlobals.window;
 assert.equal(reloads, 1, 'a stale chunk needs a full reload, not a retry of the route');
 
+// Offline, a chunk that cannot load is the lost connection, not a new version of the site.
+const realNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+renderToStaticMarkup(<RecoveryProbe error={new Error('Loading chunk 42 failed')} />);
+if (realNavigator) Object.defineProperty(globalThis, 'navigator', realNavigator);
+else delete (globalThis as { navigator?: unknown }).navigator;
+assert.deepEqual(
+  { heading: recovery?.heading, text: recovery?.text, action: recovery?.action },
+  { heading: 'Нет соединения', text: 'Страница не загрузилась: пропал интернет. Проверьте соединение и обновите страницу.', action: 'Обновить страницу' },
+);
+
 for (const [errorPage, scope] of [
   ['app/error.tsx', 'route'],
   ['app/standard/cards/error.tsx', 'route:standard-cards'],
