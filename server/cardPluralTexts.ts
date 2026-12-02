@@ -1,4 +1,5 @@
 import { cardRulesText, renderCardPlurals } from '../shared/hearthstoneCardText.js';
+import { battlegroundHeroPowersOf, type BattlegroundHeroPowerCard } from './battlegroundHeroPowerTexts.js';
 
 type JsonRecord = Record<string, unknown>;
 
@@ -18,20 +19,24 @@ export type OriginalCardTexts = {
   current: () => ReadonlyMap<string, string>;
   /** `load`, but no longer than `ms`: past that the request goes on with `current`. */
   within: (ms: number) => Promise<ReadonlyMap<string, string>>;
+  /** Battlegrounds hero powers by dbfId from the same download, waiting for it no longer than `ms`. */
+  heroPowers: (ms: number) => Promise<ReadonlyMap<number, BattlegroundHeroPowerCard>>;
 };
 
 const NO_TEXTS: ReadonlyMap<string, string> = new Map();
 
 /**
- * Original Russian texts of the cards that count something, by card ID. Only
- * those few hundred texts stay in memory. A failed download keeps the previous
- * map (or none) and is retried later; it never fails the request it serves.
+ * Original Russian texts of the cards that count something, by card ID, and the
+ * Battlegrounds hero powers. Only those few hundred texts stay in memory. A
+ * failed download keeps the previous maps (or none) and is retried later; it
+ * never fails the request it serves.
  */
 export function createOriginalCardTexts(dependencies: OriginalCardTextDependencies): OriginalCardTexts {
   const now = dependencies.now ?? Date.now;
   const ttlMs = dependencies.ttlMs ?? 12 * 60 * 60_000;
   const retryMs = dependencies.retryMs ?? 10 * 60_000;
-  let cache: { value: ReadonlyMap<string, string>; expiresAt: number } | null = null;
+  type Cache = { value: ReadonlyMap<string, string>; powers: ReadonlyMap<number, BattlegroundHeroPowerCard>; expiresAt: number };
+  let cache: Cache | null = null;
   let job: Promise<ReadonlyMap<string, string>> | null = null;
   const load = () => {
     if (cache && cache.expiresAt > now()) return Promise.resolve(cache.value);
@@ -43,12 +48,12 @@ export function createOriginalCardTexts(dependencies: OriginalCardTextDependenci
           const text = typeof card?.text === 'string' ? card.text : '';
           if (id && text.includes('|4(')) texts.set(id, text);
         }
-        cache = { value: texts, expiresAt: now() + ttlMs };
+        cache = { value: texts, powers: battlegroundHeroPowersOf(payload), expiresAt: now() + ttlMs };
         return texts;
       })
       .catch(() => {
         const value = cache?.value ?? NO_TEXTS;
-        cache = { value, expiresAt: now() + retryMs };
+        cache = { value, powers: cache?.powers ?? new Map(), expiresAt: now() + retryMs };
         return value;
       })
       .finally(() => { job = null; });
@@ -60,7 +65,8 @@ export function createOriginalCardTexts(dependencies: OriginalCardTextDependenci
     const late = new Promise<ReadonlyMap<string, string>>(resolve => { timer = setTimeout(() => resolve(current()), ms); });
     return Promise.race([load(), late]).finally(() => clearTimeout(timer));
   };
-  return { load, current, within };
+  const heroPowers = (ms: number) => within(ms).then(() => cache?.powers ?? new Map<number, BattlegroundHeroPowerCard>());
+  return { load, current, within, heroPowers };
 }
 
 function record(value: unknown): JsonRecord | null {

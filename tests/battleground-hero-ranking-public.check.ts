@@ -226,6 +226,31 @@ test('the guarded /api/bg/heroes stays closed to a guest for every range and ope
   }
 });
 
+test('the hero routes print HearthstoneJSON\'s hero power texts: the source loses their numbers', async () => {
+  const text = 'Текст силы 0: (Еще 4!)';
+  const powers = new Map([[1001, { cardId: 'BG_SENT_HERO_0p', name: 'Сила 0', text, image: 'https://art.example.test/p.png' }]]);
+  const app = express();
+  app.use('/api', createBattlegroundProxyRouter({
+    requireAccess: (_request, _response, next) => next(),
+    proxyLegacy: () => undefined,
+    proxyApp: async (_request, response, _path, enrich) => {
+      const payload = buildHeroCatalog('TOP_50_PERCENT', 'solo');
+      response.json(enrich ? await enrich(payload) : payload);
+    },
+    proxyExtraLibrary: () => undefined,
+    enrichHeroPayload: payload => payload,
+    loadHeroRankingCatalog: async mode => buildHeroCatalog('TOP_50_PERCENT', mode),
+    heroPowers: async () => powers,
+  }));
+  const api = await listen(app);
+  const powerText = (payload: unknown) => JSON.stringify(payload).includes(JSON.stringify(text));
+  const ranking = await (await fetch(`${api.origin}/api/bg/heroes/public?mode=solo`)).json();
+  assert.equal(ranking.heroes.find((hero: { dbfId: number }) => hero.dbfId === 1000).heroPowerText, text, 'the open ranking');
+  assert.ok(powerText(await (await fetch(`${api.origin}/api/bg/heroes?mode=solo`)).json()), 'the subscriber ranking');
+  assert.ok(powerText(await (await fetch(`${api.origin}/api/bg/heroes/1000/details`)).json()), 'the subscriber hero detail');
+  await close(api.server);
+});
+
 // OL2b (#384): the open statistics of one hero on /api/bg/heroes/public/:dbfId and /heroes/<id>/.
 
 const rankingOf = (mode: 'solo' | 'duos') => projectBattlegroundHeroRanking(buildHeroCatalog('TOP_50_PERCENT', mode), mode)!;

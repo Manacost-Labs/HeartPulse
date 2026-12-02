@@ -330,6 +330,7 @@
         "tests/battleground-library-catalog-cache.test.ts",
         "tests/battleground-hero-detail-text.test.ts",
         "tests/hearthstone-card-text.test.ts",
+        "tests/battleground-hero-power-texts.test.ts",
         "tests/constructed-card-seo-class.test.ts",
         "tests/constructed-card-catalog-readers.test.ts",
         "tests/bg-minion-stats-contract.test.ts",

@@ -4,6 +4,7 @@ import { createBattlegroundHeroCatalogLoader } from './battlegroundHeroRankingSo
 import type { PublicHeroRankingMode } from './battlegroundHeroRankingProjection.js';
 import { createBattlegroundBuildsLoader, createBattlegroundBuildsRouter } from './battlegroundBuildsPublicRoutes.js';
 import type { PublicBuildList } from './battlegroundBuildsPublicProjection.js';
+import { withBattlegroundHeroPowerTexts, type BattlegroundHeroPowerCard } from './battlegroundHeroPowerTexts.js';
 
 type PayloadEnricher = (payload: any) => any;
 type ProxyHandler = (request: Request, response: Response, upstreamPath: string, enrich?: PayloadEnricher) => unknown;
@@ -20,6 +21,8 @@ export type BattlegroundProxyRouterDependencies = {
   loadBuildsSource?: (list: PublicBuildList) => Promise<unknown>;
   /** Folder of the builds' last good copy; `null` keeps none (tests). */
   buildsFallbackDir?: string | null;
+  /** HearthstoneJSON's hero powers by dbfId: the hero routes print their texts, not the source's. */
+  heroPowers?: () => Promise<ReadonlyMap<number, BattlegroundHeroPowerCard>>;
 };
 
 export function compactBattlegroundHeroCompositionsPayload(payload: any): any {
@@ -50,8 +53,13 @@ export function compactBattlegroundHeroCompositionsPayload(payload: any): any {
 export function createBattlegroundProxyRouter(dependencies: BattlegroundProxyRouterDependencies): Router {
   const router = Router();
   // Open, allowlisted ranking for guests; every route below stays behind `requireAccess`.
+  const loadHeroCatalog = dependencies.loadHeroRankingCatalog ?? createBattlegroundHeroCatalogLoader();
+  const { heroPowers, enrichHeroPayload } = dependencies;
+  const withPowerTexts = heroPowers
+    ? async (payload: unknown) => withBattlegroundHeroPowerTexts(payload, await heroPowers())
+    : undefined;
   router.use(createBattlegroundHeroRankingRouter({
-    loadCatalog: dependencies.loadHeroRankingCatalog ?? createBattlegroundHeroCatalogLoader(),
+    loadCatalog: withPowerTexts ? async mode => withPowerTexts(await loadHeroCatalog(mode)) : loadHeroCatalog,
     onError: error => console.error('[bg heroes public] upstream failed:', (error as Error)?.message ?? error),
   }));
   router.use(createBattlegroundBuildsRouter({
@@ -80,7 +88,8 @@ export function createBattlegroundProxyRouter(dependencies: BattlegroundProxyRou
     router.get(route, dependencies.requireAccess, (request, response) => dependencies.proxyLegacy(request, response, upstream));
   }
   for (const [route, upstream] of applicationRoutes) {
-    router.get(route, dependencies.requireAccess, (request, response) => dependencies.proxyApp(request, response, upstream));
+    const enrich = route === '/bg/heroes' ? withPowerTexts : undefined;
+    router.get(route, dependencies.requireAccess, (request, response) => dependencies.proxyApp(request, response, upstream, enrich));
   }
   router.get('/bg/heroes/compositions', dependencies.requireAccess, (request, response) => dependencies.proxyApp(
     request,
@@ -92,7 +101,7 @@ export function createBattlegroundProxyRouter(dependencies: BattlegroundProxyRou
     request,
     response,
     `/api/bg/heroes/${encodeURIComponent(request.params.dbfId)}/details`,
-    dependencies.enrichHeroPayload,
+    withPowerTexts ? async payload => enrichHeroPayload(await withPowerTexts(payload)) : enrichHeroPayload,
   ));
   router.get('/bg/library/cards/by-dbf/:dbfId', dependencies.requireAccess, (request, response) => dependencies.proxyApp(request, response, `/api/bg/library/cards/by-dbf/${encodeURIComponent(request.params.dbfId)}`));
   router.get('/bg/library/minions/:dbfId', dependencies.requireAccess, (request, response) => dependencies.proxyApp(request, response, `/api/bg/library/minions/${encodeURIComponent(request.params.dbfId)}`));

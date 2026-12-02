@@ -354,4 +354,56 @@ await assertUnavailable('invalid payload', async () => new Response(JSON.stringi
 await assertUnavailable('empty catalog', async () => new Response(JSON.stringify({ view: { heroes: [] } }), { status: 200 }));
 await assertUnavailable('timeout', () => new Promise<Response>(() => {}), '15');
 
+// After a patch the ratings lag the game: a new hero is in the hero library and HearthstoneJSON, not in any rating
+// yet. Its page opens without figures; a rated hero's power text comes from HearthstoneJSON with its numbers.
+{
+  const patchApp = express();
+  const ratedRow = { hero: 'Лорд Джараксус', dbfId: 59807, id: 'TB_BaconShop_HERO_37', tier: 'A', avg_placement: '3.96',
+    hero_power: { dbf: 59808, card: { dbf: 59808, name: 'Кровавая ярость', text: 'Открывает портал в Круговерть Пустоты! (Еще !)' } } };
+  const libraryRows: Record<string, unknown> = {
+    136099: { data: [{ dbf: 136099, card_id: 'BG37_HERO_300', name: { ru: 'Главарь Ванесса', en: 'Vanessa the Ringleader' },
+      images: { hero: 'https://cdn.example.test/heroes/vanessa.png' }, hero_power: { dbf: 136100, card: null } }] },
+  };
+  patchApp.use(createBattlegroundHeroSeoRouter({
+    fetchImpl: async url => {
+      const address = String(url);
+      const dbf = address.match(/heroes\?dbf=(\d+)$/)?.[1];
+      const payload = dbf ? (libraryRows[dbf] ?? { data: [] }) : { ok: true, view: { heroes: [ratedRow] } };
+      return new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    },
+    frontendAssets,
+    heroPowers: async () => new Map([
+      [59808, { cardId: 'TB_BaconShop_HP_036', name: 'Кровавая ярость', text: 'Открывает портал в Круговерть Пустоты! (Еще 150!)',
+        image: 'https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/TB_BaconShop_HP_036.png' }],
+      [136100, { cardId: 'BG37_HERO_300p', name: 'Стратегическое преимущество', text: 'Вы раскапываете существо 1-го уровня.',
+        image: 'https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/BG37_HERO_300p.png' }],
+    ]),
+  }));
+  const patchServer = patchApp.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => patchServer.once('listening', resolve));
+  const patchAddress = patchServer.address();
+  assert.ok(patchAddress && typeof patchAddress === 'object');
+  const patchOrigin = `http://127.0.0.1:${patchAddress.port}`;
+  try {
+    const rated = await (await fetch(`${patchOrigin}/api/bg/heroes/public/59807`)).json();
+    assert.equal(rated.hero.heroPower.text, 'Открывает портал в Круговерть Пустоты! (Еще 150!)');
+
+    const fresh = await fetch(`${patchOrigin}/api/bg/heroes/public/136099`);
+    assert.equal(fresh.status, 200, 'a hero no rating has yet opens from the hero library');
+    const freshBody = await fresh.json();
+    assert.equal(freshBody.hero.name, 'Главарь Ванесса');
+    assert.deepEqual(freshBody.hero.heroPower, {
+      name: 'Стратегическое преимущество', text: 'Вы раскапываете существо 1-го уровня.',
+      image: 'https://hearthpulse.net/api/public-resource/hsjson/v1/bgs/latest/ruRU/512x/BG37_HERO_300p.png',
+    });
+    assert.equal(freshBody.stats, null, 'and states no figures it does not have');
+    assert.equal((await fetch(`${patchOrigin}/heroes/136099/`)).status, 200);
+
+    assert.equal((await fetch(`${patchOrigin}/api/bg/heroes/public/999999`)).status, 404,
+      'a dbfId the library does not know stays a 404');
+  } finally {
+    await new Promise<void>((resolve, reject) => patchServer.close(error => (error ? reject(error) : resolve())));
+  }
+}
+
 console.log('battleground hero SEO route tests passed');

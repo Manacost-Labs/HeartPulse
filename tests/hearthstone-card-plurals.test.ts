@@ -86,7 +86,9 @@ const texts = createOriginalCardTexts({
   fetchJson: async () => {
     downloads += 1;
     if (fail) throw new Error('offline');
-    return [{ id: 'BE_005', text: ritual }, { id: 'CS2_029', text: 'Наносит 6 ед. урона.' }, { id: 7, text: '2 |4(a,b,c)' }];
+    return [{ id: 'BE_005', text: ritual }, { id: 'CS2_029', text: 'Наносит 6 ед. урона.' }, { id: 7, text: '2 |4(a,b,c)' },
+      { id: 'TB_BaconShop_HP_001', dbfId: 57567, type: 'HERO_POWER', set: 'BATTLEGROUNDS', name: 'Заточка клинков',
+        text: 'Выбранное существо\nполучает +2/+2. <i>(Еще 4!)</i>' }];
   },
 });
 assert.equal(texts.current().size, 0, 'nothing is in memory before the first download');
@@ -98,6 +100,8 @@ fail = true;
 assert.deepEqual([...(await texts.load()).keys()], ['BE_005'], 'a failed refresh keeps the previous texts');
 await texts.load();
 assert.equal(downloads, 2, 'and waits for the retry interval');
+assert.equal((await texts.heroPowers(0)).get(57567)?.text, 'Выбранное существо получает +2/+2. (Еще 4!)',
+  'the same download keeps the Battlegrounds hero powers, and a failed refresh keeps them too');
 const slow = createOriginalCardTexts({ url: 'x', fetchJson: () => new Promise(() => {}) });
 assert.equal((await slow.within(5)).size, 0, 'a request does not wait past its budget');
 
