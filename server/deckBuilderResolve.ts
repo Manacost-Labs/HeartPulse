@@ -6,6 +6,8 @@ export type DeckBuilderFormat = 'standard' | 'wild';
 
 export type DeckBuilderCardRecord = {
   card_id?: string;
+  /** A statistics row without a catalog card: the card has no page yet. */
+  catalogPending?: boolean;
   id?: string;
   dbf?: number | null;
   dbfId?: number | null;

@@ -39,3 +39,9 @@ assert.deepEqual(wild.cards.map(item => item.pagePath), [
 // A Standard deck card known only to the Wild catalog still gets the Wild page.
 const older = withCardPagePaths(deck('standard', [card('EX1_049', 6)]), catalogs);
 assert.equal(older.cards[0].pagePath, '/standard/cards/wild/EX1_049/');
+
+// A card the statistics know but the card catalog does not (an event card, BE_EVENT_103) has no page: no link to a 404.
+const pending = withCardPagePaths(deck('standard', [card('BE_EVENT_103', 129818)]), {
+  standard: [{ card_id: 'BE_EVENT_103', catalogPending: true }], wild: [{ card_id: 'BE_EVENT_103', catalogPending: true }],
+});
+assert.equal(pending.cards[0].pagePath, null);
