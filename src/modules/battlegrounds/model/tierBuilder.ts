@@ -5,8 +5,6 @@
  * classic key, so a saved board survives the move to the VaryloUI tier list.
  */
 
-import { cardTextWithoutRepeat, tightCardPunctuation } from '../../../../shared/hearthstoneCardText';
-
 export type TierBuilderSource = 'MINION' | 'SPELL' | 'ACCESSORY' | 'HERO';
 
 export type TierBuilderCard = {
@@ -75,11 +73,10 @@ const text = (value: unknown) => String(value ?? '');
 
 /** Rule text without markup; entities other than the common five are kept as written. */
 export function plainCardText(value: unknown): string {
-  return tightCardPunctuation(cardTextWithoutRepeat(text(value))
+  return text(value)
     .replace(/<[^>]*>/g, ' ')
-    .replace(/\[x\]/gi, '')
     .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
-    .replace(/\s+/g, ' ').trim());
+    .replace(/\s+/g, ' ').trim();
 }
 
 function slugify(value: unknown): string {

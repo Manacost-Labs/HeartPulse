@@ -909,6 +909,15 @@
   white-space: nowrap;
 }
 
+/*
+ * Beside the menu the controls get the window minus about 345 px. Under about 1000 px of panel the rating's
+ * six buttons («Топ-1000») and the format's «Текущая ротация» are cut, so format and rating stack.
+ */
+@media (max-width: 1340px) {
+  .standard-meta__controls { grid-template-columns: minmax(0, 1fr); }
+  .standard-meta__format-control .standard-meta__segmented { margin-top: 0; }
+}
+
 @media (max-width: 1050px) {
   .standard-meta__masthead { grid-template-columns: 1fr; }
   .standard-meta__masthead-stats { min-height: 88px; }
