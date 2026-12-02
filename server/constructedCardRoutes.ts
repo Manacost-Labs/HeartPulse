@@ -1,6 +1,6 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { isPublicConstructedTerm } from '../shared/constructedCardTranslations.js';
-import { archetypeFallbackTranslations, archetypeLabel, distinctArchetypeLabels } from './modules/constructedArchetypes/public.js';
+import { archetypeFallbackTranslations, archetypeIdentity, archetypeLabel, distinctArchetypeLabels } from './modules/constructedArchetypes/public.js';
 import {
   ConstructedCardCatalogCandidateError,
   ConstructedCardCatalogStore,
@@ -744,6 +744,8 @@ export function createConstructedCardDataService(dependencies: DataServiceDepend
       .filter((value): value is string => Boolean(value))
       .filter((value, index, values) => values.indexOf(value) === index);
     const decks = constructedDecksContainingCard(deckRows.value, detail, format);
+    // A deck site spells an archetype its own way («Troublemaker Rogue» is HSGuru's «Two-Bit Rogue»).
+    const slugByIdentity = new Map([...archetypeSlugs].map(([name, slug]) => [archetypeIdentity(name), slug]));
     const deckLabels = distinctArchetypeLabels(decks.map(deck => deck.archetype || deck.title),
       name => archetypeLabel(name, archetypeTranslations));
     return {
@@ -752,7 +754,7 @@ export function createConstructedCardDataService(dependencies: DataServiceDepend
         decks: decks.map(deck => ({
           ...deck,
           archetypeLabel: deckLabels.get(deck.archetype || deck.title),
-          archetypeSlug: archetypeSlugs.get((deck.archetype ?? '').toLowerCase()) ?? null,
+          archetypeSlug: slugByIdentity.get(archetypeIdentity(deck.archetype ?? '')) ?? null,
         })),
       },
       partial: patches.degraded || deckRows.degraded,

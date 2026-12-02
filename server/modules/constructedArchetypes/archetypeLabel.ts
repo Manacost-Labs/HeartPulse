@@ -97,16 +97,28 @@ export function layerArchetypeTranslations(rows: readonly ArchetypeTranslationRo
  * archetypes one label (two names translated alike), every archetype but the
  * shortest-named one adds its English name in brackets. Order is preserved.
  */
+/** Deck sites' words for an HSGuru archetype word: «Troublemaker» is the card HSGuru calls «Two-Bit». */
+const ARCHETYPE_WORD_ALIASES: Readonly<Record<string, string>> = { troublemaker: 'two-bit', aya: 'ayaya' };
+
+/**
+ * One key for the spellings of one archetype across sources: case, typographic apostrophes
+ * (`C’Thun`), word order (`Herald Blood` / `Blood Herald`) and the deck sites' words for a card.
+ */
+export function archetypeIdentity(name: string): string {
+  return name.replace(/[’`]/g, "'").toLocaleLowerCase('en-US').split(/\s+/).filter(Boolean)
+    .map(word => ARCHETYPE_WORD_ALIASES[word] ?? word).sort().join(' ');
+}
+
 export function disambiguateArchetypeLabels<T extends { archetype: string; archetypeLabel: string }>(items: readonly T[]): T[] {
   const byLabel = new Map<string, T[]>();
   for (const item of items) byLabel.set(item.archetypeLabel, [...(byLabel.get(item.archetypeLabel) ?? []), item]);
   const renamed = new Map<T, string>();
   for (const [label, group] of byLabel) {
-    const names = new Set(group.map(item => item.archetype.toLowerCase()));
+    const names = new Set(group.map(item => archetypeIdentity(item.archetype)));
     if (names.size < 2) continue;
     const [kept] = [...group].sort((left, right) => left.archetype.length - right.archetype.length || left.archetype.localeCompare(right.archetype));
     for (const item of group) {
-      if (item.archetype.toLowerCase() !== kept.archetype.toLowerCase()) renamed.set(item, `${label} (${item.archetype})`);
+      if (archetypeIdentity(item.archetype) !== archetypeIdentity(kept.archetype)) renamed.set(item, `${label} (${item.archetype})`);
     }
   }
   return items.map(item => {

@@ -532,7 +532,7 @@ try {
     });
     const rows = Array.from({ length: 250 }, (_, index) => ({
       id: `deck-${index + 1}`,
-      archetype: 'Test Mage',
+      archetype: 'Troublemaker Rogue',
       class: 'Mage',
       format: 'Standard',
       deck_code: deckCode,
@@ -542,7 +542,7 @@ try {
       directory: deckPaginationDirectory,
       now: () => deckNow,
       cacheTtlMs: 1_000,
-      archetypeSlugs: async () => new Map([['test mage', 'test-mage']]),
+      archetypeSlugs: async () => new Map([['two-bit rogue', 'two-bit-rogue']]),
       decks: url => {
         const offset = Number(url.searchParams.get('offset') ?? 0);
         const data = offset === 0
@@ -555,8 +555,8 @@ try {
     assert.equal(completeDeckDetail?.partial, false);
     assert.ok(Array.isArray(completeDeckDetail?.card.decks));
     assert.equal(completeDeckDetail?.card.decks.length, 1);
-    assert.equal(completeDeckDetail?.card.decks[0].archetypeSlug, 'test-mage',
-      'a deck of an archetype the page catalog lists links that archetype page');
+    assert.equal(completeDeckDetail?.card.decks[0].archetypeSlug, 'two-bit-rogue',
+      'a deck of an archetype the page catalog lists links that archetype page, under the deck site\'s spelling too');
 
     deckNow += 1_001;
     deckPageMode = 'duplicate-offset';
