@@ -38,7 +38,7 @@ export const ARCHETYPE_TERMS: Readonly<Record<string, ArchetypeTerm>> = {
   imbue: s('на силе героя'), harold: s('на возвещении'), herald: s('на возвещении'), thief: s('на воровстве'),
   corpse: s('на трупах'), plague: s('на чуме'), blood: s('Крови'), frost: s('Льда'), unholy: s('Нечестивости'),
   shadow: s('Тьмы'), holy: s('на заклинаниях Света'), arcane: s('на тайной магии'), fel: s('на Скверне'),
-  sneaky: s('на скрытности'), outcast: s('на изгое'), alignment: s('на выравнивании'), insanity: s('с Ползучим безумием'),
+  sneaky: s('на скрытности'), stealth: s('на скрытности'), outcast: s('на изгое'), alignment: s('на выравнивании'), insanity: s('с Ползучим безумием'),
   masochist: s('на самоуроне'), 'end of turn': s('на конце хода'), 'spell school': s('на школах магии'),
   // Tribes.
   dragon: s('на драконах'), beast: s('на зверях'), pirate: s('на пиратах'), mech: s('на механизмах'),

@@ -97,8 +97,11 @@ export function layerArchetypeTranslations(rows: readonly ArchetypeTranslationRo
  * archetypes one label (two names translated alike), every archetype but the
  * shortest-named one adds its English name in brackets. Order is preserved.
  */
-/** Deck sites' words for an HSGuru archetype word: «Troublemaker» is the card HSGuru calls «Two-Bit». */
-const ARCHETYPE_WORD_ALIASES: Readonly<Record<string, string>> = { troublemaker: 'two-bit', aya: 'ayaya' };
+/**
+ * Other words for an HSGuru archetype word: «Troublemaker» is the card HSGuru calls «Two-Bit» (and
+ * sometimes cuts to «Two»), «Stealth» is its «Sneaky».
+ */
+const ARCHETYPE_WORD_ALIASES: Readonly<Record<string, string>> = { troublemaker: 'two-bit', two: 'two-bit', aya: 'ayaya', stealth: 'sneaky' };
 
 /**
  * One key for the spellings of one archetype across sources: case, typographic apostrophes
