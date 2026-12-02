@@ -172,7 +172,7 @@ export function BattlegroundTierList({ source = liveBattlegroundTierListSource, 
   if (activeList === 'minions' && ready) {
     filters = minionFilters({ ...view.minionOptions, race: minionRace, onRace: setMinionRace, tavern: minionTavern, onTavern: setMinionTavern });
   } else if (activeList === 'strategies') {
-    filters = strategyFilters({ source: state.source, onSource: value => patch({ source: value }) });
+    filters = strategyFilters({ source: state.source, onSource: value => patch({ source: value }), outdated: ready && activeData?.outdated === true });
   } else if (activeList === 'trinkets') {
     filters = trinketFilters({
       sizes: view.trinketSizes, size: state.trinketSize, onSize: value => patch({ trinketSize: value }),
@@ -188,7 +188,7 @@ export function BattlegroundTierList({ source = liveBattlegroundTierListSource, 
       <section key={`bg-tier-list-${activeList}`} className="bg-tierlist" aria-labelledby="bg-tierlist-title">
         <h2 id="bg-tierlist-title" className="sr-only">{listTitle}</h2>
         <TierListToolbar list={activeList} onList={selectList} meta={meta} primary={filters.primary} secondary={filters.secondary}
-          locked={locked ? LOCKED_LISTS : undefined} lockedClassName="paywalled-builds" offerOpen={offer} />
+          locked={locked ? LOCKED_LISTS : undefined} lockedClassName="paywalled-builds" offerOpen={offer} notice={filters.notice} />
         {paywall && offer && (
           <PaywallGate active presentation="inline" headingLevel="h2"
             title="Тир-листы существ, заклинаний и аксессуаров доступны подписчикам" {...paywall} />

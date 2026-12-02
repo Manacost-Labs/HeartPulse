@@ -31,6 +31,8 @@ export type PublicBattlegroundHeroesRanking = {
   mode: HeroesRankingMode;
   updatedAt: string | null;
   source: string;
+  /** The source is still collecting games of the current patch: the figures are its last full ranking. */
+  collecting?: true;
   heroes: PublicBattlegroundHeroRow[];
 };
 
@@ -84,5 +86,6 @@ export function parsePublicBattlegroundHeroesRanking(raw: unknown, mode: HeroesR
   return {
     mode, heroes, source: text(data.source, 40),
     updatedAt: updatedAt && Number.isFinite(Date.parse(updatedAt)) ? updatedAt : null,
+    ...(data.collecting === true ? { collecting: true as const } : {}),
   };
 }

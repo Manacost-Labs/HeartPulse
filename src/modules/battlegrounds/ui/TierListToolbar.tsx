@@ -11,6 +11,8 @@ export type TierListToolbarProps = {
   primary?: ReactNode;
   /** Filters behind a toggle whose label is a summary of their current values. */
   secondary?: { summary: string; content: ReactNode };
+  /** A note about the loaded list, under the filters (an outdated list). */
+  notice?: ReactNode;
   /**
    * Lists the viewer may not open: their tabs stay in place with a lock and `lockedClassName`, a press
    * calls `onList` (the host shows its offer, whose state is `offerOpen`).
@@ -48,7 +50,7 @@ export function TierListChoices({ label, legend = false, scroll = false, childre
 }
 
 /** One compact control bar for every Battlegrounds tier list. */
-export function TierListToolbar({ list, onList, meta, primary, secondary, locked = [], lockedClassName, offerOpen = false }: TierListToolbarProps) {
+export function TierListToolbar({ list, onList, meta, primary, secondary, notice, locked = [], lockedClassName, offerOpen = false }: TierListToolbarProps) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return <div className="bg-tierlist-toolbar">
@@ -80,5 +82,6 @@ export function TierListToolbar({ list, onList, meta, primary, secondary, locked
       </div>
       {secondary && <div id={panelId} className="bg-tierlist-toolbar__more" hidden={!open}>{secondary.content}</div>}
     </div>}
+    {notice}
   </div>;
 }

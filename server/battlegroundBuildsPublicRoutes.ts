@@ -11,6 +11,7 @@ import {
   type PublicBattlegroundBuilds,
   type PublicBuildList,
 } from './battlegroundBuildsPublicProjection.js';
+import { battlegroundBuildsOutdated } from './battlegroundRetiredMinions.js';
 
 type Entry = { body: PublicBattlegroundBuilds; etag: string; expiresAt: number };
 
@@ -22,6 +23,8 @@ export type BattlegroundBuildsRouterDependencies = {
   now?: () => number;
   onError?: (error: unknown) => void;
   retryAfterSeconds?: number;
+  /** Minions the tavern no longer offers (dbfIds): a list made mostly of them is marked `outdated`. */
+  retiredMinions?: () => Promise<ReadonlySet<number>>;
 };
 
 const CACHE_HEADER = 'public, max-age=300, stale-while-revalidate=600';
@@ -75,12 +78,17 @@ export function createBattlegroundBuildsRouter(dependencies: BattlegroundBuildsR
     try { return JSON.parse(readFileSync(target, 'utf8')); } catch { return null; }
   };
 
+  const markOutdated = async (body: PublicBattlegroundBuilds | null): Promise<PublicBattlegroundBuilds | null> => {
+    if (!body || !dependencies.retiredMinions) return body;
+    return battlegroundBuildsOutdated(body.builds, await dependencies.retiredMinions()) ? { ...body, outdated: true } : body;
+  };
+
   const refresh = (list: PublicBuildList): Promise<Entry> => {
     const running = inFlight.get(list);
     if (running) return running;
     const request = (async (): Promise<Entry> => {
       const raw = await dependencies.loadSource(list);
-      const body = projectBattlegroundBuildsPublic(raw, list);
+      const body = await markOutdated(projectBattlegroundBuildsPublic(raw, list));
       if (!body) throw new Error('Empty public builds projection');
       const entry = { body, etag: battlegroundBuildsPublicEtag(body), expiresAt: now() + CACHE_MS };
       store.set(list, entry);
@@ -113,7 +121,7 @@ export function createBattlegroundBuildsRouter(dependencies: BattlegroundBuildsR
         const body = { ...cached.body, warning: 'stale' as const };
         return sendDatasetJsonCached(request, response, body, battlegroundBuildsPublicEtag(body), STALE_HEADER, 'memory-stale');
       }
-      const fallback = projectBattlegroundBuildsPublic(readRaw(key), key, 'fallback');
+      const fallback = await markOutdated(projectBattlegroundBuildsPublic(readRaw(key), key, 'fallback'));
       if (fallback) {
         return sendDatasetJsonCached(request, response, fallback, battlegroundBuildsPublicEtag(fallback), STALE_HEADER, 'fallback');
       }

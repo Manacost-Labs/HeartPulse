@@ -26,7 +26,8 @@ function openBuildsTierList(data: PublicBattlegroundBuilds) {
     archetype: build.archetype, avgPlacement: build.avgPlacement,
     coreCards: build.coreCards.map(card), additionalCards: build.additionalCards.map(card),
   }))]));
-  return { list: OPEN_TIER_LIST, source: data.list === 'compositions' ? 'hsreplay' : 'firestone', fetchedAt: data.updatedAt, count: data.builds.length, tiers };
+  return { list: OPEN_TIER_LIST, source: data.list === 'compositions' ? 'hsreplay' : 'firestone', fetchedAt: data.updatedAt, count: data.builds.length,
+    tiers, ...(data.outdated ? { outdated: true } : {}) };
 }
 
 /**

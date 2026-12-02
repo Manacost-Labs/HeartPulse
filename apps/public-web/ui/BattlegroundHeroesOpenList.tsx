@@ -20,6 +20,7 @@ function SourceNote({ ranking }: { ranking: PublicBattlegroundHeroesRanking | nu
   return <>
     {[ranking.source, ranking.mode === 'duos' ? 'Дуо' : 'Соло', 'Топ 50%'].filter(Boolean).join(' · ')}
     {date ? <> · обновлено <time dateTime={date.iso}>{`${date.date}, ${date.time} МСК`}</time></> : null}
+    {ranking.collecting ? '. HSReplay ещё набирает игры нового патча, поэтому здесь его последний полный рейтинг' : null}
   </>;
 }
 

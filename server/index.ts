@@ -8087,9 +8087,9 @@ app.use('/api', createBattlegroundMinionStatsRouter({
 app.use('/api', createBattlegroundProxyRouter({
   requireAccess: requireBattlegroundsAccess,
   proxyLegacy: proxyLegacyBattlegroundEndpoint,
-  proxyApp: proxyBattlegroundAppEndpoint,
-  proxyExtraLibrary: proxyExtraBattlegroundLibraryEndpoint,
+  proxyApp: proxyBattlegroundAppEndpoint, proxyExtraLibrary: proxyExtraBattlegroundLibraryEndpoint,
   enrichHeroPayload: enrichBattlegroundHeroPayload, heroPowers: () => originalCardTexts.heroPowers(2_000),
+  retiredMinions: () => originalCardTexts.retiredMinions(2_000),
 }));
 
 const upstreamDataHealth = createUpstreamDataHealthMonitor({

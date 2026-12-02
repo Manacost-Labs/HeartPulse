@@ -18,6 +18,8 @@ test('Next BG tier list keeps its public teaser separate from subscriber data an
   let tierStatus = 200;
   // Lists whose protected answer fails (503) or comes back with nothing in it (200, no entries).
   const failingLists = new Set(); const emptyLists = new Set();
+  // Strategy sources whose list the server marks as made before the current patch.
+  const outdatedSources = new Set();
   let malformedAuthResponsesRemaining = 0;
   let failedSubscriptionResponsesRemaining = 0;
   const reservation = http.createServer();
@@ -70,6 +72,7 @@ test('Next BG tier list keeps its public teaser separate from subscriber data an
           : tierStatus !== 200 || failingLists.has(list) ? { error: 'Данные временно недоступны' }
             : emptyLists.has(list) ? { list, count: 0, tiers: {} }
               : { list, count: 1,
+                ...(list === 'strategies' && outdatedSources.has(url.searchParams.get('source')) ? { outdated: true } : {}),
                 tiers: { S: [{ key: 'fx', title: 'Фикстура', name: 'Фикстура', tier: 'S', dbfId: 1 }], A: [], B: [], C: [], D: [] } });
       } else if (/^\/(?:menu\/|tier-marks\/|wallpaper\/|fonts\/|ad\/|hearthpulse-logo\.webp$|favicon(?:-\d+)?\.(?:png|ico)$|apple-touch-icon\.png$)/.test(url.pathname)) {
         const mime = url.pathname.endsWith('.woff2') ? 'font/woff2'
@@ -170,6 +173,19 @@ test('Next BG tier list keeps its public teaser separate from subscriber data an
     await page.goto(`${nextOrigin}/battlegrounds/tier-list/?list=strategies&source=hsreplay`, { waitUntil: 'networkidle2' });
     await page.waitForSelector(`${PAID} [data-tour-id="bg-tier-list-strategy"][aria-pressed="true"]`, { timeout: 10000 });
     assert.equal(await page.$(OPEN_LOCKS), null, 'a good answer replaces the open view');
+    assert.equal(await page.$(`${PAID} .bg-tierlist__outdated`), null, 'a current list has no note');
+    // Right after a patch HSReplay still serves the old builds: the list says so and offers the other source.
+    outdatedSources.add('hsreplay');
+    const errorsBeforeNote = errors.length;
+    await page.goto(`${nextOrigin}/battlegrounds/tier-list/?list=strategies&source=hsreplay`, { waitUntil: 'networkidle2' });
+    const note = await page.waitForSelector(`${PAID} .bg-tierlist__outdated`, { timeout: 10000 });
+    assert.match(await note.evaluate(node => node.textContent), /^Сборки HSReplay — с прошлого патча: .+Показать Firestone$/);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'the note fits a 320 px screen');
+    await page.click(`${PAID} .bg-tierlist__outdated-action`);
+    await page.waitForFunction(paid => !document.querySelector(`${paid} .bg-tierlist__outdated`), { timeout: 10000 }, PAID);
+    assert.ok(tierRequests.some(query => query.includes('list=strategies') && query.includes('source=firestone')), 'Firestone is read');
+    assert.match(await page.evaluate(() => location.search), /source=firestone/, 'and kept in the address');
+    assert.deepEqual(errors.slice(errorsBeforeNote), []);
     await page.close();
   } finally {
     if (browser) await browser.close();

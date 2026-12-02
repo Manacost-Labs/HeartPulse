@@ -54,6 +54,8 @@ export type PublicBattlegroundBuilds = {
   updatedAt: string | null;
   source: string;
   warning?: 'stale' | 'fallback';
+  /** Made before the current patch: most builds use minions the tavern no longer offers (`battlegroundBuildsOutdated`). */
+  outdated?: true;
   builds: PublicBuild[];
 };
 
