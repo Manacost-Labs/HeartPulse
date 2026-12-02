@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import express from 'express';
-import { createPublicResourceRouter } from '../server/publicResourceRoutes.js';
+import { createPublicResourceRouter, sniffedImageType } from '../server/publicResourceRoutes.js';
 
 const compressedPayload = JSON.stringify({
   cards: Array.from({ length: 500 }, (_, index) => ({
@@ -243,6 +243,39 @@ try {
     new Promise<void>((resolve, reject) => forbiddenServer.close(error => error ? reject(error) : resolve())),
     new Promise<void>((resolve, reject) => redirectServer.close(error => error ? reject(error) : resolve())),
   ]);
+}
+
+// Blizzard's card CDN sends its PNG renders as `application/octet-stream` (a new hero's portrait in the hero library):
+// the proxy serves them by the type their bytes have, and nothing that is not an image; other sources stay strict.
+{
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
+  const html = new TextEncoder().encode('<!doctype html><script>alert(1)</script>');
+  assert.equal(sniffedImageType(png), 'image/png');
+  assert.equal(sniffedImageType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0])), 'image/jpeg');
+  assert.equal(sniffedImageType(new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50])), 'image/webp');
+  assert.equal(sniffedImageType(html), null);
+  const octet = (body: Uint8Array) => new Response(Buffer.from(body), { status: 200, headers: { 'Content-Type': 'application/octet-stream' } });
+  const app = express();
+  app.use('/api', createPublicResourceRouter({
+    fetchResource: async url => octet(url.includes('/hearthstone/page') ? html : png),
+  }));
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const base = `http://127.0.0.1:${address.port}/api/public-resource`;
+  try {
+    const portrait = await fetch(`${base}/blizzard/hearthstone/ed170ca9.png`);
+    assert.equal(portrait.status, 200);
+    assert.equal(portrait.headers.get('content-type'), 'image/png');
+    assert.equal(portrait.headers.get('x-content-type-options'), 'nosniff');
+    assert.deepEqual(new Uint8Array(await portrait.arrayBuffer()), png);
+    assert.equal((await fetch(`${base}/blizzard/hearthstone/page.png`)).status, 502, 'bytes that are no image are refused');
+    assert.equal((await fetch(`${base}/wiki/images/Card.png`)).status, 502, 'a source that types its images stays strict');
+    assert.equal((await fetch(`${base}/blizzard/other/x.png`)).status, 400, 'only the card renders of the CDN');
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
 }
 
 console.log('public resource route tests passed');

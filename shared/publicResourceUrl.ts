@@ -1,6 +1,8 @@
 export type PublicResourceSource = {
   origin: string;
   allowedPathPrefixes: readonly string[];
+  /** The source sends its images as `application/octet-stream`: the proxy names the type from the file's bytes. */
+  untypedImages?: boolean;
 };
 
 export const PUBLIC_RESOURCE_SOURCES = {
@@ -36,6 +38,7 @@ export const PUBLIC_RESOURCE_SOURCES = {
   blizzard: {
     origin: 'https://d15f34w2p8l1cc.cloudfront.net',
     allowedPathPrefixes: ['/hearthstone/'],
+    untypedImages: true,
   },
 } as const satisfies Record<string, PublicResourceSource>;
 
