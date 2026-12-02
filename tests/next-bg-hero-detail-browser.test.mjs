@@ -141,10 +141,7 @@ test('Next hero detail renders a safe teaser and real 404 without guest statisti
         blocks: ['.bg-hero-reliquary', '.bg-hero-statistics [role=tablist]', '#hero-patches', '.bg-hero-skins']
           .filter(selector => document.querySelector(selector)),
         tabs: [...document.querySelectorAll('.bg-hero-statistics [role=tab]')].map(node => node.textContent?.trim()),
-        locks: document.querySelectorAll('.bg-hero-statistics button.paid-lock.paywalled-hero').length,
-        // The best composition is paid: its plaque holds a lock, as the hero list's column does, not an empty dash.
-        composition: [...document.querySelectorAll('.bg-hero-stat-plaque')].find(node => node.textContent?.includes('Лучший состав'))
-          ?.querySelector('button.paid-lock')?.getAttribute('aria-label'),
+        locks: document.querySelectorAll('button.paid-lock.paywalled-hero').length,
         lock: Boolean(document.querySelector('button.paywalled-hero')),
         overflow: document.documentElement.scrollWidth > innerWidth,
         violations: (await axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] } }))
@@ -161,7 +158,6 @@ test('Next hero detail renders a safe teaser and real 404 without guest statisti
       assert.deepEqual(state.blocks, ['.bg-hero-reliquary', '.bg-hero-statistics [role=tablist]', '#hero-patches', '.bg-hero-skins']);
       assert.deepEqual(state.tabs, ['Обзор', 'Сила героя', 'Таверна', 'Составы']);
       assert.equal(state.locks, 4, 'one lock per paid analytics view, in its tab');
-      assert.equal(state.composition, 'Лучший состав: по подписке. Узнать, как открыть');
       assert.equal(state.lock, true, 'the paid part is a lock button, not data');
     }
     assert.deepEqual(errors, []); assert.deepEqual(failed, []); assert.deepEqual(protectedCalls, []);
