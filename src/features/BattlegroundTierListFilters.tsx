@@ -50,6 +50,16 @@ export function minionFilters({ races, taverns, race, onRace, tavern, onTavern }
 }
 
 /** The source of the strategy list; the choice is kept in the address. */
+const STRATEGY_SOURCE_LABELS: Record<BattlegroundStrategySource, string> = { firestone: 'Firestone', hsreplay: 'HSReplay' };
+
+/** Picks the strategies source and keeps it in the address. */
+function selectStrategySource(entry: BattlegroundStrategySource, onSource: (source: BattlegroundStrategySource) => void): void {
+  onSource(entry);
+  const params = new URLSearchParams(window.location.search);
+  params.set('source', entry);
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params.toString()}`);
+}
+
 export function strategyFilters({ source, onSource }: {
   source: BattlegroundStrategySource;
   onSource: (source: BattlegroundStrategySource) => void;
@@ -58,18 +68,32 @@ export function strategyFilters({ source, onSource }: {
     primary: (
       <TierListChoices label="Источник стратегий">
         {(['firestone', 'hsreplay'] as const).map(entry => (
-          <TierListChoice key={entry} active={source === entry} onClick={() => {
-            onSource(entry);
-            const params = new URLSearchParams(window.location.search);
-            params.set('source', entry);
-            window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params.toString()}`);
-          }}>
-            {entry === 'firestone' ? 'Firestone' : 'HSReplay'}
+          <TierListChoice key={entry} active={source === entry} onClick={() => selectStrategySource(entry, onSource)}>
+            {STRATEGY_SOURCE_LABELS[entry]}
           </TierListChoice>
         ))}
       </TierListChoices>
     ),
   };
+}
+
+/**
+ * A strategies list made before the current patch (the server marks it `outdated`: most builds use minions the tavern
+ * no longer offers). A source publishes its builds for a new patch days after it; the other source may have them.
+ */
+export function OutdatedStrategiesNote({ source, onSource }: {
+  source: BattlegroundStrategySource;
+  onSource: (source: BattlegroundStrategySource) => void;
+}) {
+  const other = source === 'hsreplay' ? 'firestone' : 'hsreplay';
+  return (
+    <p className="bg-tierlist__outdated" role="note">
+      Сборки {STRATEGY_SOURCE_LABELS[source]} — с прошлого патча: в большинстве из них есть существа, которых больше нет в таверне.{' '}
+      <button type="button" className="bg-tierlist__outdated-action" onClick={() => selectStrategySource(other, onSource)}>
+        Показать {STRATEGY_SOURCE_LABELS[other]}
+      </button>
+    </p>
+  );
 }
 
 /** Size, view, rating range and period of the trinket list; every choice is kept in the address. */

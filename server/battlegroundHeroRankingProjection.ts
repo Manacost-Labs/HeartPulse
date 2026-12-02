@@ -41,11 +41,23 @@ export type PublicBattlegroundHeroRanking = {
   updatedAt: string | null;
   source: string;
   warning?: 'stale';
+  /**
+   * The source answered for the current patch with too few figures (as right after a patch) and serves its last
+   * full ranking: the figures are of the previous patch.
+   */
+  collecting?: true;
   heroes: PublicBattlegroundHeroRankingEntry[];
 };
 
 const record = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+/** The Battlegrounds service keeps its last good copy when a refresh has too few figures (`fill rate`, `too few rows`). */
+function sourceIsCollecting(root: Record<string, unknown>): boolean {
+  const status = record(root.status);
+  return status.cached_after_failure === true && /fill rate|too few rows/i.test(String(status.last_refresh_error ?? ''));
+}
+
 const list = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
 const round = (value: number, digits: number): number => Number(value.toFixed(digits));
 
@@ -138,6 +150,7 @@ export function projectBattlegroundHeroRanking(
     updatedAt: fetchedAt && Number.isFinite(Date.parse(fetchedAt)) ? new Date(fetchedAt).toISOString() : null,
     source: 'HSReplay',
     ...(warning ? { warning } : {}),
+    ...(sourceIsCollecting(root) ? { collecting: true as const } : {}),
     heroes,
   };
 }

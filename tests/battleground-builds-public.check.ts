@@ -235,3 +235,41 @@ test('the guarded /api/bg/tier-lists and /api/bg-comps stay closed to a guest an
     await close(api.server);
   }
 });
+
+test('a list made before the current patch (most builds use retired minions) is marked outdated, open and subscriber alike', async () => {
+  const cardIds = (payload: unknown) => Object.values((payload as { tiers: Record<string, unknown[]> }).tiers).flat()
+    .flatMap(build => [...((build as { coreCards?: unknown[] }).coreCards ?? []), ...((build as { additionalCards?: unknown[] }).additionalCards ?? [])])
+    .map(card => Number((card as { dbfId: unknown }).dbfId));
+  const serve = async (retired: ReadonlySet<number>) => {
+    const app = express();
+    app.use('/api', createBattlegroundProxyRouter({
+      requireAccess: (_request, _response, next) => next(),
+      proxyLegacy: () => undefined,
+      proxyApp: async (_request, response, _path, enrich) => {
+        const raw = buildSourcePayload('hsreplay');
+        response.json(enrich ? await enrich(raw) : raw);
+      },
+      proxyExtraLibrary: () => undefined,
+      enrichHeroPayload: payload => payload,
+      loadBuildsSource: async list => buildSourcePayload(sourceOf(list)),
+      buildsFallbackDir: null,
+      retiredMinions: async () => retired,
+    }));
+    return listen(app);
+  };
+  const stale = await serve(new Set(cardIds(buildSourcePayload('hsreplay'))));
+  const open = await (await fetch(`${stale.origin}/api/bg/tier-lists/public?list=compositions`)).json();
+  assert.equal(open.outdated, true);
+  assert.equal(parsePublicBattlegroundBuilds(open, 'compositions')?.outdated, true, 'the page keeps the mark');
+  assert.deepEqual(leaks(JSON.stringify(open)), []);
+  const guarded = await (await fetch(`${stale.origin}/api/bg/tier-lists?list=strategies&source=hsreplay`)).json();
+  assert.equal(guarded.outdated, true, 'the subscriber list carries the same mark');
+  await close(stale.server);
+
+  const fresh = await serve(new Set([1]));
+  const current = await (await fetch(`${fresh.origin}/api/bg/tier-lists/public?list=compositions`)).json();
+  assert.equal('outdated' in current, false, 'a list of current minions has no mark');
+  assert.equal('outdated' in await (await fetch(`${fresh.origin}/api/bg/tier-lists?list=strategies&source=hsreplay`)).json(), false);
+  assert.equal(parsePublicBattlegroundBuilds(current, 'compositions')?.outdated, undefined);
+  await close(fresh.server);
+});

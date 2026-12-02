@@ -33,6 +33,8 @@ export type PublicBattlegroundBuilds = {
   list: BuildsList;
   updatedAt: string | null;
   source: string;
+  /** Made before the current patch: most builds use minions the tavern no longer offers. */
+  outdated?: true;
   builds: PublicBuildRow[];
 };
 
@@ -102,6 +104,7 @@ export function parsePublicBattlegroundBuilds(raw: unknown, list: BuildsList): P
   return {
     list, builds, source: text(data.source, 40),
     updatedAt: updatedAt && Number.isFinite(Date.parse(updatedAt)) ? updatedAt : null,
+    ...(data.outdated === true ? { outdated: true as const } : {}),
   };
 }
 

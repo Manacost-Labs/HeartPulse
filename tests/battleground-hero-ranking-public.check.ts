@@ -374,3 +374,17 @@ test('GET /bg/heroes/public/:dbfId carries the statistics, keeps the last copy a
     await close(service.server);
   }
 });
+
+test('a source that kept its last full ranking for lack of figures (as right after a patch) marks the ranking collecting', () => {
+  const withStatus = (status: Record<string, unknown>) => ({ ...buildHeroCatalog('TOP_50_PERCENT', 'solo'), status });
+  const collecting = projectBattlegroundHeroRanking(withStatus({ cached_after_failure: true, serving_cached_dataset: true,
+    last_refresh_error: 'source contract failed: avg_placement fill rate 6.78% below 70%; tier fill rate 6.78% below 70%' }), 'solo')!;
+  assert.equal(collecting.collecting, true);
+  assert.equal(parsePublicBattlegroundHeroesRanking(collecting, 'solo')?.collecting, true, 'the page keeps the mark');
+  // A refresh that failed for another reason (the source did not answer) says nothing about the patch.
+  const failed = projectBattlegroundHeroRanking(withStatus({ cached_after_failure: true, last_refresh_error: 'HTTP 503' }), 'solo')!;
+  assert.equal('collecting' in failed, false);
+  assert.equal('collecting' in projectBattlegroundHeroRanking(withStatus({ cached_after_failure: false,
+    last_refresh_error: 'fill rate 6.78% below 70%' }), 'solo')!, false, 'a fresh ranking is not marked');
+  assert.equal(parsePublicBattlegroundHeroesRanking(failed, 'solo')?.collecting, undefined);
+});

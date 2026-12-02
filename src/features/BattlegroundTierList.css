@@ -13,6 +13,30 @@
 
 .bg-tierlist__error { margin-top: 1rem; }
 
+.bg-tierlist__outdated {
+  margin: 0.75rem 0 0;
+  color: var(--bg-muted, #735e49);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.bg-tierlist__outdated-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bg-violet-dark, #3d2335);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.bg-tierlist__outdated-action:focus-visible {
+  outline: 2px solid var(--bg-violet, #8f536d);
+  outline-offset: 2px;
+}
+
 .bg-tierlist__tier {
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr);

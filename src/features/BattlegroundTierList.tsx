@@ -14,7 +14,7 @@ import { BattlegroundLoadError } from './BattlegroundsSkeletons';
 import { BattlegroundTierListSkeleton } from './BattlegroundTierListSkeleton';
 import { MemoBattlegroundTierCard } from './BattlegroundTierCard';
 import { BattlegroundTierListLightbox } from './BattlegroundTierListLightbox';
-import { minionFilters, strategyFilters, trinketFilters, type TierListFilters } from './BattlegroundTierListFilters';
+import { minionFilters, OutdatedStrategiesNote, strategyFilters, trinketFilters, type TierListFilters } from './BattlegroundTierListFilters';
 import {
   BG_TIER_VISIBLE_STEP, bgLightboxItem, bgTierInitialVisible, bgStrategyLightboxItems, type BattlegroundLightboxItem,
 } from './battlegroundTierListItems';
@@ -189,6 +189,8 @@ export function BattlegroundTierList({ source = liveBattlegroundTierListSource, 
         <h2 id="bg-tierlist-title" className="sr-only">{listTitle}</h2>
         <TierListToolbar list={activeList} onList={selectList} meta={meta} primary={filters.primary} secondary={filters.secondary}
           locked={locked ? LOCKED_LISTS : undefined} lockedClassName="paywalled-builds" offerOpen={offer} />
+        {ready && activeList === 'strategies' && activeData?.outdated === true
+          && <OutdatedStrategiesNote source={state.source} onSource={value => patch({ source: value })} />}
         {paywall && offer && (
           <PaywallGate active presentation="inline" headingLevel="h2"
             title="Тир-листы существ, заклинаний и аксессуаров доступны подписчикам" {...paywall} />

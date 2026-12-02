@@ -5,6 +5,7 @@ import type { PublicHeroRankingMode } from './battlegroundHeroRankingProjection.
 import { createBattlegroundBuildsLoader, createBattlegroundBuildsRouter } from './battlegroundBuildsPublicRoutes.js';
 import type { PublicBuildList } from './battlegroundBuildsPublicProjection.js';
 import { withBattlegroundHeroPowerTexts, type BattlegroundHeroPowerCard } from './battlegroundHeroPowerTexts.js';
+import { battlegroundBuildsOutdated } from './battlegroundRetiredMinions.js';
 
 type PayloadEnricher = (payload: any) => any;
 type ProxyHandler = (request: Request, response: Response, upstreamPath: string, enrich?: PayloadEnricher) => unknown;
@@ -23,6 +24,8 @@ export type BattlegroundProxyRouterDependencies = {
   buildsFallbackDir?: string | null;
   /** HearthstoneJSON's hero powers by dbfId: the hero routes print their texts, not the source's. */
   heroPowers?: () => Promise<ReadonlyMap<number, BattlegroundHeroPowerCard>>;
+  /** Minions the tavern no longer offers: a builds list made mostly of them is marked `outdated` (open and subscriber). */
+  retiredMinions?: () => Promise<ReadonlySet<number>>;
 };
 
 export function compactBattlegroundHeroCompositionsPayload(payload: any): any {
@@ -65,6 +68,7 @@ export function createBattlegroundProxyRouter(dependencies: BattlegroundProxyRou
   router.use(createBattlegroundBuildsRouter({
     loadSource: dependencies.loadBuildsSource ?? createBattlegroundBuildsLoader(),
     fallbackDir: dependencies.buildsFallbackDir,
+    retiredMinions: dependencies.retiredMinions,
     onError: error => console.error('[bg builds public] upstream failed:', (error as Error)?.message ?? error),
   }));
   const legacyRoutes: Array<[string, string]> = [
@@ -87,8 +91,15 @@ export function createBattlegroundProxyRouter(dependencies: BattlegroundProxyRou
   for (const [route, upstream] of legacyRoutes) {
     router.get(route, dependencies.requireAccess, (request, response) => dependencies.proxyLegacy(request, response, upstream));
   }
+  const { retiredMinions } = dependencies;
+  // The subscriber's builds lists carry the same mark as the open ones.
+  const markOutdatedBuilds = retiredMinions ? async (payload: unknown) => {
+    const answer = payload && typeof payload === 'object' ? payload as Record<string, unknown> : null;
+    if (answer?.list !== 'strategies' || !battlegroundBuildsOutdated(answer, await retiredMinions())) return payload;
+    return { ...answer, outdated: true };
+  } : undefined;
   for (const [route, upstream] of applicationRoutes) {
-    const enrich = route === '/bg/heroes' ? withPowerTexts : undefined;
+    const enrich = route === '/bg/heroes' ? withPowerTexts : route === '/bg/tier-lists' ? markOutdatedBuilds : undefined;
     router.get(route, dependencies.requireAccess, (request, response) => dependencies.proxyApp(request, response, upstream, enrich));
   }
   router.get('/bg/heroes/compositions', dependencies.requireAccess, (request, response) => dependencies.proxyApp(
