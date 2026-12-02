@@ -451,6 +451,19 @@ a.fun-deck-tile:focus-visible { outline: 2px solid #f1c66d; outline-offset: -2px
 
 .fun-deck-rowcard__identity p { color: var(--fun-muted); font-size: 0.75rem; }
 
+/* A card's decks link the archetype page from the title. */
+.fun-deck-title-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(235 205 160 / 0.45);
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--motion-fast) var(--motion-ease), color var(--motion-fast) var(--motion-ease);
+}
+
+.fun-deck-title-link:hover { color: #ffd98a; text-decoration-color: currentColor; }
+
+.fun-deck-title-link:focus-visible { outline: 2px solid #ffd98a; outline-offset: 2px; border-radius: 2px; }
+
 .fun-deck-rowcard__why { margin-top: 4px; }
 
 .fun-deck-rowcard__why li {

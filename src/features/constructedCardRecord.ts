@@ -80,6 +80,8 @@ export type ConstructedDeck = {
   title: string;
   archetype?: string | null;
   archetypeLabel?: string | null;
+  /** Archetype page slug; the server sends it only for archetypes the page catalog lists. */
+  archetypeSlug?: string | null;
   className?: string | null;
   deckCode: string;
   source?: string | null;

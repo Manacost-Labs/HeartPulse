@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { encode } from '@firestone-hs/deckstrings';
 import express, { type RequestHandler } from 'express';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -262,6 +263,28 @@ assert.equal(archetypeLabel('Blorp Even Warlock', { 'even warlock': 'Чётны�
 assert.equal(archetypeLabel('Pain Warlock', archetypeFallbackTranslations()), 'Чернокнижник на самоуроне');
 assert.equal(archetypeLabel('Renathal Big Warlock', archetypeFallbackTranslations()), 'Ренатал Большой Чернокнижник');
 assert.equal(constructedDecksContainingCard([{ ...decodedDecks[0], deck_code: decodedDecks[0].deckCode, format: 'Wild' }], { dbf: 119705 }, 'standard').length, 0);
+
+// «Копировать код» on a card page imports the deck into the game, so a deck
+// the game cannot build must not be offered. Metastats sends partial lists
+// (10–28 cards); Renathal and Timethief Rafaam decks hold 40, Azalina's 20.
+const sizedDeckRow = (id: string, cards: Array<[number, number]>) => ({
+  id, source_id: 'metastats_decks', archetype: 'Mill Rogue', class: 'Rogue', format: 'Standard',
+  deck_code: encode({ format: 2, heroes: [930], cards }), updated_at: '2026-12-01T10:00:00Z',
+});
+const fillerCards = (count: number, firstDbf: number): Array<[number, number]> =>
+  Array.from({ length: count }, (_, index) => [firstDbf + index, 1]);
+const sizedDecks = constructedDecksContainingCard([
+  sizedDeckRow('full-30', [[500, 2], ...fillerCards(28, 1000)]),
+  sizedDeckRow('partial-19', [[500, 1], ...fillerCards(18, 1000)]),
+  sizedDeckRow('partial-29', [[500, 1], ...fillerCards(28, 1000)]),
+  sizedDeckRow('renathal-40', [[500, 2], [79767, 1], ...fillerCards(37, 1000)]),
+  sizedDeckRow('renathal-38', [[500, 2], [79767, 1], ...fillerCards(35, 1000)]),
+  sizedDeckRow('rafaam-40', [[500, 1], [119432, 1], ...fillerCards(38, 1000)]),
+  sizedDeckRow('azalina-20', [[500, 2], [126055, 1], ...fillerCards(17, 1000)]),
+  sizedDeckRow('azalina-30', [[500, 2], [126055, 1], ...fillerCards(27, 1000)]),
+], { dbf: 500 }, 'standard');
+assert.deepEqual(sizedDecks.map(deck => deck.id), ['full-30', 'renathal-40', 'rafaam-40', 'azalina-20'],
+  'a card page lists only decks of the size the game accepts');
 
 const detailWithPatches = enrichConstructedCardPatches({
   wiki: {

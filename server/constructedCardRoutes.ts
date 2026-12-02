@@ -122,6 +122,8 @@ type DataServiceDependencies = {
   patchesUrl?: string;
   constructedDecksUrl?: string;
   getArchetypeTranslations?: () => Promise<Record<string, string>>;
+  /** Archetype page slugs of a format keyed by lower-case English archetype name. */
+  getArchetypeSlugs?: (format: ConstructedCardFormat) => Promise<ReadonlyMap<string, string>>;
   stateDirectory?: string;
   now?: () => number;
   maxCatalogStaleMs?: number;
@@ -372,6 +374,21 @@ export function completeConstructedCatalog(payloads: JsonRecord[]): JsonRecord[]
   return completeConstructedCatalogCandidate(payloads).cards;
 }
 
+/** Cards that change the size of a constructed deck, by DBF id. */
+const DECK_SIZE_BY_CARD_DBF = new Map<number, number>([
+  [79767, 40], // Prince Renathal
+  [111689, 40], // Prince Renathal (Core)
+  [119432, 40], // Timethief Rafaam
+  [126055, 20], // Azalina Soulsever
+]);
+
+/** True when a deckstring lists exactly as many cards as the game requires. */
+export function constructedDeckIsComplete(cards: ReadonlyArray<readonly [number, number]>): boolean {
+  const total = cards.reduce((sum, [, count]) => sum + count, 0);
+  const required = cards.reduce((size, [dbf]) => DECK_SIZE_BY_CARD_DBF.get(dbf) ?? size, 30);
+  return total === required;
+}
+
 function deckFormatMatches(row: JsonRecord, decodedFormat: number, format: ConstructedCardFormat): boolean {
   const explicit = String(row?.format ?? '').trim().toLowerCase();
   if (explicit === 'standard' || explicit === 'wild') return explicit === format;
@@ -394,6 +411,8 @@ export function constructedDecksContainingCard(
     try {
       const decoded = decode(deckCode);
       if (!deckFormatMatches(row, decoded.format, format) || !decoded.cards.some(([cardDbf]) => cardDbf === dbf)) return [];
+      // «Копировать код» imports the deck into the game; a partial list cannot be built there.
+      if (!constructedDeckIsComplete(decoded.cards)) return [];
     } catch {
       return [];
     }
@@ -759,11 +778,16 @@ export function createConstructedCardDataService(dependencies: DataServiceDepend
     detail: JsonRecord,
     collection: ConstructedCardCollection,
   ): Promise<{ value: JsonRecord; partial: boolean; warning: string | null }> => {
-    const [patches, deckRows, archetypeTranslations] = await Promise.all([
+    const [patches, deckRows, archetypeTranslations, archetypeSlugs] = await Promise.all([
       loadPatches(),
       loadDeckRows(),
       dependencies.getArchetypeTranslations?.().catch(() => archetypeFallbackTranslations())
         ?? Promise.resolve(archetypeFallbackTranslations()),
+      // A slow archetype catalog only costs the links, never the card page.
+      dependencies.getArchetypeSlugs
+        ? withDeadline(dependencies.getArchetypeSlugs(format), 1_500, `constructed-cards:archetype-slugs:${format}`, dependencies.onDeadline)
+          .catch(() => new Map<string, string>())
+        : Promise.resolve(new Map<string, string>()),
     ]);
     const catalogIds = new Set(collection.cards.map(card => String(card?.card_id ?? '').trim().toUpperCase()).filter(Boolean));
     const rawRelatedCards = (Array.isArray(detail?.wiki?.related_cards) ? detail.wiki.related_cards : [])
@@ -796,7 +820,11 @@ export function createConstructedCardDataService(dependencies: DataServiceDepend
     return {
       value: {
         ...enriched,
-        decks: decks.map(deck => ({ ...deck, archetypeLabel: deckLabels.get(deck.archetype || deck.title) })),
+        decks: decks.map(deck => ({
+          ...deck,
+          archetypeLabel: deckLabels.get(deck.archetype || deck.title),
+          archetypeSlug: archetypeSlugs.get((deck.archetype ?? '').toLowerCase()) ?? null,
+        })),
       },
       partial: patches.degraded || deckRows.degraded,
       warning: warnings.join(' ') || null,

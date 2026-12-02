@@ -64,7 +64,13 @@ export type DeckViewCardProps = {
   heading?: 'h2' | 'h3';
   /** Adds the deck code as text, folded under «Показать код» (archetype builds): it is in the page, not only in the copy button. */
   showCode?: boolean;
+  /** Archetype page of the deck: the title becomes a link to it (a card's decks). */
+  titleHref?: string | null;
 };
+
+function DeckTitle({ title, href }: { title: string; href?: string | null }) {
+  return href ? <a className="fun-deck-title-link" href={href}>{title}</a> : <>{title}</>;
+}
 
 function fullSubtitle(subtitle: string, view: DeckView): string {
   return view.data?.deckSizeLimit === 40 ? `${subtitle} · 40 карт` : subtitle;
@@ -93,7 +99,7 @@ export function DeckTileCard(props: DeckViewCardProps) {
       <header className="fun-deck-tiles__head">
         <img src={icon} alt="" width="34" height="34" loading="lazy" decoding="async" />
         <div>
-          <Heading title={title}>{title}</Heading>
+          <Heading title={title}><DeckTitle title={title} href={props.titleHref} /></Heading>
           <p><span>{fullSubtitle(props.subtitle, view)}</span>{badge ? <strong>{badge}</strong> : null}</p>
         </div>
       </header>
@@ -123,7 +129,7 @@ export function DeckRowCard(props: DeckViewCardProps) {
         <div className="fun-deck-rowcard__identity">
           <span className="fun-deck-rowcard__hero"><img src={icon} alt="" width="40" height="40" loading="lazy" decoding="async" /></span>
           <div>
-            <Heading>{title}</Heading>
+            <Heading><DeckTitle title={title} href={props.titleHref} /></Heading>
             <p>{fullSubtitle(props.subtitle, view)}{badge ? <strong>{badge}</strong> : null}</p>
             <Tags tags={tags} label={tagsLabel} className="fun-deck-rowcard__why" />
           </div>

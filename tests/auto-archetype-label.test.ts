@@ -53,3 +53,14 @@ test('built-in labels win over BlizzCore rows, manual rows win over both', () =>
 test('an unknown stem of a fused name keeps its original spelling', () => {
   assert.deepEqual(autoArchetypeLabel('J-Lock'), { label: 'J Чернокнижник', unknown: ['J'] });
 });
+
+test('deck-site names on card pages read in Russian', () => {
+  assert.equal(label('Troublemaker Rogue'), 'Смутьян Разбойник');
+  assert.equal(label('Azalina Priest'), 'Азалина Жрец');
+  assert.equal(label('Coin Rogue'), 'Разбойник на монетках');
+  assert.equal(label('Rainbow Hand Buff Death Knight'), 'Радужный Хэндбафф Рыцарь смерти');
+  assert.equal(label('Ramp Druid'), 'Рамп Друид');
+  assert.equal(label('Alexstrasza Rogue'), 'Алекстраза Разбойник');
+  assert.equal(label('UUB Egg Death Knight'), 'Кхелос Рыцарь смерти (UUB)');
+  assert.equal(label('BBB Control Death Knight'), 'Контроль Рыцарь смерти (BBB)');
+});

@@ -7351,7 +7351,7 @@ const constructedCardDataService = createConstructedCardDataService({
   patchesUrl: `${DATASET_API_ORIGIN}/api/patches?limit=500`,
   constructedDecksUrl: `${DATASET_API_ORIGIN}/v1/constructed/decks`,
   getArchetypeTranslations: () => getStandardArchetypeTranslations().then(result => result.map),
-  stateDirectory: DATA_DIR,
+  getArchetypeSlugs: format => loadConstructedArchetypeCatalog(format).then(catalog => new Map(catalog.items.map(item => [item.archetype.toLowerCase(), item.slug]))), stateDirectory: DATA_DIR,
   cacheTtlMs: EXTERNAL_DATASET_CACHE_MS,
   onHistoryError: error => console.error(
     '[constructed-cards] history snapshot failed:',
