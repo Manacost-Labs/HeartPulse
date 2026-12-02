@@ -614,6 +614,7 @@
         "tests/deck-views-sitewide-browser.test.mjs",
         "tests/card-assemble-browser.test.mjs",
         "tests/next-admin-entitlements-browser.test.mjs",
+        "tests/next-global-search-focus-browser.test.mjs",
         "tests/next-arena-guest-paywall-browser.test.mjs",
         "tests/next-standard-guest-paywall-browser.test.mjs",
         "tests/next-modal-isolation-browser.test.mjs",

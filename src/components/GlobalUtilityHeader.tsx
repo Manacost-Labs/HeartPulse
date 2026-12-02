@@ -188,7 +188,15 @@ export default function GlobalUtilityHeader({
   return (
     <header ref={rootRef} className="global-utility-header" aria-label="Глобальный поиск и помощь">
       <div className="global-utility-header__inner">
-        <div className="global-search">
+        <div
+          className="global-search"
+          // Tab past the search closes its list, which would cover the buttons Tab reaches next. A press inside
+          // the list moves focus nowhere (relatedTarget null); the outside-pointer handler covers presses elsewhere.
+          onBlur={event => {
+            const next = event.relatedTarget as Node | null;
+            if (next && !event.currentTarget.contains(next)) setSearchOpen(false);
+          }}
+        >
           <Search size={17} aria-hidden="true" className="global-search__icon" />
           <input
             ref={searchInputRef}
