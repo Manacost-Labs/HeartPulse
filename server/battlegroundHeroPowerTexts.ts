@@ -20,7 +20,18 @@ function record(value: unknown): JsonRecord | null {
 export function battlegroundHeroPowerText(markup: string): string {
   const flat = markup.replace(/\[[xd]\]/gi, '').replace(/\s+/g, ' ').trim();
   const collection = cardCollectionText(cardTextWithoutRepeat(flat));
-  return tightCardPunctuation(collection.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim());
+  return tightCardPunctuation(withoutTags(collection).replace(/\s+/g, ' ').trim());
+}
+
+/** Tags removed until none is left: one pass over `<<b>b>` would leave one. */
+function withoutTags(value: string): string {
+  let current = value;
+  let previous;
+  do {
+    previous = current;
+    current = current.replace(/<[^>]*>/g, '');
+  } while (current !== previous);
+  return current;
 }
 
 /** The Battlegrounds hero powers of a HearthstoneJSON `cards.json`, by dbfId. */
