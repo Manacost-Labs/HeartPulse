@@ -4,6 +4,8 @@ import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+/** Requests whose address matches answer 503 (the source is down). */
+let failing = null;
 
 /**
  * Задерживает ответы API, адрес которых подходит под `match`, до `release()`:
@@ -12,6 +14,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 function holdRequests(page) {
   const holds = [];
   page.on('request', request => {
+    if (failing?.(request.url())) return void request.respond({ status: 503, contentType: 'application/json', body: '{}' }).catch(() => undefined);
     const hold = holds.find(item => item.match(request.url()));
     if (hold) hold.requests.push(request);
     else void request.continue().catch(() => undefined);
@@ -82,6 +85,20 @@ test('leaderboards: returning to a loaded table while another is pending shows i
     standard.release();
     await pause(300);
     await settledOn(page, 'XQN', 'the late Standard answer does not replace Battlegrounds');
+
+    // Таблица другого режима не загрузилась: над прежней таблицей — сообщение, что она прежняя, а не тихая подмена.
+    failing = url => url.includes('/api/leaderboards/table') && url.includes('mode=standard');
+    await page.click('.leaderboards-modes button:nth-child(1)');
+    await page.waitForSelector('.leaderboards-body__main [role="alert"]', { timeout: 10000 });
+    const outage = await page.evaluate(() => {
+      const alert = document.querySelector('.leaderboards-body__main [role="alert"]');
+      const table = document.querySelector('.leaderboards-body__main .leaderboards-table');
+      return { text: alert.textContent, before: Boolean(alert.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING) };
+    });
+    assert.deepEqual(outage, { text: 'Эта таблица не загрузилась, ниже — прежняя. Повторить', before: true });
+    failing = null;
+    await page.click('.leaderboards-modes button:nth-child(3)');
+    await settledOn(page, 'XQN', 'back to Battlegrounds after the outage');
 
     // Поиск набран и стёрт, пока его ответ не пришёл.
     const search = hold(tableRequest(['q=zz']));

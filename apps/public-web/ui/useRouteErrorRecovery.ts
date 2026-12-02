@@ -9,10 +9,18 @@ const OUTDATED_PAGE = {
   action: 'Обновить страницу',
 } as const;
 
+/** The copy when the browser has no connection: a chunk that cannot load is then the network, not a deploy. */
+const OFFLINE_PAGE = {
+  heading: 'Нет соединения',
+  text: 'Страница не загрузилась: пропал интернет. Проверьте соединение и обновите страницу.',
+  action: 'Обновить страницу',
+} as const;
+
 /**
  * What a route `error.tsx` shows and does with its error. It reports the error
  * and offers the way out that can work: a chunk that cannot load means the tab
- * outlived a deploy, and only a full reload brings the new code; any other
+ * outlived a deploy (or, offline, lost the connection), and only a full reload
+ * brings the code; any other
  * failure gets the page's own `copy` and the `retry` Next.js passes to it.
  */
 export function useRouteErrorRecovery(
@@ -22,7 +30,7 @@ export function useRouteErrorRecovery(
   copy: { heading: string; text: string },
 ): { heading: string; text: string; action: string; retry: () => void } {
   useRouteErrorReport(error, scope);
-  return classifyAppError(error) === 'chunk'
-    ? { ...OUTDATED_PAGE, retry: () => window.location.reload() }
-    : { ...copy, action: 'Повторить', retry };
+  if (classifyAppError(error) !== 'chunk') return { ...copy, action: 'Повторить', retry };
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  return { ...(offline ? OFFLINE_PAGE : OUTDATED_PAGE), retry: () => window.location.reload() };
 }

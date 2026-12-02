@@ -64,13 +64,14 @@ export function LeaderboardsView({ initial }: { initial: LeaderboardsInitial }) 
               {selection.player && <LeaderboardPlayerCard name={selection.player} region={selection.region} mode={selection.mode}
                 state={player} me={me} scrollOnOpen={selection.player !== landedPlayer} actions={actions} />}
               <div className="leaderboards-body__main">
+                {/* Above the table: the tabs already name the new choice, and the table below is the previous one. */}
+                {table.status === 'error' && table.value && <p className="leaderboards-muted" role="alert">
+                  Эта таблица не загрузилась, ниже — прежняя. <button type="button" className="leaderboards-player-link" onClick={retry}>Повторить</button>
+                </p>}
                 {table.value
-                  ? <LeaderboardTableView table={table.value} busy={table.status === 'loading'} selectedPlayer={selection.player}
+                  ? <LeaderboardTableView table={table.value} busy={table.status === 'loading'} stale={table.status === 'error'} selectedPlayer={selection.player}
                     targetRank={selection.rank} onPage={page => select({ page })} onPlayer={name => { setLandedPlayer(null); select({ player: name }); }} />
                   : <LeaderboardTableSkeleton />}
-                {table.status === 'error' && table.value && <p className="leaderboards-muted" role="alert">
-                  Не удалось обновить таблицу. <button type="button" className="leaderboards-player-link" onClick={retry}>Повторить</button>
-                </p>}
               </div>
             </div>
           </>}

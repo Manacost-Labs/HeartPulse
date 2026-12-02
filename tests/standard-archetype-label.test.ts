@@ -89,5 +89,10 @@ assert.equal(matchArchetypeTranslation('   ', translations), null);
   assert.deepEqual(labelled.map(row => row.archetypeLabel), ["К'тун Чернокнижник", "К'тун Чернокнижник", 'Смутьян Разбойник',
     'Смутьян Разбойник', 'Айя Разбойник', 'Айя Разбойник', 'Рыцарь смерти Крови на возвещении', 'Рыцарь смерти Крови на возвещении']);
   assert.equal(archetypeIdentity('Troublemaker Rogue'), archetypeIdentity('Two-Bit Rogue'));
+  // HSGuru also cuts «Two-Bit» to «Two»; hearthstone-decks.net says «Stealth» for HSGuru's «Sneaky».
+  const more = disambiguateArchetypeLabels(['Two Rogue', 'Two-Bit Rogue', 'Troublemaker Rogue', 'Sneaky Herald Rogue', 'Stealth Herald Rogue']
+    .map(archetype => ({ archetype, archetypeLabel: archetypeLabel(archetype, {}) })));
+  assert.deepEqual(more.map(row => row.archetypeLabel), ['Смутьян Разбойник', 'Смутьян Разбойник', 'Смутьян Разбойник',
+    'Разбойник на скрытности и возвещении', 'Разбойник на скрытности и возвещении']);
   assert.notEqual(archetypeIdentity('Void Demon Hunter'), archetypeIdentity('Void Soul Demon Hunter'));
 }

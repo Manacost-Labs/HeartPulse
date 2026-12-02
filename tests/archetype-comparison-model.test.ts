@@ -5,7 +5,9 @@ import {
   formatProfileValue,
   intervalAxis,
   matchupBetween,
+  percentileCaption,
   profileComparison,
+  profileVerdict,
   profileSummary,
   sampleVerdict,
   winrateVerdict,
@@ -89,5 +91,20 @@ assert.equal(matchupBetween(table, 'Big Shaman', 'Quest Mage')?.missing, 'pair')
 assert.equal(matchupBetween(table, 'Quest Mage', 'Big Shaman')?.missing, 'archetype');
 assert.equal(matchupBetween(table, 'Big Shaman', 'Zoo Warlock')?.missing, 'opponent');
 assert.equal(matchupBetween(null, 'a', 'b'), null);
+
+// The verdict badge names the side ahead and wears that side's colour on the radar: this archetype red, the opponent blue.
+const verdicts = rows.map(row => profileVerdict(row, 'Биг Шаман', 'Разбойник на вепрях'));
+assert.deepEqual(verdicts.map(verdict => [verdict.label, verdict.color]), [
+  ['Лучше: Биг Шаман', 'red'],
+  ['Лучше: Биг Шаман', 'red'],
+  ['Лучше: Разбойник на вепрях', 'blue'],
+  ['Выше: Биг Шаман', 'red'],
+  ['Вровень', 'gray'],
+]);
+// A percentile is the share of the format's archetypes below the value, not a score out of 100.
+assert.equal(percentileCaption(65), 'выше 65% архетипов');
+assert.equal(percentileCaption(100), 'выше всех');
+assert.equal(percentileCaption(0), 'ниже всех');
+assert.equal(percentileCaption(null), '—');
 
 console.log('archetype comparison model: ok');

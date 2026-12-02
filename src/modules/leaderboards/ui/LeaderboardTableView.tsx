@@ -29,10 +29,12 @@ function Pagination({ table, onPage }: { table: LeaderboardTable; onPage: (page:
  * отдельной ссылкой поверх. Строка места, к которому перешли, подсвечена и
  * прокручена в середину экрана.
  */
-export function LeaderboardTableView({ table, busy, selectedPlayer, targetRank, onPage, onPlayer }: {
+export function LeaderboardTableView({ table, busy, stale = false, selectedPlayer, targetRank, onPage, onPlayer }: {
   table: LeaderboardTable;
   /** Идёт загрузка другой страницы: таблица остаётся на месте приглушённой. */
   busy: boolean;
+  /** The table of an earlier choice, left on screen after the chosen one failed to load: dimmed. */
+  stale?: boolean;
   selectedPlayer: string | null;
   /** Место, к которому перешли. */
   targetRank: number | null;
@@ -46,7 +48,7 @@ export function LeaderboardTableView({ table, busy, selectedPlayer, targetRank, 
     if (hasTarget) target.current?.scrollIntoView({ block: 'center', behavior: preferredScrollBehavior() });
   }, [hasTarget, targetRank]);
   const ratingLabel = board.rated ? LEADERBOARD_RATING_LABELS[board.mode] ?? 'Рейтинг' : null;
-  return <div className="leaderboards-table data-surface" aria-busy={busy || undefined}>
+  return <div className="leaderboards-table data-surface" aria-busy={busy || undefined} data-stale={stale || undefined}>
     <table>
       <caption className="sr-only">{boardTitle(table)}. Нажмите на строку игрока, чтобы открыть историю его места.</caption>
       <colgroup>

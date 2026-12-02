@@ -25,15 +25,24 @@
 
 .hp-varylo .ui-metric-comparison__cell[data-col='delta'] { text-align: start; white-space: normal; }
 
+/* The kit's extra-small type comes out under 10 px here: column names and the key read at 12 px,
+   and a long archetype name wraps instead of losing its end. */
+.hp-varylo .ui-metric-comparison__head,
+.hp-varylo .ui-metric-comparison__key-item { font-size: 0.75rem; }
+
 .hp-varylo .ui-metric-comparison__head .ui-metric-comparison__cell:is([data-col='value'], [data-col='previous']) {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .hp-varylo .ui-metric-comparison__head .ui-metric-comparison__cell[data-col='value'] { color: var(--compare-a); }
 .hp-varylo .ui-metric-comparison__head .ui-metric-comparison__cell[data-col='previous'] { color: var(--compare-b); }
 .hp-varylo .ui-metric-comparison__cell[data-col='previous'] { color: var(--compare-b); font-weight: 700; }
 .hp-varylo .ui-metric-comparison__cell[data-col='value'] { color: var(--compare-a); }
+
+/* The verdict wears the colour of the side ahead, as on the radar: this archetype red, the opponent blue. */
+.hp-varylo .ui-metric-comparison .ui-badge[data-color='red'] { color: var(--compare-a); background: var(--compare-a-soft); }
+.hp-varylo .ui-metric-comparison .ui-badge[data-color='blue'] { color: var(--compare-b); background: var(--compare-b-soft); }
 
 .hp-varylo .ui-metric-comparison .ui-badge {
   height: auto;
@@ -441,7 +450,12 @@
 .profile-radar__ring { fill: none; stroke: rgba(92, 54, 24, 0.18); stroke-dasharray: 3 4; }
 .profile-radar__ring[data-outer] { stroke: rgba(92, 54, 24, 0.42); stroke-dasharray: none; }
 .profile-radar__spoke { stroke: rgba(92, 54, 24, 0.22); }
-.profile-radar__scale { fill: #8a735a; font-size: 11px; }
+.profile-radar__scale { fill: #8a735a; font-size: 14px; }
+
+/* On a phone the radar is drawn at about half size: the ring values grow so they stay at 11 px. */
+@media (max-width: 560px) {
+  .profile-radar__scale { font-size: 20px; }
+}
 .profile-radar__area { fill: color-mix(in srgb, var(--side) 18%, transparent); stroke: var(--side); stroke-width: 2.5; stroke-linejoin: round; }
 .profile-radar__area[data-side='theirs'] { stroke-dasharray: 6 4; }
 .profile-radar__vertex { fill: var(--side); stroke: #fff6dc; stroke-width: 1.5; }
@@ -466,7 +480,7 @@
 
 .profile-percentiles__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 4.4rem;
+  grid-template-columns: minmax(0, 1fr) max-content;
   gap: 0.4rem;
   align-items: center;
 }
