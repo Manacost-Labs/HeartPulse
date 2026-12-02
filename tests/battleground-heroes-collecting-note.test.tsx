@@ -22,9 +22,19 @@ const ranking = (collecting: boolean): PublicBattlegroundHeroesRanking => ({
     games: null, heroPowerName: 'Кровавая ярость', heroPowerText: null, heroPowerImage: null, bestComposition: null, keyMinions: [] }],
 });
 const paywall = { status: 'guest' } as never;
-const text = (collecting: boolean) => renderToStaticMarkup(
+/** The visible text of the markup: tags removed until none is left. */
+function withoutTags(value: string): string {
+  let current = value;
+  let previous;
+  do {
+    previous = current;
+    current = current.replace(/<[^>]*>/g, '');
+  } while (current !== previous);
+  return current;
+}
+const text = (collecting: boolean) => withoutTags(renderToStaticMarkup(
   <BattlegroundHeroesOpenList solo={ranking(collecting)} duos={null} paywall={paywall} onNavigate={() => undefined} />,
-).replace(/<[^>]*>/g, '');
+));
 
 assert.match(text(true),
   /HSReplay · Соло · Топ 50% · обновлено 1 декабря 2026, 20:00 МСК\. HSReplay ещё набирает игры нового патча, поэтому здесь его последний полный рейтинг/);
