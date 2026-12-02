@@ -84,3 +84,22 @@ export function cardRulesText(text: string, original?: string | null): string {
 export function renderTextPlurals<T>(value: T): T {
   return (typeof value === 'string' ? renderCardPlurals(value) : value) as T;
 }
+
+const BARE_RU_PLURAL = /\(([а-яё]+(?:,\s*[а-яё]+){1,2})\)/giu;
+
+/**
+ * Card text as the collection shows it, from the game's markup (HearthstoneJSON keeps it):
+ * `$4` and `#4` are numbers spell damage and healing change, `$a2` and `$d2` a hero power's
+ * attack and armor; `@` starts the in-game variants with counters after the collection text;
+ * `{0}` is a number the game fills in during a match (shown as X); `|4(…)` and a bare
+ * `(форма,формы,форм)` take the noun form for the number before them.
+ */
+export function cardCollectionText(text: string): string {
+  const collection = text.split('@').find(part => part.trim()) ?? '';
+  const counted = renderCardPlurals(collection).replace(BARE_RU_PLURAL, (_group, forms: string, offset: number, whole: string) => {
+    const list = splitForms(forms);
+    const count = countBefore(whole, offset);
+    return list[count === null ? list.length - 1 : pluralIndex(count, list.length)];
+  });
+  return counted.replace(/[$#][ad]?(\d+)/g, '$1').replace(/\{\d+\}/g, 'X');
+}

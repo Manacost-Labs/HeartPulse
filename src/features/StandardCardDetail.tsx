@@ -272,7 +272,7 @@ function RelatedCardGroups({ groups, onOpen }: {
         {groups.map(group => (
           <article className="constructed-card-detail__related-group" key={group.id}>
             <header>
-              <div><h3>{group.headingRu}</h3>{group.headingEn && group.headingEn !== group.headingRu && <span lang="en">{group.headingEn}</span>}</div>
+              <div><h3>{group.headingRu}</h3></div>
               <strong>{group.cards.length}</strong>
             </header>
             <div className="constructed-card-detail__related-card-grid">
