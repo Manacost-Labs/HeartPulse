@@ -14,6 +14,7 @@ const styles = registerHooks({ resolve(specifier, context, nextResolve) {
     : nextResolve(specifier, context);
 } });
 const { BattlegroundHeroesOpenList } = await import('../apps/public-web/ui/BattlegroundHeroesOpenList');
+const { BattlegroundsNow } = await import('../apps/public-web/ui/ModeHubNow');
 styles.deregister();
 
 const ranking = (collecting: boolean): PublicBattlegroundHeroesRanking => ({
@@ -40,5 +41,10 @@ assert.match(text(true),
   /HSReplay · Соло · Топ 50% · обновлено 1 декабря 2026, 20:00 МСК\. HSReplay ещё набирает игры нового патча, поэтому здесь его последний полный рейтинг/);
 assert.match(text(false), /обновлено 1 декабря 2026, 20:00 МСК/);
 assert.doesNotMatch(text(false), /набирает игры/, 'a current ranking has no note');
+
+// The «Сейчас на Полях сражений» block of /battlegrounds/ reads the same ranking and says the same.
+const hub = (collecting: boolean) => withoutTags(renderToStaticMarkup(<BattlegroundsNow solo={ranking(collecting)} duos={null} />));
+assert.match(hub(true), /Данные на 1 декабря 2026, 20:00 МСК · источник HSReplay\. HSReplay ещё набирает игры нового патча/);
+assert.doesNotMatch(hub(false), /набирает игры/);
 
 console.log('battleground heroes collecting note: ok');

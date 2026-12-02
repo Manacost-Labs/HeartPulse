@@ -19,6 +19,12 @@ function resourcePath(value: unknown, host: string, prefix: string, source: stri
 
 const kolodaImage = (value: unknown) => resourcePath(value, 'api.kolodahearthstone.com', '/uploads/', 'db');
 
+/** HearthstoneJSON CardClass ids: a multiclass card has no `class` and lists its classes as these (END_022: `[4, 10]`). */
+const CARD_CLASS_BY_ID: Readonly<Record<number, string>> = {
+  1: 'DEATHKNIGHT', 2: 'DRUID', 3: 'HUNTER', 4: 'MAGE', 5: 'PALADIN', 6: 'PRIEST', 7: 'ROGUE', 8: 'SHAMAN', 9: 'WARLOCK',
+  10: 'WARRIOR', 14: 'DEMONHUNTER',
+};
+
 export function catalogCard(value: unknown, heroClass: string): BuilderCard | null {
   const card = record(value);
   if (typeof card.card_id !== 'string' || !/^(?:[A-Za-z0-9_]{2,80}|blizzard:[1-9][0-9]{0,18})$/.test(card.card_id)
@@ -27,6 +33,7 @@ export function catalogCard(value: unknown, heroClass: string): BuilderCard | nu
   const name = typeof names.ru === 'string' && names.ru.trim() ? names.ru : names.en;
   if (typeof name !== 'string' || !name.trim()) return null;
   const classes = [card.class, ...(Array.isArray(card.multi_class) ? card.multi_class : [])]
+    .map(value => typeof value === 'number' ? CARD_CLASS_BY_ID[value] : value)
     .filter((value): value is string => typeof value === 'string').map(value => value.toUpperCase());
   if (!classes.includes(heroClass) && !classes.includes('NEUTRAL')) return null;
   const images = record(card.images);

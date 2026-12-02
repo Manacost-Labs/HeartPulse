@@ -30,6 +30,16 @@ assert.equal(
   'localized battleground card renders must stay behind the same-origin delivery proxy',
 );
 assert.equal(
+  publicResourceUrl('https://d15f34w2p8l1cc.cloudfront.net/hearthstone/ed170ca986b973bde189bf7c229587c956761e6f87594604d7bbc158ef407ca1.png'),
+  '/api/public-resource/blizzard/hearthstone/ed170ca986b973bde189bf7c229587c956761e6f87594604d7bbc158ef407ca1.png',
+  'Blizzard card renders (a new hero\'s portrait in the hero library) are delivered through Arena',
+);
+assert.equal(
+  publicResourceUrl('https://d15f34w2p8l1cc.cloudfront.net/other/file.png'),
+  'https://d15f34w2p8l1cc.cloudfront.net/other/file.png',
+  'only the card renders of the Blizzard CDN are proxied',
+);
+assert.equal(
   publicResourceUrl('https://evil.example/image.png'),
   'https://evil.example/image.png',
   'unknown origins must not be routed through the proxy',

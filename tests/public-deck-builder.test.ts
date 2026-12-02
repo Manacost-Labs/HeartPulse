@@ -150,6 +150,16 @@ test('catalog preserves Koloda tile URLs and rejects invalid identities and fore
   assert.equal(url.searchParams.get('format'), 'standard');
 });
 
+test('a Standard multiclass card (no class, class ids [4, 10]) is offered to Mage and Warrior, not to other classes', async () => {
+  const card = { card_id: 'END_022', dbf: 119680, name: { ru: 'Искаженный временем провидец' }, class: null, multi_class: [4, 10],
+    mana_cost: 4, rarity: 'RARE', images: {}, text: { ru: '' } };
+  const catalog = (heroClass: 'MAGE' | 'WARRIOR' | 'HUNTER') => loadDeckCatalog({ heroClass, format: 'standard', query: '', mana: '', rarity: '', pool: '', page: 1 },
+    new AbortController().signal, async () => Response.json({ cards: [card], pagination: { totalPages: 1, total: 1 } }));
+  assert.deepEqual((await catalog('MAGE')).cards.map(item => item.classes), [['MAGE', 'WARRIOR']]);
+  assert.equal((await catalog('WARRIOR')).cards.length, 1);
+  assert.equal((await catalog('HUNTER')).cards.length, 0);
+});
+
 test('malformed catalog responses fail explicitly rather than pretending the pool is empty', async () => {
   await assert.rejects(loadDeckCatalog({ heroClass: 'MAGE', format: 'wild', query: '', mana: '',
     rarity: '', pool: '', page: 1 }, new AbortController().signal,

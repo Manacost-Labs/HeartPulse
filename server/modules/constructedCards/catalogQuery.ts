@@ -8,6 +8,7 @@ import type {
   ConstructedCardCatalogQueryModel
 } from './catalogQueryContracts.js';
 export type { ConstructedCardCatalogQueryRecord, ConstructedCardCatalogQueryInput, ConstructedCardFacets, ConstructedCardFacetCount, ConstructedCardFacetCounts, ConstructedCardCatalogQueryPolicy, ConstructedCardCatalogQueryModel } from './catalogQueryContracts.js';
+import { cardClassKey } from './cardClassIds.js';
 type UnknownRecord = Record<string, unknown>;
 const EMPTY_RECORD: UnknownRecord = {};
 const SORTS = new Set([
@@ -76,9 +77,10 @@ function cardMechanics(
   ].map(value => String(value).trim()).filter(isPublicTerm))];
 }
 
+/** The classes of a card; a multiclass card has no `class` and its `multi_class` holds class ids (END_022: `[4, 10]`). */
 function cardClasses(card: ConstructedCardCatalogQueryRecord): string[] {
   return [...new Set([card.class, ...(Array.isArray(card.multi_class) ? card.multi_class : [])]
-    .map(value => String(value ?? '').trim().toUpperCase())
+    .map(cardClassKey)
     .filter(value => VALID_CLASSES.has(value)))];
 }
 

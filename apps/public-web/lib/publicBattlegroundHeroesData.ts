@@ -38,6 +38,9 @@ export type PublicBattlegroundHeroesRanking = {
 
 export const heroesRankingPath = (mode: HeroesRankingMode) => `/api/bg/heroes/public?mode=${mode}`;
 
+/** Said after the date of a `collecting` ranking, wherever it is printed. */
+export const HEROES_RANKING_COLLECTING_NOTE = 'HSReplay ещё набирает игры нового патча, поэтому здесь его последний полный рейтинг';
+
 const record = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const text = (value: unknown, maximum = 180): string => typeof value === 'string' ? value.trim().slice(0, maximum) : '';

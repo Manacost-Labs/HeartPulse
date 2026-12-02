@@ -56,6 +56,16 @@ assert.equal(new Set(labels).size, labels.length);
   assert.equal(labelled[0].winrate, 55.9);
 }
 
+// BlizzCore translates «xl hl igneous warrior» as «Ренатал Хайландер Воин», dropping Igneous: the Wild list shared that
+// label with «XL Highlander Warrior» and printed «Ренатал Хайландер Воин (XL HL Igneous Warrior)». The automatic label
+// keeps every word of the translation and names Igneous, so it replaces the English brackets.
+{
+  const imported = { 'xl hl igneous warrior': 'Ренатал Хайландер Воин' };
+  const labelled = disambiguateArchetypeLabels(['XL Highlander Warrior', 'XL HL Igneous Warrior', 'Pirate Warrior']
+    .map(archetype => ({ archetype, archetypeLabel: archetypeLabel(archetype, imported) })));
+  assert.deepEqual(labelled.map(row => row.archetypeLabel), ['Ренатал Хайландер Воин', 'Ренатал Хайландер Магмоед Воин', 'Воин на пиратах']);
+}
+
 // Keys of any casing or spacing match, and the matcher reports what it covered.
 assert.equal(archetypeLabel('  Harold   PIGLOCK ', { ' harold piglock ': 'Чернокнижник с Расхождением на возвещении' }), 'Чернокнижник с Расхождением на возвещении');
 assert.deepEqual(matchArchetypeTranslation('Dragon Pirate Warrior', translations), { key: 'pirate warrior', label: 'Пират Воин', qualifier: 'Dragon' });

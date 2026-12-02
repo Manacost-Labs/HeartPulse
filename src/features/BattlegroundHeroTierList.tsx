@@ -117,7 +117,7 @@ function HeroListLegend({ state, source, totalHeroes, visibleHeroes, searching }
         <span className="sr-only">Поиск по героям</span>
         <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
         <input type="search" value={state.searchTerm} onChange={event => state.setSearchTerm(event.target.value)}
-          placeholder="Герой, сила героя или состав — на русском и английском"
+          placeholder="Герой, сила героя или состав"
           className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" />
         {state.searchTerm && <button type="button" onClick={() => state.setSearchTerm('')} className="bg-heroes-search__reset">Сбросить</button>}
         <span className="bg-heroes-search__count">

@@ -9,7 +9,7 @@ import {
 } from '@/src/modules/battlegrounds/public';
 import { openHeroSections } from '@/apps/public-web/lib/openHeroSections';
 import type { PaywallAccessState } from '@/src/components/PaywallGate';
-import type { PublicBattlegroundHeroesRanking } from '@/apps/public-web/lib/publicBattlegroundHeroesData';
+import { HEROES_RANKING_COLLECTING_NOTE, type PublicBattlegroundHeroesRanking } from '@/apps/public-web/lib/publicBattlegroundHeroesData';
 import { seoDataDate } from '@/apps/public-web/lib/seoDataDate';
 
 type Resource = ReturnType<typeof createBattlegroundHeroTierResource>;
@@ -20,7 +20,7 @@ function SourceNote({ ranking }: { ranking: PublicBattlegroundHeroesRanking | nu
   return <>
     {[ranking.source, ranking.mode === 'duos' ? 'Дуо' : 'Соло', 'Топ 50%'].filter(Boolean).join(' · ')}
     {date ? <> · обновлено <time dateTime={date.iso}>{`${date.date}, ${date.time} МСК`}</time></> : null}
-    {ranking.collecting ? '. HSReplay ещё набирает игры нового патча, поэтому здесь его последний полный рейтинг' : null}
+    {ranking.collecting ? `. ${HEROES_RANKING_COLLECTING_NOTE}` : null}
   </>;
 }
 

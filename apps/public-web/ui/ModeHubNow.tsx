@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { seoDataDate } from '@/apps/public-web/lib/seoDataDate';
 import { hsguruSourceUrl } from '@/apps/public-web/lib/seoDataSource';
-import type { PublicBattlegroundHeroesRanking } from '@/apps/public-web/lib/publicBattlegroundHeroesData';
+import { HEROES_RANKING_COLLECTING_NOTE, type PublicBattlegroundHeroesRanking } from '@/apps/public-web/lib/publicBattlegroundHeroesData';
 import type { PublicClassesTeaser } from '@/apps/public-web/lib/publicClassesTeaserData';
 import type { PublicTierlist } from '@/apps/public-web/lib/publicTierlistData';
 import { INDEXABLE_ARCHETYPE_MIN_GAMES } from '@/shared/constructedArchetypeIndexing';
@@ -21,12 +21,14 @@ const count = (value: number) => value.toLocaleString('ru-RU');
 /** Rows are shown only with the real date of their data: an undated slice is left out, not labelled. */
 const dated = (updatedAt: string | null | undefined) => seoDataDate(updatedAt, Date.now()) !== null;
 
-function DataNote({ updatedAt, source }: { updatedAt: string | null | undefined; source: string }) {
+/** `after`: a sentence about the data, after its date and source. */
+function DataNote({ updatedAt, source, after }: { updatedAt: string | null | undefined; source: string; after?: string }) {
   const date = seoDataDate(updatedAt, Date.now());
   if (!date) return null;
   return <p className="mode-hub__note">
     Данные на <time dateTime={date.iso}>{`${date.date}, ${date.time} МСК`}</time>
     {source ? ` · источник ${source}` : ''}
+    {after ? `. ${after}` : ''}
   </p>;
 }
 
@@ -134,7 +136,7 @@ export function BattlegroundsNow({ solo, duos }: {
   const ranking = solo ?? duos;
   if (!ranking) return null;
   return <NowList caption={`Лучшие герои: ${ranking.mode === 'solo' ? 'одиночная игра' : 'Дуо'}, рейтинг «Топ 50%»`}
-    note={<DataNote updatedAt={ranking.updatedAt} source={ranking.source} />}
+    note={<DataNote updatedAt={ranking.updatedAt} source={ranking.source} after={ranking.collecting ? HEROES_RANKING_COLLECTING_NOTE : undefined} />}
     rows={ranking.heroes.slice(0, TOP).map(hero => ({
       key: hero.dbfId, name: <a href={`/heroes/${hero.dbfId}/`}>{hero.name}</a>,
       facts: [['тир', hero.tier], ['среднее место', decimal(hero.avgPlacement, 2)], ['топ-4', percent(hero.top4Rate)]],
