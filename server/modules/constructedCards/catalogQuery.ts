@@ -77,10 +77,8 @@ function cardMechanics(
   ].map(value => String(value).trim()).filter(isPublicTerm))];
 }
 
-/** The classes of a card; a multiclass card has no `class` and its `multi_class` holds class ids (END_022: `[4, 10]`). */
 function cardClasses(card: ConstructedCardCatalogQueryRecord): string[] {
-  return [...new Set([card.class, ...(Array.isArray(card.multi_class) ? card.multi_class : [])]
-    .map(cardClassKey)
+  return [...new Set([card.class, ...(Array.isArray(card.multi_class) ? card.multi_class : [])].map(cardClassKey)
     .filter(value => VALID_CLASSES.has(value)))];
 }
 
