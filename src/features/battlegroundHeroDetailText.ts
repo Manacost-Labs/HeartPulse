@@ -49,7 +49,9 @@ export function bgHeroStatisticsScope(stats: BattlegroundHeroDetailStats): strin
 
 export function bgHeroArmorValue(armor: BattlegroundHeroDetailLibraryHero['armor'], key: 'normal' | 'duos'): string {
   const value = armor && typeof armor === 'object' ? armor[key] : null;
-  return Number.isFinite(Number(value)) ? String(value) : '—';
+  // Number(null) and Number('') are 0: only a real number is armor.
+  const text = typeof value === 'number' || typeof value === 'string' ? String(value).trim() : '';
+  return text && Number.isFinite(Number(text)) ? text : '—';
 }
 
 export function bgHeroDescriptionRu(heroName: string, description: unknown): string {

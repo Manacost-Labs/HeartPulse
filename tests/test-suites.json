@@ -328,6 +328,8 @@
         "tests/battleground-builder-workbench.test.ts",
         "tests/data-visualizations.test.ts",
         "tests/battleground-library-catalog-cache.test.ts",
+        "tests/battleground-hero-detail-text.test.ts",
+        "tests/hearthstone-card-text.test.ts",
         "tests/constructed-card-catalog-readers.test.ts",
         "tests/bg-minion-stats-contract.test.ts",
         "tests/bg-minion-stats-model.test.ts",

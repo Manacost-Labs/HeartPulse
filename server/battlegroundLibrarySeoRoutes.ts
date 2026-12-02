@@ -6,7 +6,7 @@ import { shareImageUrl } from '../shared/shareImages.js';
 import { buildEntityStructuredData } from '../shared/entitySeoStructuredData.js';
 import { canonicalBattlegroundCardSlug, createBattlegroundLibraryCatalogCache, createBattlegroundLibraryIdentityReader, createBattlegroundLibraryAuxiliaryPublicRouter,
   createBattlegroundLibraryPublicRouter, readBattlegroundLibraryIdentity, withBattlegroundLibraryDeadline as withDeadline } from './modules/battlegroundLibrary/public.js';
-import { renderTextPlurals } from '../shared/hearthstoneCardText.js';
+import { cardTextWithoutRepeat, renderTextPlurals, tightCardPunctuation } from '../shared/hearthstoneCardText.js';
 import { CONSTRUCTED_MECHANIC_TRANSLATIONS } from '../shared/constructedCardTranslations.js';
 import { createBattlegroundLibraryListingRouter } from './battlegroundLibraryListing.js';
 import { createLibraryStatsStore } from './battlegroundLibraryOpenStats.js';
@@ -55,11 +55,11 @@ function compactText(value: unknown, maximum = 500): string | null {
 function plainCatalogText(value: unknown, maximum = 500): string | null {
   const normalized = compactText(value, maximum * 2);
   if (!normalized) return null;
-  const plain = normalized
+  const plain = tightCardPunctuation(cardTextWithoutRepeat(normalized)
     .replace(/<[^>]*>/g, ' ')
     .replace(/\[x\]/gi, ' ')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim());
   return plain ? plain.slice(0, maximum) : null;
 }
 

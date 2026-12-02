@@ -1,5 +1,7 @@
 import { TierBadge } from '../modules/arenaTierList/public';
 import { battlegroundPercent } from '../modules/battlegrounds/public';
+import { PaidMetricLock } from '../shared/ui/PaidLocks';
+import { usePaidOffer } from '../shared/ui/paidOfferContext';
 import { BattlegroundHeroFacts, BattlegroundHeroImage, BattlegroundHeroMediaCard } from './BattlegroundHeroDetailIdentity';
 import { bgDetailImageSources } from './battlegroundHeroDetailMedia';
 import type { BattlegroundHeroDetailModel } from './battlegroundHeroDetailModel';
@@ -13,6 +15,7 @@ export function BattlegroundHeroReliquary({ model, hero, libraryHero, openMediaG
   libraryHero: BattlegroundHeroDetailLibraryHero;
   openMediaGallery: (items: BattlegroundHeroMediaItem[], index: number) => void;
 }) {
+  const openOffer = usePaidOffer();
   const { heroName, heroImage, fullArt, patchEntries, externalLinks, heroMediaItems, heroPower, buddy, goldenBuddyCard } = model;
   return (
     <section className="bg-hero-reliquary relative overflow-hidden rounded-[28px] border border-[#d7b66a]/65 bg-[linear-gradient(180deg,#fffef9,#f4ead4)] p-4 shadow-[0_18px_42px_rgba(61,42,30,0.1)] sm:p-5">
@@ -59,7 +62,10 @@ export function BattlegroundHeroReliquary({ model, hero, libraryHero, openMediaG
             </div>
             <div className="bg-hero-stat-plaque rounded-2xl border border-[#d7b66a]/65 bg-[#fff8ea]/92 p-3">
               <p className="text-[11px] uppercase">Лучший состав</p>
-              <p className="font-hs text-xl">{hero.best_composition || '—'}</p>
+              {/* A viewer without access sees the lock the hero list shows in this column, not an empty dash. */}
+              {hero.best_composition || !openOffer
+                ? <p className="font-hs text-xl">{hero.best_composition || '—'}</p>
+                : <PaidMetricLock variant="card" label="Лучший состав" closed="paywalled-hero" />}
             </div>
           </div>
           {heroMediaItems.length > 0 && (

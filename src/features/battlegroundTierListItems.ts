@@ -1,4 +1,5 @@
 import { optimizedBattlegroundThumbnailUrl } from './battlegroundImageUrls';
+import { cardTextWithoutRepeat, tightCardPunctuation } from '../../shared/hearthstoneCardText';
 import type { BattlegroundTierListKey } from '../modules/battlegrounds/public';
 
 // What one entry of a Battlegrounds tier list shows: its title, race, metric line, images and lightbox item.
@@ -78,13 +79,13 @@ export function bgRaceLabelForItem(item: any): string {
 }
 
 export function bgDetailCardTooltipText(value: any): string {
-  return String(value || '')
+  return tightCardPunctuation(cardTextWithoutRepeat(String(value || ''))
     .replace(/\s+EN:\s*[\s\S]*$/i, '')
     .replace(/\s+Механики:\s*[\s\S]*$/i, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;|&#160;/gi, ' ')
     .replace(/\s+/g, ' ')
-    .trim();
+    .trim());
 }
 
 /** How many entries of a tier are shown at first, and how many more each «Показать ещё» adds. */

@@ -103,3 +103,27 @@ export function cardCollectionText(text: string): string {
   });
   return counted.replace(/[$#][ad]?(\d+)/g, '$1').replace(/\{\d+\}/g, 'X');
 }
+
+/**
+ * HearthstoneJSON glues some Battlegrounds texts to their own copy after a counter:
+ * «…<i>(3 раза за бой.)</i>3Когда вы призываете…». The copy begins with the first words of the
+ * text right after a number that follows markup, a bracket or a full stop; it is cut off there.
+ */
+export function cardTextWithoutRepeat(text: string): string {
+  const start = text.replace(/^(?:\s|\[x\])+/i, '');
+  const head = start.slice(0, 24);
+  if (head.length < 12) return text;
+  let index = text.indexOf(head, text.length - start.length + head.length);
+  while (index > 0) {
+    const before = text.slice(0, index);
+    const counter = /([>).])\s*\d+$/.exec(before);
+    if (counter) return before.slice(0, counter.index + 1).trimEnd();
+    index = text.indexOf(head, index + 1);
+  }
+  return text;
+}
+
+/** Markup replaced by spaces leaves «задание . Выполните»: punctuation joins the word before it. */
+export function tightCardPunctuation(text: string): string {
+  return text.replace(/\s+([,.;:!?])/g, '$1');
+}
