@@ -1,5 +1,5 @@
 import { existsSync, statSync } from 'node:fs';
-import { rename, rm } from 'node:fs/promises';
+import { mkdir, rename, rm } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import sharp from 'sharp';
 import type { CardImageResult } from './cardImageRoutes.js';
@@ -27,10 +27,17 @@ async function resizeThumb(source: string, target: string, variant: CardImageDer
   await sharp(source).resize({ width, withoutEnlargement: true }).webp({ quality, effort: 4 }).toFile(target);
 }
 
-/** `<id>-thumb-<source>-<version>.webp` → `<id>-<variant>-<source>-<version>.webp`, beside it; null for another name. */
+/**
+ * `<dir>/<id>-thumb-<source>-<version>.webp` → `<dir>/derived/<id>-<variant>-<source>-<version>.webp`; null for
+ * another name. Not beside the thumb: the edge sync (deploy/arena-card-image-sync.sh) copies every
+ * `*-<version>.webp` of the directory, and the edge publication (deploy/activate-arena-card-images.sh) refuses a
+ * directory with a file that is not a thumb or a full card. The edges send these copies to the origin and cache them.
+ */
 export function derivedCardImagePath(thumbPath: string, variant: CardImageDerivedVariant): string | null {
   const name = basename(thumbPath);
-  return /^[^-]+-thumb-[^/]+\.webp$/.test(name) ? join(dirname(thumbPath), name.replace('-thumb-', `-${variant}-`)) : null;
+  return /^[^-]+-thumb-[^/]+\.webp$/.test(name)
+    ? join(dirname(thumbPath), 'derived', name.replace('-thumb-', `-${variant}-`))
+    : null;
 }
 
 /**
@@ -52,6 +59,7 @@ export function createDerivedCardImages(dependencies: DerivedCardImageDependenci
     const job = (async () => {
       const temporary = `${path}.${process.pid}.${Date.now()}.tmp`;
       try {
+        await mkdir(dirname(path), { recursive: true });
         await resize(thumb.path, temporary, variant);
         await rename(temporary, path);
         return { path, source: thumb.source };

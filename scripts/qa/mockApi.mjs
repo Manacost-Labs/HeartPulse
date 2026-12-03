@@ -74,7 +74,7 @@ export function createQaApiHandler({
     }
     // Card art, including images the proxy would fetch from HearthstoneJSON, is
     // the control picture: the QA run never reaches the network.
-    if (/^\/api\/(?:card-image\/[A-Za-z0-9_]+\/(?:thumb|full)\.webp|public-resource\/[\w./-]+\.png)$/.test(url.pathname)) {
+    if (/^\/api\/(?:card-image\/[A-Za-z0-9_]+\/(?:thumb|full|small|medium)\.webp|public-resource\/[\w./-]+\.png)$/.test(url.pathname)) {
       respond({
         status: 200,
         contentType: 'image/svg+xml',

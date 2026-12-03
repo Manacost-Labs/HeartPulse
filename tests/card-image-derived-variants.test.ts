@@ -6,8 +6,10 @@ import sharp from 'sharp';
 import { createDerivedCardImages, derivedCardImagePath } from '../server/cardImageDerivedVariants.js';
 import type { CardImageResult } from '../server/cardImageRoutes.js';
 
+// In a subdirectory: the edge sync copies every `*-<version>.webp` beside the thumbs, and the edge publication
+// refuses a file there that is not a thumb or a full card (deploy/activate-arena-card-images.sh).
 assert.equal(derivedCardImagePath('/cache/BE_287-thumb-blizzard-card_img_v6_blizzard.webp', 'small'),
-  '/cache/BE_287-small-blizzard-card_img_v6_blizzard.webp');
+  '/cache/derived/BE_287-small-blizzard-card_img_v6_blizzard.webp');
 assert.equal(derivedCardImagePath('/cache/BE_287-full-blizzard-v6.webp', 'small'), null, 'only a thumb has copies');
 
 const dir = mkdtempSync(join(tmpdir(), 'card-derived-'));
@@ -26,7 +28,9 @@ try {
 
   // Cut once from the thumb beside it, then served from the disk; two requests at once share one cut.
   const [small, again] = await Promise.all([derived('BE_287', 'small'), derived('BE_287', 'small')]);
-  assert.deepEqual(small, { path: join(dir, 'BE_287-small-blizzard-v6.webp'), source: 'blizzard' });
+  assert.deepEqual(small, { path: join(dir, 'derived', 'BE_287-small-blizzard-v6.webp'), source: 'blizzard' });
+  assert.deepEqual(readdirSync(dir).filter(name => name.endsWith('-v6.webp')), ['BE_287-thumb-blizzard-v6.webp'],
+    'nothing but the thumb beside the thumbs');
   assert.deepEqual(again, small);
   assert.equal((await sharp(small.path).metadata()).width, 180);
   assert.equal(resizes, 1);
@@ -34,7 +38,7 @@ try {
   assert.equal(resizes, 1, 'a fresh copy is not cut again');
   assert.equal((await sharp((await derived('BE_287', 'medium')).path).metadata()).width, 300);
   assert.equal(resizes, 2);
-  assert.deepEqual(readdirSync(dir).filter(name => name.endsWith('.tmp')), [], 'no half-written file is left');
+  assert.deepEqual(readdirSync(join(dir, 'derived')).filter(name => name.endsWith('.tmp')), [], 'no half-written file is left');
 
   // A repaired thumb is newer than its copy: the copy is cut again.
   const later = new Date(statSync(small.path).mtimeMs + 60_000);
@@ -50,7 +54,7 @@ try {
   thumb = { path: brokenPath, source: 'fallback' };
   const failing = createDerivedCardImages({ ensureThumb: async () => thumb });
   assert.deepEqual(await failing('BROKEN', 'small'), thumb);
-  assert.deepEqual(readdirSync(dir).filter(name => name.endsWith('.tmp')), [], 'a failed cut leaves nothing behind');
+  assert.deepEqual(readdirSync(join(dir, 'derived')).filter(name => name.endsWith('.tmp')), [], 'a failed cut leaves nothing behind');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
