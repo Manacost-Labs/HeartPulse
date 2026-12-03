@@ -1,6 +1,7 @@
 import { battlegroundFullCardImage, preferredBattlegroundHeroImage } from '../modules/battlegrounds/public';
 import { bgDetailCardTooltipText } from './battlegroundTierListItems';
 import type { BattlegroundHeroDetailCard, BattlegroundHeroDetailLibraryHero } from './battlegroundHeroDetailTypes';
+import { publicResourceImageUrl } from '../publicResourceUrl';
 
 export const BG_FALLBACK_ICON = '/arena-logo-icon.webp?v=mana-swirl-20260624';
 
@@ -72,6 +73,15 @@ const WIKI_ORIGINAL = /^((?:https:\/\/hearthstone\.wiki\.gg|(?:https:\/\/[^/?#]+
 export function bgWikiThumbnail(image: unknown, width: number): string {
   const match = WIKI_ORIGINAL.exec(String(image || ''));
   return match ? `${match[1]}thumb/${match[2]}/${Math.round(width)}px-${match[2]}${match[3] ?? ''}` : '';
+}
+
+/**
+ * The backdrop of the hero page's header, drawn at 10 % opacity at most ~670 CSS px wide on a desktop: the
+ * wiki's 1024 px copy of the full art as a WebP of ~70 KB, not the 1–7 MB original (a JPEG of up to 9600 px).
+ */
+export function bgHeroBackdropUrl(fullArt: unknown): string {
+  const source = bgWikiThumbnail(fullArt, 1024) || String(fullArt || '').trim();
+  return source ? publicResourceImageUrl(source, { width: 1024, quality: 70 }) : '';
 }
 
 export function bgHeroSkinLargeImage(image: unknown): string {
