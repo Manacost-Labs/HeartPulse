@@ -49,13 +49,14 @@ function BattlegroundHeroSkins({ heroName, skins, skinMediaItems, openMediaGalle
             key={skin.card_id || skin.image}
             type="button"
             onClick={() => openMediaGallery(skinMediaItems, index)}
-            className="group rounded-2xl border border-[#e2cf99] bg-[#fff9ed] p-3 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-[0_14px_24px_rgba(61,42,30,0.08)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b58a2f]"
+            className="group rounded-2xl border border-[#e2cf99] bg-[#fff9ed] p-3 text-center shadow-sm transition-[translate,box-shadow] hover:-translate-y-0.5 hover:shadow-[0_14px_24px_rgba(61,42,30,0.08)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b58a2f]"
           >
             <BattlegroundHeroImage
               sources={bgDetailImageSources(skin.image, bgHeroSkinLargeImage(skin.image))}
               alt={skin.title && skin.title !== heroName ? `${heroName} — ${skin.title}` : `${heroName} — скин героя`}
               className="mx-auto w-full"
               imgClassName="mx-auto h-40 w-full object-contain drop-shadow-[0_12px_16px_rgba(61,42,30,0.16)] transition-transform duration-200 group-hover:scale-[1.02]"
+              width={400}
             />
             <p className="mt-2 min-h-[2.4rem] text-sm font-bold leading-tight text-[#3d2a1e]">{skin.title || skin.card_id || 'Скин героя'}</p>
           </button>

@@ -3,6 +3,7 @@ import { ExternalLink, Maximize2 } from 'lucide-react';
 import { bgDetailCardSources, bgDetailCardText } from './battlegroundHeroDetailMedia';
 import { bgHeroArmorValue, bgHeroDescriptionRu, bgHeroRaceLabel } from './battlegroundHeroDetailText';
 import type { BattlegroundHeroDetailCard, BattlegroundHeroDetailLibraryHero } from './battlegroundHeroDetailTypes';
+import { publicResourceImageUrl } from '../publicResourceUrl';
 
 export function BattlegroundHeroImage({
   sources,
@@ -10,12 +11,15 @@ export function BattlegroundHeroImage({
   className = '',
   imgClassName = '',
   fallback,
+  width,
 }: {
   sources: string[];
   alt: string;
   className?: string;
   imgClassName?: string;
   fallback?: React.ReactNode;
+  /** Twice the widest CSS size the picture is drawn at: a proxied source comes resized to it as WebP. */
+  width?: number;
 }) {
   const sourceKey = sources.join('|');
   const [imageState, setImageState] = useState(() => ({ sourceKey, srcIdx: 0 }));
@@ -24,7 +28,8 @@ export function BattlegroundHeroImage({
     setImageState({ sourceKey, srcIdx: 0 });
   }
 
-  const src = sources[imageState.srcIdx] || '';
+  const source = sources[imageState.srcIdx] || '';
+  const src = source && width ? publicResourceImageUrl(source, { width }) : source;
 
   if (!src) return fallback ? <div className={className}>{fallback}</div> : null;
 
@@ -72,6 +77,7 @@ export function BattlegroundHeroMediaCard({
           alt={card.name || title}
           className="bg-hero-action-card__media"
           imgClassName="bg-hero-action-card__image"
+          width={200}
         />
         <div className="min-w-0">
           <p className="bg-hero-action-card__kicker font-hs text-xs uppercase tracking-[0.16em]">{title}</p>

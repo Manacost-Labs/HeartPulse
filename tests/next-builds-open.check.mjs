@@ -125,7 +125,8 @@ function checkTierList(html, expected) {
   const page = clean(html);
   const cards = strategyCardsOf(html);
   assert.equal(cards.length, BUILD_COUNT, `every build is printed: ${(page.match(/<article id="[^"]+"/g) ?? []).join(' ')}`);
-  const framed = name => ({ src: `/api/public-resource/db/uploads/framed/BG_SENT_${name.split(' ').at(-1)}.png`, alt: name });
+  // The framed minion is drawn 44 px wide: the resource proxy's smallest WebP, not the 100 KB PNG.
+  const framed = name => ({ src: `/api/public-resource/db/uploads/framed/BG_SENT_${name.split(' ').at(-1)}.png?width=96&amp;quality=82&amp;format=webp`, alt: name });
   assert.deepEqual(cards, expected.map(item => ({
     key: item.key, tier: item.tier, title: item.title,
     meta: [item.archetype, item.avgPlacement === null ? null : `ср. место ${format(item.avgPlacement, 2)}`, item.difficulty.toLowerCase()]

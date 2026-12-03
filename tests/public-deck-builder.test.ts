@@ -143,7 +143,9 @@ test('catalog preserves Koloda tile URLs and rejects invalid identities and fore
   const result = await loadDeckCatalog({ heroClass: 'MAGE', format: 'standard', query: '  маг  ',
     mana: '', rarity: '', pool: '', page: 1 }, new AbortController().signal, fetcher);
   assert.equal(result.cards.length, 1);
-  assert.equal(result.cards[0].tile, '/api/public-resource/db/uploads/card-tiles/test.png');
+  // Resized by the resource proxy: the originals are PNGs of 90–480 KB.
+  assert.equal(result.cards[0].tile, '/api/public-resource/db/uploads/card-tiles/test.png?width=640&quality=82&format=webp');
+  assert.equal(result.cards[0].image, '/api/public-resource/db/uploads/card.png?width=610&quality=82&format=webp');
   const url = new URL(requested, 'https://hearthpulse.net');
   assert.equal(url.searchParams.get('deckClass'), 'MAGE');
   assert.equal(url.searchParams.get('query'), 'маг');

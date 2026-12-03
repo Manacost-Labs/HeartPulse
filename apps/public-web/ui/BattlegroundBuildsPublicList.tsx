@@ -3,6 +3,7 @@ import { seoDataDate } from '@/apps/public-web/lib/seoDataDate';
 import { battlegroundBuildTitle, battlegroundBuildTribe, isRussianText } from '@/apps/public-web/lib/publicBattlegroundBuildTitle';
 import type { BuildTier, PublicBattlegroundBuilds, PublicBuildCard, PublicBuildRow } from '@/apps/public-web/lib/publicBattlegroundBuildsData';
 import { BattlegroundBuildTierBadge } from './BattlegroundBuildTierBadge';
+import { publicResourceImageUrl } from '@/src/publicResourceUrl';
 
 const TIERS: readonly BuildTier[] = ['S', 'A', 'B', 'C', 'D'];
 const BUILDER_HREF = '/battlegrounds/tier-builder/';
@@ -13,7 +14,8 @@ export const buildAnchor = (build: Pick<PublicBuildRow, 'key'>) => `build-${buil
 
 function Minion({ card }: { card: PublicBuildCard }) {
   return <li>
-    {card.image ? <img src={card.image} alt="" width={40} height={40} loading="lazy" decoding="async" /> : null}
+    {/* A 256 px card PNG (150 KB) drawn 40 px wide: the proxy's smallest WebP (96 px). */}
+    {card.image ? <img src={publicResourceImageUrl(card.image, { width: 96 })} alt="" width={40} height={40} loading="lazy" decoding="async" /> : null}
     <span>{card.name}</span>
   </li>;
 }

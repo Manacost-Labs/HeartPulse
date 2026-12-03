@@ -87,6 +87,27 @@ export function NavigationModeLists({ routesOf, pageMode, ...links }: Omit<Navig
   ));
 }
 
+const warmedPanels = new WeakSet<Element>();
+
+/**
+ * Fetches and decodes the art of the closed panel's cards (the banners and emblems this layout shows) once the
+ * reader points at or focuses the button: a closed `<details>` loads none of its `loading="lazy"` pictures, so
+ * on the first open the cards slid in empty and their art popped in a few hundred milliseconds later.
+ */
+function warmPanelArt(details: HTMLDetailsElement) {
+  if (details.open || warmedPanels.has(details)) return;
+  warmedPanels.add(details);
+  for (const image of details.querySelectorAll<HTMLImageElement>('.hp-mode-panel img')) {
+    if (getComputedStyle(image).display === 'none') continue;
+    const copy = new Image();
+    copy.decoding = 'async';
+    if (image.sizes) copy.sizes = image.sizes;
+    if (image.srcset) copy.srcset = image.srcset;
+    copy.src = image.getAttribute('src') ?? '';
+    copy.decode().catch(() => { /* the card shows its own picture, or its fallback, when it opens */ });
+  }
+}
+
 /**
  * The mode switch: a native `<details>`, so the banners open without JavaScript
  * and before hydration. Its button is a small banner: the art of the current
@@ -103,7 +124,13 @@ export function NavigationModePicker({ variant, mode, pageMode, onNavigate }: {
   onNavigate: (item: MenuItemId) => void;
 }) {
   return (
-    <details className="hp-mode" data-variant={variant}>
+    <details
+      className="hp-mode"
+      data-variant={variant}
+      onPointerEnter={event => warmPanelArt(event.currentTarget)}
+      onPointerDown={event => warmPanelArt(event.currentTarget)}
+      onFocus={event => warmPanelArt(event.currentTarget)}
+    >
       <summary className="hp-mode-button" data-nav-tip="Режим: выбрать формат">
         {NAVIGATION_MODES.map(item => {
           const face = modeFaceSrc(item.id);

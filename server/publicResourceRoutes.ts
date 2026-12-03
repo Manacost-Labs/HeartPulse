@@ -2,7 +2,7 @@ import { Readable, Transform } from 'node:stream';
 import { Router, type Request, type Response as ExpressResponse } from 'express';
 import {
   battlegroundImageTransformFromQuery,
-  optimizeBattlegroundImage,
+  optimizedBattlegroundImageOrNull,
 } from './battlegroundImageOptimization.js';
 import {
   PUBLIC_RESOURCE_SOURCES,
@@ -126,7 +126,7 @@ async function sendUntypedImage(
   const body = upstream.body ? await readLimitedResourceBody(upstream.body) : Buffer.alloc(0);
   const type = sniffedImageType(body);
   if (!type) return response.status(502).json({ error: 'Источник вернул некорректный ресурс' });
-  const optimized = imageTransform ? await optimizeBattlegroundImage(body, imageTransform) : null;
+  const optimized = imageTransform ? await optimizedBattlegroundImageOrNull(body, imageTransform) : null;
   copyPublicResourceHeaders(response, upstream, optimized?.contentType ?? type);
   const sent = optimized?.body ?? body;
   if (optimized) response.removeHeader('Content-Range');
@@ -194,17 +194,15 @@ export function createPublicResourceRouter(options: PublicResourceRouterOptions 
 
       response.status(upstream.status);
       if (imageTransform && contentType.startsWith('image/') && upstream.body) {
-        const optimized = await optimizeBattlegroundImage(
-          await readLimitedResourceBody(upstream.body),
-          imageTransform,
-        );
+        const body = await readLimitedResourceBody(upstream.body);
+        const optimized = await optimizedBattlegroundImageOrNull(body, imageTransform);
         response.status(200);
         response.set('Cache-Control', PUBLIC_CACHE_HEADER);
-        response.set('Content-Type', optimized.contentType);
-        response.set('Content-Length', String(optimized.body.byteLength));
+        response.set('Content-Type', optimized?.contentType ?? contentType);
+        response.set('Content-Length', String((optimized?.body ?? body).byteLength));
         response.set('Cross-Origin-Resource-Policy', 'same-origin');
         response.set('X-Content-Type-Options', 'nosniff');
-        return response.end(optimized.body);
+        return response.end(optimized?.body ?? body);
       }
 
       copyPublicResourceHeaders(response, upstream, contentType);

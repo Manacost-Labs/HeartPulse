@@ -17,7 +17,22 @@ function resourcePath(value: unknown, host: string, prefix: string, source: stri
   return '';
 }
 
-const kolodaImage = (value: unknown) => resourcePath(value, 'api.kolodahearthstone.com', '/uploads/', 'db');
+/**
+ * Koloda's card pictures resized by the resource proxy (`width`, WebP): the originals are PNGs of 90–480 KB
+ * (a 404–512 px card, a 640×128 tile), and a catalog page and a deck show dozens of them. The width is twice
+ * the widest the builder draws them: a card up to 305 CSS px, a tile up to 320.
+ */
+const kolodaImage = (value: unknown, width: number) => {
+  const path = resourcePath(value, 'api.kolodahearthstone.com', '/uploads/', 'db');
+  if (!path) return '';
+  const url = new URL(path, 'https://hearthpulse.net');
+  url.searchParams.set('width', String(width));
+  url.searchParams.set('quality', '82');
+  url.searchParams.set('format', 'webp');
+  return `${url.pathname}${url.search}`;
+};
+const CARD_WIDTH = 610;
+const TILE_WIDTH = 640;
 
 /** HearthstoneJSON CardClass ids: a multiclass card has no `class` and lists its classes as these (END_022: `[4, 10]`). */
 const CARD_CLASS_BY_ID: Readonly<Record<number, string>> = {
@@ -43,8 +58,8 @@ export function catalogCard(value: unknown, heroClass: string): BuilderCard | nu
     id: card.card_id, dbfId: Number(card.dbf), name: name.slice(0, 200),
     cost: Number.isSafeInteger(card.mana_cost) && Number(card.mana_cost) >= 0 ? Number(card.mana_cost) : 0,
     rarity: typeof card.rarity === 'string' ? card.rarity.toUpperCase() : 'COMMON', classes,
-    image: kolodaImage(images.card) || `/api/card-image/${encodeURIComponent(card.card_id)}/thumb.webp`,
-    tile: kolodaImage(images.tile) || kolodaImage(card.tile_image_url),
+    image: kolodaImage(images.card, CARD_WIDTH) || `/api/card-image/${encodeURIComponent(card.card_id)}/thumb.webp`,
+    tile: kolodaImage(images.tile, TILE_WIDTH) || kolodaImage(card.tile_image_url, TILE_WIDTH),
     attack: Number.isSafeInteger(card.attack) ? Number(card.attack) : undefined,
     health: Number.isSafeInteger(card.health) ? Number(card.health) : undefined,
     set: typeof card.card_set === 'string' ? card.card_set.toUpperCase() : undefined,

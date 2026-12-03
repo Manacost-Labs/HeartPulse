@@ -25,6 +25,19 @@ export function streamerClassIcon(classKey: string | null): string {
   return classKey ? `/class_icon/ui/${classKey}-64.webp` : '/class_icon/neutral.webp';
 }
 
+const TWITCH_AVATAR = /^(https:\/\/static-cdn\.jtvnw\.net\/jtv_user_pictures\/[^?#]+-profile_image-)300x300(\.(?:png|jpe?g))$/i;
+const TWITCH_AVATAR_SIZES = [70, 150] as const;
+
+/**
+ * A Twitch avatar no larger than needed: Twitch gives the 300×300 picture (≈100 KB PNG) and serves the same
+ * one at 70×70 and 150×150; the smallest at least twice the CSS `size` is taken. Other URLs are kept.
+ */
+export function streamerAvatarUrl(url: string, size: number): string {
+  const match = TWITCH_AVATAR.exec(url);
+  const variant = TWITCH_AVATAR_SIZES.find(side => side >= size * 2);
+  return match && variant ? `${match[1]}${variant}x${variant}${match[2]}` : url;
+}
+
 export function streamModeLabel(mode: string | null): string | null {
   return mode ? MODE_LABELS[mode] ?? null : null;
 }

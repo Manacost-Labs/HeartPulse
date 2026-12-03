@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import {
-  LIVE_PREVIEW_COUNT, STREAMER_CLASS_LABELS, formatViewers, streamModeLabel, streamerClassIcon, visibleLiveStreams,
+  LIVE_PREVIEW_COUNT, STREAMER_CLASS_LABELS, formatViewers, streamModeLabel, streamerAvatarUrl, streamerClassIcon, visibleLiveStreams,
 } from '../model/streamersView';
 import type { LiveStream } from '../model/types';
 
@@ -15,7 +15,7 @@ function LiveStreamRow({ stream, eager }: { stream: LiveStream; eager: boolean }
       {stream.live.thumbnailUrl
         ? <img src={stream.live.thumbnailUrl} alt="" width="192" height="108" loading={eager ? 'eager' : 'lazy'} decoding="async" />
         : stream.avatarUrl
-          ? <span className="streamers-live__avatar"><img src={stream.avatarUrl} alt="" width="56" height="56" loading="lazy" decoding="async" /></span>
+          ? <span className="streamers-live__avatar"><img src={streamerAvatarUrl(stream.avatarUrl, 56)} alt="" width="56" height="56" loading="lazy" decoding="async" /></span>
           : <span aria-hidden="true" />}
     </a>
     <p className="streamers-live__name">
