@@ -194,8 +194,9 @@ test('Next cosmetics catalogs and details preserve status, metadata, media and m
         assert.equal(state.heading, heading);
         assert.equal(state.detail, true);
         if (path.includes('/pets/')) {
+          // The 2 MB end-screen PNG comes as the proxy's 1024 px WebP; the original stays in the srcset for a dense screen.
           assert.equal(state.endScreen,
-            '/api/public-resource/wiki/wiki/Special:Redirect/file/Pet_EndScreen.png');
+            '/api/public-resource/wiki/wiki/Special:Redirect/file/Pet_EndScreen.png?width=1024&quality=82&format=webp');
         }
         assert.equal(state.main, 1);
         assert.equal(state.overflow, false);
