@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import fs, { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -493,6 +494,37 @@ try {
   now -= 49 * 60 * 60_000;
 } finally {
   rmSync(servingDirectory, { recursive: true, force: true });
+}
+
+// A refresh does not re-read the ~13 MB it wrote itself: while the primary file is the one this store last wrote
+// (same size and time), that document gates the next publish; a primary changed by anyone else is read again.
+const memoDirectory = mkdtempSync(join(tmpdir(), 'arena-constructed-card-catalog-memo-'));
+try {
+  const open = () => new ConstructedCardCatalogStore({ stateDirectory: memoDirectory, now: clock, minimumCardCountByFormat: { standard: 1 } });
+  const writer = open();
+  writer.publish('standard', cards, { expectedTotal: cards.length });
+  // The next refresh of the same cards reads neither copy back.
+  const reads: string[] = [];
+  const readFile = fs.readFileSync;
+  fs.readFileSync = ((path: fs.PathOrFileDescriptor, ...rest: unknown[]) => {
+    reads.push(String(path));
+    return (readFile as (...args: unknown[]) => unknown)(path, ...rest);
+  }) as typeof fs.readFileSync;
+  syncBuiltinESMExports();
+  try {
+    writer.publish('standard', cards, { expectedTotal: cards.length });
+  } finally {
+    fs.readFileSync = readFile;
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(reads.filter(path => path.includes('constructed-card-catalog-v1')), [],
+    'an unchanged primary is the document the store wrote, not read again');
+  // Another process publishes 7 cards: the store sees the new file and gates 5 cards against 7, not its own 10.
+  open().publish('standard', cards.slice(0, 7), { expectedTotal: 7 });
+  assert.equal(writer.publish('standard', cards.slice(0, 5), { expectedTotal: 5 }).count, 5,
+    'a primary written by anyone else is read again');
+} finally {
+  rmSync(memoDirectory, { recursive: true, force: true });
 }
 
 console.log('constructed-card catalog durable LKG store contracts passed');

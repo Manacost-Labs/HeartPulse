@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, fsyncSync, openSync, readFileSync, unlinkSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, openSync, readFileSync, statSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeJsonAtomically } from './durableJson.js';
 import { createCatalogHealthSummary, formatEvidence } from './modules/constructedCards/public.js';
@@ -149,14 +149,19 @@ function normalizedCards(rawCards: unknown): JsonRecord[] {
   if (sorted.length > MAX_CARDS) {
     throw new ConstructedCardCatalogCandidateError(`Constructed card catalog exceeds ${MAX_CARDS} cards`);
   }
-  if (Buffer.byteLength(JSON.stringify(sorted), 'utf8') > MAX_SERIALIZED_CARDS_BYTES) {
+  const serialized = JSON.stringify(sorted);
+  if (Buffer.byteLength(serialized, 'utf8') > MAX_SERIALIZED_CARDS_BYTES) {
     throw new ConstructedCardCatalogCandidateError('Constructed card catalog exceeds the 64 MiB raw snapshot limit');
   }
+  serializedCards.set(sorted, serialized);
   return sorted;
 }
 
+/** The JSON of a card list `normalizedCards` returned, for its version: Wild's ~13 MB is not serialized twice. */
+const serializedCards = new WeakMap<JsonRecord[], string>();
+
 function datasetVersion(cards: JsonRecord[]): string {
-  const digest = createHash('sha256').update(JSON.stringify(cards)).digest('hex');
+  const digest = createHash('sha256').update(serializedCards.get(cards) ?? JSON.stringify(cards)).digest('hex');
   return `ccc1-sha256:${digest}`;
 }
 
@@ -238,6 +243,8 @@ export class ConstructedCardCatalogStore {
   private readonly removeFileDurably: (dataDirectory: string, filename: string) => void;
   private readonly ambiguousColdWildMinimum: number;
   private readonly transientDegradedFormats = new Set<ConstructedCardCatalogFormat>();
+  /** The primary this store last wrote, with the size and time of its file then: see `readAuthoritative`. */
+  private readonly written = new Map<ConstructedCardCatalogFormat, { document: ConstructedCardCatalogDocument; size: number; mtimeMs: number }>();
   private readonly health: ReturnType<typeof createCatalogHealthSummary>;
 
   constructor(options: StoreOptions) {
@@ -336,8 +343,22 @@ export class ConstructedCardCatalogStore {
     };
   }
 
+  /** The primary, else the recovery; while the primary file is the one this store last wrote (same size and time),
+   * that document as it is: re-validating ~13 MB of Wild every five minutes held the event loop (the site) ~1 s. */
   private readAuthoritative(format: ConstructedCardCatalogFormat): ConstructedCardCatalogDocument | null {
-    const { primary, recovery } = this.readCopies(format); return primary ?? recovery;
+    const written = this.written.get(format);
+    const stamp = written && this.primaryStamp(format);
+    if (written && stamp && stamp.size === written.size && stamp.mtimeMs === written.mtimeMs) return written.document;
+    return this.readFile(format, this.filename(format)) ?? this.readFile(format, this.recoveryFilename(format));
+  }
+
+  private primaryStamp(format: ConstructedCardCatalogFormat): { size: number; mtimeMs: number } | null {
+    try {
+      const { size, mtimeMs } = statSync(join(this.directory, this.filename(format)));
+      return { size, mtimeMs };
+    } catch {
+      return null;
+    }
   }
 
   private redundancyWarning(
@@ -500,6 +521,8 @@ export class ConstructedCardCatalogStore {
       const readablePrimary = this.readFile(format, this.filename(format));
       if (!sameDocument(readablePrimary, document)) throw error;
     }
+    const stamp = this.primaryStamp(format);
+    if (stamp) this.written.set(format, { document, ...stamp }); else this.written.delete(format);
     try {
       this.writeJson(this.directory, this.recoveryFilename(format), document);
     } catch {
