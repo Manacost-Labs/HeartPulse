@@ -56,12 +56,12 @@ export function TierBuilderFilterPanel({ filters, onChange, onClear, assigned, p
         onToggle={event => setOpen(event.currentTarget.open)}>
         <summary>Тип, уровень и размер</summary>
         <FilterGroup title="Тип существа" hidden={source !== 'ALL' && source !== 'MINION'}>
-          {RACE_ORDER.map(race => <Chip key={race} active={filters.race === race} icon={`/bg-legacy/assset/${RACE_ICONS[race]}.webp`}
+          {RACE_ORDER.map(race => <Chip key={race} active={filters.race === race} icon={`/bg-legacy/assset/${RACE_ICONS[race]}-64.webp`}
             onClick={() => onChange({ ...filters, race })}>{TIER_BUILDER_RACE_NAMES[race]}</Chip>)}
         </FilterGroup>
         <FilterGroup title="Уровень таверны" hidden={source === 'HERO' || source === 'ACCESSORY'}>
           {LEVELS.map(level => <Chip key={level} active={filters.level === level}
-            {...(level === 'ALL' ? {} : { icon: `/bg-legacy/assset/tier${level}.png` })}
+            {...(level === 'ALL' ? {} : { icon: `/bg-legacy/assset/tier${level}-80.webp` })}
             onClick={() => onChange({ ...filters, level })}>{level === 'ALL' ? 'Все уровни' : `Таверна ${level}`}</Chip>)}
         </FilterGroup>
         <FilterGroup title="Размер аксессуара" hidden={source !== 'ACCESSORY'}>

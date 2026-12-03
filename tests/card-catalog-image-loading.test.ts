@@ -84,6 +84,23 @@ assert.equal(
   'an activated image must not be scheduled twice',
 );
 
+// The smaller copies go in before `src`, so the browser picks one of them instead of the 360 px thumb.
+const responsiveImage = {
+  dataset: {
+    cardImageSrc: '/api/card-image/JAIL_878/thumb.webp?v=test',
+    cardImageSrcset: '/api/card-image/JAIL_878/small.webp?v=test 180w, /api/card-image/JAIL_878/thumb.webp?v=test 360w',
+  } as { cardImageSrc?: string; cardImageSrcset?: string },
+  loading: 'lazy' as 'eager' | 'lazy',
+  src: 'data:image/gif;base64,placeholder',
+  srcset: '',
+};
+assert.equal(activateDeferredCardImage(responsiveImage), true);
+assert.equal(responsiveImage.srcset, '/api/card-image/JAIL_878/small.webp?v=test 180w, /api/card-image/JAIL_878/thumb.webp?v=test 360w');
+assert.equal(responsiveImage.dataset.cardImageSrcset, undefined);
+assert.match(render(true, false), /srcSet="\/api\/card-image\/JAIL_878\/small\.webp\?v=test 180w, \/api\/card-image\/JAIL_878\/medium\.webp\?v=test 300w, \/api\/card-image\/JAIL_878\/thumb\.webp\?v=test 360w"[^>]*sizes="\(max-width: 640px\)/);
+assert.match(render(false, false), /data-card-image-srcset="\/api\/card-image\/JAIL_878\/small\.webp\?v=test 180w,/);
+assert.doesNotMatch(render(false, false), / srcSet=/, 'a deferred card has no candidates until it nears the screen');
+
 const nativeLazyFallbackImage = {
   dataset: { cardImageSrc: '/api/card-image/JAIL_878/thumb.webp?v=test' },
   loading: 'lazy' as 'eager' | 'lazy',

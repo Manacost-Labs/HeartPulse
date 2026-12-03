@@ -54,7 +54,8 @@ export const LibraryCardTile = React.memo(function LibraryCardTile({
         />
         {golden && showGolden && (
           <img
-            src={golden}
+            // The golden picture is a 512 px PNG of ~500 KB: as a 480 px WebP (~70 KB) it arrives while the hover slides it in.
+            src={publicResourceImageUrl(golden, { width: 480 })}
             alt={`${cardRuName(card)}, золотая версия`}
             className="bg-library-golden-image pointer-events-none absolute inset-0 z-20 h-full w-full translate-x-2 object-contain opacity-0 drop-shadow-[0_20px_26px_rgba(21,31,47,0.28)] transition duration-(--motion-base) group-hover:translate-x-8 group-hover:opacity-100 sm:group-hover:translate-x-12"
             loading="eager"

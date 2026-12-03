@@ -2,7 +2,8 @@ import { createReadStream, statSync } from 'node:fs';
 import type { Readable } from 'node:stream';
 import { Router, type Request, type Response } from 'express';
 
-export type CardImageVariant = 'thumb' | 'full' | 'tile' | 'row' | 'portrait';
+/** `small` and `medium` are smaller copies of `thumb` (server/cardImageDerivedVariants.ts). */
+export type CardImageVariant = 'thumb' | 'full' | 'small' | 'medium' | 'tile' | 'row' | 'portrait';
 /** `composed`: an image drawn here as a stand-in (a deck row without a source tile); cached briefly like a placeholder. */
 export type CardImageSource = 'blizzard' | 'fallback' | 'composed' | 'placeholder';
 export type CardImageResult = { path: string; source: CardImageSource };
@@ -31,7 +32,7 @@ export type CardImageResponder = (
   options?: CardImageResponseOptions,
 ) => Promise<void>;
 
-const CARD_IMAGE_VARIANTS: readonly CardImageVariant[] = ['thumb', 'full', 'tile', 'row', 'portrait'];
+const CARD_IMAGE_VARIANTS: readonly CardImageVariant[] = ['thumb', 'full', 'small', 'medium', 'tile', 'row', 'portrait'];
 
 export function normalizeCardImageId(value: unknown): string | null {
   const cardId = String(value ?? '').trim();
