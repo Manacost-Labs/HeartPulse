@@ -42,7 +42,7 @@ import { LegendariesSkeleton } from './LegendariesSkeleton';
 import { AsyncSurfaceState } from './recovery/RecoverableSurface';
 import './recovery/RecoverableSurface.css';
 import { Breadcrumbs, SectionBanner } from './EditorialRouteChrome';
-import { cardImageSrcSet } from './cardImageSrcSet';
+import { CARD_GRID_IMAGE_SIZES, cardImageSrcSet } from './cardImageSrcSet';
 import { arenaCardImageSources, TierListControls, TierBadge, type ManaFilterValue } from '../modules/arenaTierList/public';
 import { ArenaClassesPage, ArenaClassesResults, useArenaClasses } from '../modules/arenaClasses/public';
 
@@ -613,9 +613,8 @@ export const HSCard: React.FC<HSCardProps> = memo(({ card, onClick, previewEnabl
   const [srcIdx, setSrcIdx] = useState(0);
   const cardRef = useRef<HTMLButtonElement | null>(null);
   const thumbSrc = sources[srcIdx] ?? null;
-  const responsiveSrcSet = thumbSrc === localImageSrc && card.cardId
-    ? `${hsImgUrl(card.cardId)} 360w, ${hsImgUrl(card.cardId, '512x')} 512w`
-    : undefined;
+  // 180–512 px copies: a tier list prints up to ~300 cards, 120–230 CSS px wide (the «Карты» grid's columns).
+  const responsiveSrcSet = thumbSrc === localImageSrc && card.cardId ? cardImageSrcSet(hsImgUrl(card.cardId, '512x')) : undefined;
   const handleErr = useCallback(() => setSrcIdx(i => i + 1), []);
   const showPreview = useCallback(() => {
     if (!previewEnabled) return;
@@ -652,7 +651,7 @@ export const HSCard: React.FC<HSCardProps> = memo(({ card, onClick, previewEnabl
         aria-label={`Открыть карту ${card.name}`}
       >
         <div className="hs-tier-card-inner">
-          <img src={thumbSrc} srcSet={responsiveSrcSet} sizes="(max-width: 640px) 46vw, 230px"
+          <img src={thumbSrc} srcSet={responsiveSrcSet} sizes={CARD_GRID_IMAGE_SIZES}
             alt={card.name} loading={eager ? 'eager' : 'lazy'} decoding="async" width={230} height={349}
             onError={handleErr} />
         </div>

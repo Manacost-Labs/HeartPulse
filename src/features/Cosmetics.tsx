@@ -40,8 +40,9 @@ import {
 import { CosmeticsGridSkeleton } from './CosmeticsGridSkeleton';
 import { CosmeticsDetailSkeleton } from './CosmeticsDetailSkeleton';
 import { useCatalogRequest, type CatalogRequestState } from './cosmeticsCatalogRequest';
-import { publicResourceImageUrl, publicResourceUrl } from '../publicResourceUrl';
-import { cachedCardImage } from './cosmeticsCardImage';
+import { publicResourceImageUrl, publicResourceUrl, wikiThumbnailUrl } from '../publicResourceUrl';
+import { cachedCardImage, COSMETICS_CARD_SIZES } from './cosmeticsCardImage';
+import { cardImageSrcSet } from './cardImageSrcSet';
 import {
   RelatedCardGallery,
   type RelatedCard,
@@ -406,6 +407,8 @@ function CoinCard({ item, navigatePath, index = Number.POSITIVE_INFINITY }: {
       <span className="cosmetics-card-media">
         <img
           src={cachedCardImage(item.cardId)}
+          srcSet={cardImageSrcSet(cachedCardImage(item.cardId))}
+          sizes={COSMETICS_CARD_SIZES}
           alt={item.name.en || item.name.ru}
           {...cardImagePriority(index)}
           decoding="async"
@@ -634,7 +637,7 @@ function DetailGallery({ items, title }: { items: Array<{ url: string; caption: 
         {items.map((item, index) => (
           <figure key={`${item.url}-${index}`}>
             <a href={item.url} target="_blank" rel="noreferrer">
-              <img src={cosmeticMediaSource(item.url)} alt={item.caption || `${title}, изображение ${index + 1}`} loading="lazy" decoding="async" />
+              <img src={publicResourceImageUrl(item.url, { width: 640 })} alt={item.caption || `${title}, изображение ${index + 1}`} loading="lazy" decoding="async" />
             </a>
             {item.caption && <figcaption>{item.caption}</figcaption>}
           </figure>
@@ -652,7 +655,7 @@ function HeroDetailView({ detail }: { detail: HeroDetail }) {
       <SectionBanner title={detail.name.ru} />
       <div className="cosmetics-detail-hero">
         <div className="cosmetics-detail-primary-media">
-          {detail.images.static && <img src={cosmeticMediaSource(detail.images.static)} alt={`Скин «${detail.name.ru}»`} width="512" height="768" />}
+          {detail.images.static && <img src={publicResourceImageUrl(detail.images.static, { width: 660 })} alt={`Скин «${detail.name.ru}»`} width="512" height="768" />}
         </div>
         <div className="cosmetics-detail-copy">
           <span className="cosmetics-kicker">{detail.class.nameRu} · {detail.rarity.nameRu}</span>
@@ -691,7 +694,7 @@ function HeroDetailView({ detail }: { detail: HeroDetail }) {
                 })}
               >
                 {detail.images.static
-                  ? <img src={cosmeticMediaSource(detail.images.static)} alt="" loading="lazy" decoding="async" />
+                  ? <img src={publicResourceImageUrl(detail.images.static, { width: 660 })} alt="" loading="lazy" decoding="async" />
                   : <span className="cosmetics-media-placeholder"><Play aria-hidden="true" /></span>}
                 <span><Play size={18} aria-hidden="true" /> Анимация скина</span>
               </button>
@@ -707,7 +710,8 @@ function HeroDetailView({ detail }: { detail: HeroDetail }) {
                   title: `Полный арт «${detail.name.ru}»`,
                 })}
               >
-                <img src={cosmeticMediaSource(detail.images.fullArt)} alt="" loading="lazy" decoding="async" />
+                {/* The wiki's full art is a JPEG of up to 3840 px and 1 MB; the tile (≤ 646 px) takes the wiki's 1024 px copy. */}
+                <img src={publicResourceImageUrl(wikiThumbnailUrl(detail.images.fullArt, 1024) || detail.images.fullArt, { width: 1024 })} alt="" loading="lazy" decoding="async" />
                 <span><Maximize2 size={18} aria-hidden="true" /> Полный арт</span>
               </button>
             )}
@@ -733,7 +737,7 @@ function CoinDetailView({
       <SectionBanner title={detail.name.en || detail.name.ru} />
       <div className="cosmetics-detail-hero">
         <div className="cosmetics-detail-primary-media cosmetics-detail-crop">
-          {detail.images.crop && <img src={cosmeticMediaSource(detail.images.crop)} alt={`Арт «${detail.name.en || detail.name.ru}»`} />}
+          {detail.images.crop && <img src={publicResourceImageUrl(detail.images.crop, { width: 640 })} alt={`Арт «${detail.name.en || detail.name.ru}»`} />}
         </div>
         <div className="cosmetics-detail-copy">
           <span className="cosmetics-kicker">Косметическая монета</span>
@@ -768,7 +772,7 @@ function PetDetailView({ detail, navigatePath }: { detail: PetDetail; navigatePa
       <SectionBanner title={detail.name} />
       <div className="cosmetics-detail-hero">
         <div className="cosmetics-detail-primary-media">
-          {detail.images.card && <img src={cosmeticMediaSource(detail.images.card)} alt={`Питомец «${detail.name}»`} width="512" height="768" />}
+          {detail.images.card && <img src={publicResourceImageUrl(detail.images.card, { width: 640 })} alt={`Питомец «${detail.name}»`} width="512" height="768" />}
         </div>
         <div className="cosmetics-detail-copy">
           <span className="cosmetics-kicker">{detail.pet.name || 'Питомец'} · раскраска {detail.level ?? '—'}</span>
@@ -782,7 +786,11 @@ function PetDetailView({ detail, navigatePath }: { detail: PetDetail; navigatePa
       {detail.images.endScreen && (
         <section className="cosmetics-detail-section">
           <h2>Экран конца матча</h2>
-          <img className="cosmetics-end-screen" src={cosmeticMediaSource(detail.images.endScreen)} alt={`Экран конца матча с питомцем «${detail.name}»`} loading="lazy" decoding="async" />
+          {/* A 2048 px PNG of ~2 MB drawn up to 1022 px wide: the proxy's largest WebP (1024 px), the original for a dense screen. */}
+          <img className="cosmetics-end-screen" src={publicResourceImageUrl(detail.images.endScreen, { width: 1024 })}
+            srcSet={`${publicResourceImageUrl(detail.images.endScreen, { width: 1024 })} 1024w, ${cosmeticMediaSource(detail.images.endScreen)} 2048w`}
+            sizes="(max-width: 1100px) 100vw, 1024px"
+            alt={`Экран конца матча с питомцем «${detail.name}»`} loading="lazy" decoding="async" />
         </section>
       )}
       {detail.variants.length > 1 && (

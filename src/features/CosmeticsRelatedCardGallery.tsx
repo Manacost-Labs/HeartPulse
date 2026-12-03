@@ -1,7 +1,8 @@
 import { constructedCardPath } from '../modules/constructedCards/public';
 import { canonicalPagePath } from '../app/routing/canonicalPagePath';
 import { useId } from 'react';
-import { cachedCardImage } from './cosmeticsCardImage';
+import { cachedCardImage, COSMETICS_CARD_SIZES } from './cosmeticsCardImage';
+import { cardImageSrcSet } from './cardImageSrcSet';
 
 /**
  * Generated tokens (`DAL_366t3`, `SW_052t8_t`, `TIME_713t`) have no constructed
@@ -43,6 +44,8 @@ export function RelatedCardGallery({
           const content = <>
             <img
               src={`${imageOrigin}${cachedCardImage(card.cardId)}`}
+              srcSet={cardImageSrcSet(`${imageOrigin}${cachedCardImage(card.cardId)}`)}
+              sizes={COSMETICS_CARD_SIZES}
               alt={`Карта «${card.name.ru}»`}
               loading="lazy"
               decoding="async"
