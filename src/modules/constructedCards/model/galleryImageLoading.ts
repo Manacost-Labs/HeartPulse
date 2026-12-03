@@ -14,9 +14,10 @@ export function cardGalleryEagerMinWidth(index: number): number | undefined {
 }
 
 type DeferredCardImage = {
-  dataset: { cardImageSrc?: string };
+  dataset: { cardImageSrc?: string; cardImageSrcset?: string };
   loading: 'eager' | 'lazy';
   src: string;
+  srcset?: string;
 };
 
 export function activateDeferredCardImage(
@@ -27,6 +28,10 @@ export function activateDeferredCardImage(
   if (!source) return false;
   delete image.dataset.cardImageSrc;
   image.loading = loading;
+  // The smaller copies first: with them in place the browser picks one instead of fetching `src`.
+  const sources = String(image.dataset.cardImageSrcset ?? '').trim();
+  delete image.dataset.cardImageSrcset;
+  if (sources) image.srcset = sources;
   image.src = source;
   return true;
 }

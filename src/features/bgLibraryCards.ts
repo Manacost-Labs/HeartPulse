@@ -60,7 +60,7 @@ const CARD_NAME_OVERRIDES: Record<string, string> = {
 };
 
 export function tavernIcon(tier: number | string): string {
-  return `/bg-legacy/assset/tier${tier}.png`;
+  return `/bg-legacy/assset/tier${tier}-80.webp`;
 }
 
 export function cleanSearch(value: unknown): string {

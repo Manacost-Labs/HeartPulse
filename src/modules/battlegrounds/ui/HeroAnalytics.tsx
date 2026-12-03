@@ -34,7 +34,7 @@ const MATRIX_LOW_SAMPLE = 50;
 // Loaded on the first hover: the preview brings its own stylesheet, and the module's public entry must stay importable without CSS.
 const AnchoredImagePreview = lazy(() => import('../../../shared/ui/AnchoredImagePreview').then(module => ({ default: module.AnchoredImagePreview })));
 
-const tavernIcon = (tier: number | null | undefined) => `/bg-legacy/assset/tier${Math.min(7, Math.max(1, Number(tier) || 1))}.png`;
+const tavernIcon = (tier: number | null | undefined) => `/bg-legacy/assset/tier${Math.min(7, Math.max(1, Number(tier) || 1))}-80.webp`;
 const percent = (value: number | null, digits = 1) => (value === null ? '—' : `${value.toLocaleString('ru-RU', { maximumFractionDigits: digits })}%`);
 const decimal = (value: number | null) => (value === null ? '—' : value.toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 

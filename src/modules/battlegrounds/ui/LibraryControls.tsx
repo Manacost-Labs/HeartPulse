@@ -73,7 +73,7 @@ export function LibraryControls(props: LibraryControlsProps) {
       <SelectionRow label="Таверна">
         <Choice active={!props.tiers.length} onClick={props.onClearTiers}>Все</Choice>
         {[1, 2, 3, 4, 5, 6, 7].map(tier => <Choice key={tier} label={`Таверна ${tier}`} active={props.tiers.includes(String(tier))} onClick={() => props.onTier(String(tier))}>
-          <img className="bg-library-tavern-icon" src={`/bg-legacy/assset/tier${tier}.png`} alt="" width={32} height={36} />
+          <img className="bg-library-tavern-icon" src={`/bg-legacy/assset/tier${tier}-80.webp`} alt="" width={32} height={36} />
         </Choice>)}
       </SelectionRow>
       {props.races.length > 0 && <SelectionRow label="Тип существа">

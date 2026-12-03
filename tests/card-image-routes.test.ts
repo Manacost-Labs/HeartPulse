@@ -93,6 +93,13 @@ try {
   assert.equal(portrait.status, 200);
   assert.deepEqual(ensured.at(-1), { cardId: 'CORE_EX1_049', variant: 'portrait' });
 
+  // The smaller copies of a thumb for pages that draw many cards small (server/cardImageDerivedVariants.ts).
+  for (const variant of ['small', 'medium']) {
+    const copy = await get(`/card-image/BE_287/${variant}.webp`);
+    assert.equal(copy.status, 200);
+    assert.deepEqual(ensured.at(-1), { cardId: 'BE_287', variant });
+  }
+
   image = { path: '/safe/fallback.webp', source: 'fallback' };
   const fallback = await get('/card-image/123/full.webp');
   assert.equal(fallback.status, 200);

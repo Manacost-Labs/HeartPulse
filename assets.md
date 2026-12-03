@@ -162,6 +162,10 @@ fontTools 4.66.1: `TTFont("2318-font.otf")`, `flavor = "woff2"`, `save(...)`.
 отрисованного размера: `class_icon/ui/<класс>-96.webp` и `all-96.webp` из PNG классов
 (до 255 KB → 3–5 KB), `assets/mana-64.webp`, `assets/card-format-wild-128.webp`,
 `ad/{telegram,boosty}-96.webp`, `source-logos/<источник>-64.webp`.
+Тем же рецептом из `bg-legacy/assset/` сделаны щиты уровней таверны
+`tier<1–7>-80.webp` (из `tier<N>.png`, 23–28 KB → ~3 KB) и значки рас
+`<раса>-64.webp` (из `<раса>.webp`, до 15 KB → ~2 KB): библиотека, конструктор
+тир-листа и аналитика героя рисуют их не крупнее 40 px.
 
 ## 5. Готовые CSS-рецепты
 

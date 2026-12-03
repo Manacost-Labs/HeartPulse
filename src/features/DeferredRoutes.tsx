@@ -42,6 +42,7 @@ import { LegendariesSkeleton } from './LegendariesSkeleton';
 import { AsyncSurfaceState } from './recovery/RecoverableSurface';
 import './recovery/RecoverableSurface.css';
 import { Breadcrumbs, SectionBanner } from './EditorialRouteChrome';
+import { cardImageSrcSet } from './cardImageSrcSet';
 import { arenaCardImageSources, TierListControls, TierBadge, type ManaFilterValue } from '../modules/arenaTierList/public';
 import { ArenaClassesPage, ArenaClassesResults, useArenaClasses } from '../modules/arenaClasses/public';
 
@@ -1683,6 +1684,9 @@ const LegendaryCardThumb: React.FC<{
         <div className="legendary-card-thumb transition-transform duration-(--motion-base) group-hover:scale-110">
           <img
             src={src}
+            // The drawn width, 1.1× on hover: 144 CSS px (96 on a phone) for the group's card, 80 for the others.
+            srcSet={cardImageSrcSet(src)}
+            sizes={size === 'lg' ? '(max-width: 639px) 106px, 159px' : '88px'}
             alt={card.name}
             loading="lazy"
             decoding="async"
