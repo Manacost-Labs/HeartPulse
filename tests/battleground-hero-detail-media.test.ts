@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { bgWikiThumbnail } from '../src/features/battlegroundHeroDetailMedia.js';
+import { bgHeroBackdropUrl, bgWikiThumbnail } from '../src/features/battlegroundHeroDetailMedia.js';
 
 // A hero's full art on the wiki is a JPEG of up to 9600×5600 px (6 MB): a tile asks the wiki for its thumbnail.
 const full = 'https://hearthstone.wiki.gg/images/C%27Thun%2C_the_Shattered_full.jpg?9d6f08';
@@ -15,5 +15,13 @@ assert.equal(bgWikiThumbnail('https://hearthstone.wiki.gg/images/thumb/A.png/235
 assert.equal(bgWikiThumbnail('https://art.hearthstonejson.com/v1/bgs/latest/ruRU/512x/BG37_HERO_300p.png', 640), '');
 assert.equal(bgWikiThumbnail('https://evil.example/images/A.png', 640), '');
 assert.equal(bgWikiThumbnail(null, 640), '');
+
+// The header's 10 %-opacity backdrop: the wiki's 1024 px copy of the full art, as a WebP through the proxy.
+assert.equal(bgHeroBackdropUrl('https://hearthpulse.net/api/public-resource/wiki/images/Cap%27n_Hoggarr_full.jpg?8e37e2'),
+  'https://hearthpulse.net/api/public-resource/wiki/images/thumb/Cap%27n_Hoggarr_full.jpg/1024px-Cap%27n_Hoggarr_full.jpg?8e37e2=&width=1024&quality=70&format=webp');
+// A full art that is not the wiki's (a Blizzard portrait of a new hero) is resized as it is.
+assert.equal(bgHeroBackdropUrl('https://hearthpulse.net/api/public-resource/blizzard/hearthstone/e7b3.png'),
+  'https://hearthpulse.net/api/public-resource/blizzard/hearthstone/e7b3.png?width=1024&quality=70&format=webp');
+assert.equal(bgHeroBackdropUrl(''), '');
 
 console.log('battleground hero detail media: ok');

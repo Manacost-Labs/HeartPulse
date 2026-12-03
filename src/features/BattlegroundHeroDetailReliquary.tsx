@@ -1,7 +1,7 @@
 import { TierBadge } from '../modules/arenaTierList/public';
 import { battlegroundPercent } from '../modules/battlegrounds/public';
 import { BattlegroundHeroFacts, BattlegroundHeroImage, BattlegroundHeroMediaCard } from './BattlegroundHeroDetailIdentity';
-import { bgDetailImageSources } from './battlegroundHeroDetailMedia';
+import { bgDetailImageSources, bgHeroBackdropUrl } from './battlegroundHeroDetailMedia';
 import type { BattlegroundHeroDetailModel } from './battlegroundHeroDetailModel';
 import { bgFormatDecimal } from './battlegroundHeroDetailText';
 import type { BattlegroundHeroDetailHeroStats, BattlegroundHeroDetailLibraryHero, BattlegroundHeroMediaItem } from './battlegroundHeroDetailTypes';
@@ -14,12 +14,13 @@ export function BattlegroundHeroReliquary({ model, hero, libraryHero, openMediaG
   openMediaGallery: (items: BattlegroundHeroMediaItem[], index: number) => void;
 }) {
   const { heroName, heroImage, fullArt, patchEntries, externalLinks, heroMediaItems, heroPower, buddy, goldenBuddyCard } = model;
+  const backdrop = bgHeroBackdropUrl(fullArt);
   return (
     <section className="bg-hero-reliquary relative overflow-hidden rounded-[28px] border border-[#d7b66a]/65 bg-[linear-gradient(180deg,#fffef9,#f4ead4)] p-4 shadow-[0_18px_42px_rgba(61,42,30,0.1)] sm:p-5">
       <div
         className="bg-hero-reliquary__art absolute inset-y-0 right-0 hidden w-[58%] opacity-[0.1] lg:block"
         style={{
-          backgroundImage: `url(${fullArt})`,
+          backgroundImage: backdrop ? `url(${JSON.stringify(backdrop)})` : undefined,
           backgroundSize: 'cover',
           backgroundPosition: 'center right',
           maskImage: 'linear-gradient(90deg, transparent, rgba(0,0,0,1) 30%)',

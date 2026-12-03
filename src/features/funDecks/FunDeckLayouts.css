@@ -92,6 +92,16 @@
   box-shadow: inset 0 0 0 1px #9c824b, inset 0 0 14px rgba(89, 159, 226, 0.38), 0 8px 18px rgba(37, 20, 10, 0.22);
 }
 
+/* The fun decks and a card's decks are ~700 tiles a page: a deck off screen is not laid out or painted, so scrolling
+   stays smooth. `auto` keeps the real height of a deck once rendered; the guess is the median deck (1250 px wider than
+   640 px, a phone's below). The card preview on hover is drawn outside the deck, so the paint containment does not cut
+   it. Not the builds of an archetype: a few decks, up to 3100 px with their sideboards, whose heights must stay put
+   (tests/next-archetype-open-sideboards-browser.test.mjs). */
+.fun-decks-tiles-grid:not(.archetype-deck-gallery--views) .fun-deck-tiles {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1250px;
+}
+
 .fun-deck-tiles__head {
   display: flex;
   align-items: center;
@@ -716,6 +726,7 @@ a.fun-deck-portrait:focus-visible { outline: 2px solid var(--fun-red); outline-o
 }
 
 @media (max-width: 640px) {
+  .fun-decks-tiles-grid:not(.archetype-deck-gallery--views) .fun-deck-tiles { contain-intrinsic-size: auto 1000px; }
   .fun-deck-tiles__stats dt { letter-spacing: 0.02em; }
   .fun-decks-tiles-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
   .fun-deck-rowcard__top { grid-template-columns: minmax(0, 1fr); }
