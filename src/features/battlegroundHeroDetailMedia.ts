@@ -62,6 +62,18 @@ export function bgHeroPowerFullArtSources(card: BattlegroundHeroDetailCard): str
   );
 }
 
+const WIKI_ORIGINAL = /^((?:https:\/\/hearthstone\.wiki\.gg|(?:https:\/\/[^/?#]+)?\/api\/public-resource\/wiki)\/images\/)(?!thumb\/)([^/?#]+)(\?[^#]*)?$/;
+
+/**
+ * The wiki's own `width` px thumbnail of a wiki picture (`/images/thumb/<file>/<width>px-<file>`), or ''.
+ * A hero's full art is a JPEG of up to 9600×5600 px and 6 MB: the resource proxy refuses to decode a picture
+ * that large, so a tile asks the wiki for a small copy first.
+ */
+export function bgWikiThumbnail(image: unknown, width: number): string {
+  const match = WIKI_ORIGINAL.exec(String(image || ''));
+  return match ? `${match[1]}thumb/${match[2]}/${Math.round(width)}px-${match[2]}${match[3] ?? ''}` : '';
+}
+
 export function bgHeroSkinLargeImage(image: unknown): string {
   const raw = String(image || '');
   if (!raw) return '';

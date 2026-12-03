@@ -12,7 +12,7 @@ import { streamerWeek } from '../server/modules/streamers/week.js';
 import type { StreamerPage as ClientStreamerPage, StreamersPage as ClientStreamersPage } from '../src/modules/streamers/model/types.js';
 import {
   cardBestRank, deckRecord, deckRankLabel, distinctRecentDecks, favoriteClasses, formatFollowers, formatLiveSince, isStreamerPage, isStreamersPage,
-  ladderLabel, plural, streamerFacetOptions, streamerFilterQuery, streamerSearchQuery, streamModeLabel, visibleLiveStreams, vodTimecode,
+  ladderLabel, plural, streamerFacetOptions, streamerFilterQuery, streamerSearchQuery, streamModeLabel, visibleLiveStreams, vodTimecode, streamerAvatarUrl,
 } from '../src/modules/streamers/model/streamersView.js';
 
 // Ответы hs-data-api 25.10.2026 (живой прогон сбора HSGuru), урезанные до нескольких строк.
@@ -266,4 +266,15 @@ test('the card model: favourite classes, best rank once, leaderboard label, VOD 
   assert.equal(streamerSearchQuery('<>'), null);
   assert.equal(streamerFilterQuery({ ...ALL, language: 'ru', live: true, query: 'reqvam', sort: 'rank' }), '?lang=ru&live=1&q=reqvam&sort=rank');
   assert.equal(streamerFilterQuery(ALL), '');
+});
+
+test('a Twitch avatar comes in the smallest size twice its CSS size', () => {
+  const avatar = 'https://static-cdn.jtvnw.net/jtv_user_pictures/6380807e-8076-4ed9-9072-c5f4b151912c-profile_image-300x300.png';
+  // The list card draws it 44 px wide, the live strip 56 px: 150×150 (≈33 KB) instead of 300×300 (≈94 KB).
+  assert.equal(streamerAvatarUrl(avatar, 44), avatar.replace('300x300', '150x150'));
+  assert.equal(streamerAvatarUrl(avatar, 28), avatar.replace('300x300', '70x70'));
+  // The profile draws it 88 px wide: no Twitch size between 150 and 300 is large enough.
+  assert.equal(streamerAvatarUrl(avatar, 88), avatar);
+  assert.equal(streamerAvatarUrl('https://example.com/a-profile_image-300x300.png', 44), 'https://example.com/a-profile_image-300x300.png');
+  assert.equal(streamerAvatarUrl(`${avatar}?x=1`, 44), `${avatar}?x=1`);
 });

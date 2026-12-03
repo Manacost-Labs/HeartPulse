@@ -1,6 +1,11 @@
 import { memo, useState } from 'react';
-import { publicResourceUrl } from '../publicResourceUrl';
+import { publicResourceImageUrl } from '../publicResourceUrl';
 import { battlegroundDecimal, battlegroundPercent } from '../modules/battlegrounds/public';
+
+// Twice the widest the portrait (184 CSS px) and the hover hero power card (174 CSS px) are drawn, for dense screens:
+// the sources are 330–512 px PNGs of 150–400 KB, a hundred of them on the heroes page.
+const PORTRAIT_WIDTH = 368;
+const POWER_WIDTH = 348;
 
 interface HeroCardData {
   name: string;
@@ -39,12 +44,12 @@ export const BattlegroundHeroCard = memo(function BattlegroundHeroCard({ hero, t
     >
       <div className="relative flex w-full justify-center overflow-visible">
         <img
-          src={publicResourceUrl(hero.image)} alt={hero.name} loading="lazy" decoding="async"
+          src={publicResourceImageUrl(hero.image, { width: PORTRAIT_WIDTH })} alt={hero.name} loading="lazy" decoding="async"
           className="battleground-hero-main aspect-[3/4] w-full max-w-[184px] object-contain drop-shadow-[0_7px_14px_rgba(0,0,0,0.38)]"
         />
         {powerImage && (
           <div className="battleground-hero-related-card absolute right-1 top-0 z-20 w-[136px] drop-shadow-[0_18px_22px_rgba(36,24,10,0.35)] sm:right-2 sm:w-[156px] xl:w-[174px]">
-            <img src={publicResourceUrl(powerImage)} alt={`Сила героя: ${hero.heroPower?.name}`} loading="lazy" decoding="async" className="w-full object-contain" />
+            <img src={publicResourceImageUrl(powerImage, { width: POWER_WIDTH })} alt={`Сила героя: ${hero.heroPower?.name}`} loading="lazy" decoding="async" className="w-full object-contain" />
           </div>
         )}
       </div>

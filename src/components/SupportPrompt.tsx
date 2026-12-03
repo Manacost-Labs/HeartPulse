@@ -40,25 +40,35 @@ function controlUnder(prompt: HTMLElement): boolean {
 }
 
 /**
+ * How long the page has to stay still before the pill looks under itself again. Each look is 18 hit tests,
+ * and a hit test lays the page out: done in every frame of a scroll it made scrolling a long page stutter.
+ */
+const SETTLE_MS = 150;
+
+/**
  * The collapsed pill steps aside (`data-covering`) while a control of the page is under it,
  * so it never hides a button the reader needs; it comes back once the page moves on.
+ * It looks once the page settles, not during a scroll.
  */
 function useStepAside(ref: RefObject<HTMLElement | null>, active: boolean): boolean {
   const [covering, setCovering] = useState(false);
   useEffect(() => {
     if (!active) { setCovering(false); return; }
-    let frame = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const check = () => {
-      frame = 0;
+      timer = undefined;
       if (ref.current) setCovering(controlUnder(ref.current));
     };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(check); };
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(check, SETTLE_MS);
+    };
     check();
     // A scroll, a resize, or a press or key that opened something can move a control under the pill.
     const events = ['scroll', 'resize', 'click', 'keyup'] as const;
     for (const event of events) window.addEventListener(event, schedule, { passive: true });
     return () => {
-      cancelAnimationFrame(frame);
+      clearTimeout(timer);
       for (const event of events) window.removeEventListener(event, schedule);
     };
   }, [ref, active]);

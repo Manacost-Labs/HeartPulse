@@ -105,6 +105,9 @@ app.use('/api', createPublicResourceRouter({
         headers: { 'content-type': 'application/json', etag: '"json-v1"' },
       });
     }
+    if (pathname.endsWith('/undecodable.png')) {
+      return new Response(new Uint8Array([1, 2, 3]), { status: 200, headers: { 'content-type': 'image/png' } });
+    }
     if (pathname.endsWith('/transform.png')) {
       return new Response(Buffer.from(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -169,6 +172,11 @@ try {
     'https://api.kolodahearthstone.com/uploads/transform.png',
     'image transformation parameters must not be forwarded to the upstream source',
   );
+  // A picture the optimizer cannot read (or one over its pixel limit) is sent as it is, not refused.
+  const untransformable = await fetch(`${baseUrl}/db/uploads/undecodable.png?width=384`);
+  assert.equal(untransformable.status, 200);
+  assert.equal(untransformable.headers.get('content-type'), 'image/png');
+  assert.deepEqual([...new Uint8Array(await untransformable.arrayBuffer())], [1, 2, 3]);
 
   const missingSource = await fetch(`${baseUrl}/evil/uploads/cards/TEST.webp`);
   assert.equal(missingSource.status, 400);
@@ -235,7 +243,7 @@ try {
     'https://hearthstone.wiki.gg/images/Pet_EndScreen.png?rev=1',
   ]);
 
-  assert.equal(upstreamCalls.length, 14, 'rejected source and path must not reach the network');
+  assert.equal(upstreamCalls.length, 15, 'rejected source and path must not reach the network');
 } finally {
   await Promise.all([
     new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve())),

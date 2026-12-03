@@ -1,5 +1,5 @@
 import {
-  STREAMER_CLASS_LABELS, cardBestRank, distinctRecentDecks, favoriteClasses, formatFollowers, formatPlayedDay, ladderLabel, streamerClassIcon,
+  STREAMER_CLASS_LABELS, cardBestRank, distinctRecentDecks, favoriteClasses, formatFollowers, formatPlayedDay, ladderLabel, streamerAvatarUrl, streamerClassIcon,
 } from '../model/streamersView';
 import type { StreamerSummary } from '../model/types';
 import { StreamerDeckRow } from './StreamerDeckRow';
@@ -7,7 +7,7 @@ import { StreamerLinks } from './StreamerLinks';
 
 export function StreamerAvatar({ streamer, size }: { streamer: Pick<StreamerSummary, 'avatarUrl' | 'name'>; size: number }) {
   return streamer.avatarUrl
-    ? <img className="streamers-avatar" src={streamer.avatarUrl} alt="" width={size} height={size} loading="lazy" decoding="async" />
+    ? <img className="streamers-avatar" src={streamerAvatarUrl(streamer.avatarUrl, size)} alt="" width={size} height={size} loading="lazy" decoding="async" />
     : <span className="streamers-avatar streamers-avatar--empty" style={{ width: size, height: size }} aria-hidden="true">
       {streamer.name.slice(0, 1).toUpperCase()}
     </span>;

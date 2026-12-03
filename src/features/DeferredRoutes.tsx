@@ -1680,7 +1680,7 @@ const LegendaryCardThumb: React.FC<{
         title={card.name}
         aria-label={`Открыть карту ${card.name}`}
       >
-        <div className="legendary-card-thumb transform transition-all duration-(--motion-base) group-hover:scale-110">
+        <div className="legendary-card-thumb transition-transform duration-(--motion-base) group-hover:scale-110">
           <img
             src={src}
             alt={card.name}

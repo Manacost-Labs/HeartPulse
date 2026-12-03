@@ -8,6 +8,7 @@ import { paidAccess, usePublicAccess } from './usePublicAccess';
 import { BgLibrary, loadBgLibrary, useBgLibraryModuleLoaded, usePaidViewPrefetch } from './lazyBattlegrounds';
 import { BattlegroundLibraryLocks } from './BattlegroundLibraryLocks';
 import { navigate } from './navigation';
+import { publicResourceImageUrl } from '@/src/publicResourceUrl';
 
 /**
  * `open` is the server-rendered open layer of the card: everyone without access sees it (a guest, a robot, a
@@ -33,7 +34,7 @@ export function BattlegroundLibraryDetailPageClient({ card, summary, open, crumb
             <h1 className="font-hs text-3xl sm:text-4xl">{card.name}</h1>
             <p>{summary}</p>
           </div>
-          <img src={card.image} alt={`${card.name} — ${card.typeName.toLocaleLowerCase('ru-RU')} Полей сражений`} width="180" height="240" decoding="async" />
+          <img src={publicResourceImageUrl(card.image, { width: 360 })} alt={`${card.name} — ${card.typeName.toLocaleLowerCase('ru-RU')} Полей сражений`} width="180" height="240" decoding="async" />
         </header>
         {open}
         {/* The closed part, named by the page's JSON-LD (`hasPart.cssSelector`); a wrapper without a box of its own. */}

@@ -53,5 +53,19 @@ assert.equal(
   publicResourceImageUrl('https://db.kolodahs.ru/uploads/cards/TEST.png?v=2', { width: 384 }),
   '/api/public-resource/db/uploads/cards/TEST.png?v=2&width=384&quality=82&format=webp',
 );
+// Server-rendered pages get absolute proxied URLs: they are resized too and keep their origin.
+assert.equal(
+  publicResourceImageUrl('https://hearthpulse.net/api/public-resource/hsjson/v1/bgs/latest/ruRU/512x/BG37_HERO_300p.png', { width: 200 }),
+  'https://hearthpulse.net/api/public-resource/hsjson/v1/bgs/latest/ruRU/512x/BG37_HERO_300p.png?width=200&quality=82&format=webp',
+);
+assert.equal(
+  publicResourceImageUrl('/api/public-resource/db/uploads/cards/TEST.png?width=999&quality=60', { width: 96 }),
+  '/api/public-resource/db/uploads/cards/TEST.png?width=96&quality=82&format=webp',
+  'a second resize replaces the first',
+);
+// Anything else is not the proxy's to resize.
+assert.equal(publicResourceImageUrl('/class_icon/ui/MAGE-64.webp', { width: 96 }), '/class_icon/ui/MAGE-64.webp');
+assert.equal(publicResourceImageUrl('https://evil.example/x.png', { width: 96 }), 'https://evil.example/x.png');
+assert.equal(publicResourceImageUrl('', { width: 96 }), '');
 
 console.log('public resource URL tests passed');

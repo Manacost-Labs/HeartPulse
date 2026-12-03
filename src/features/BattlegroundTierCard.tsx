@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { battlegroundStrategyMetaLine, battlegroundTierCardStats, type BattlegroundTierListKey } from '../modules/battlegrounds/public';
 import { optimizedBattlegroundThumbnailUrl } from './battlegroundImageUrls';
+import { publicResourceImageUrl } from '../publicResourceUrl';
 import {
   trinketCardImageUrl,
   trinketFullArtUrl,
@@ -62,7 +63,8 @@ function BattlegroundTierCard({ item, list, tier, index, highlighted, onOpen, to
             <div className="bg-tierlist-strategy__cards">
               {group.entries.map((entry) => (
                 <button key={entry.lightbox.key} type="button" onClick={() => onOpen(entry.lightbox)} title={entry.lightbox.title}>
-                  <img src={entry.thumb} alt={entry.lightbox.title} width={96} height={128} loading="lazy" decoding="async" />
+                  {/* A 300 px framed minion drawn 44 px wide: the proxy's smallest WebP (96 px) instead of a 100 KB PNG. */}
+                  <img src={publicResourceImageUrl(entry.thumb, { width: 96 })} alt={entry.lightbox.title} width={96} height={128} loading="lazy" decoding="async" />
                 </button>
               ))}
             </div>

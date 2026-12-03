@@ -66,3 +66,19 @@ export async function optimizeBattlegroundImage(
     contentType: 'image/webp',
   };
 }
+
+/**
+ * `optimizeBattlegroundImage`, or null when the picture cannot be optimized (more pixels than the limit, a file
+ * sharp cannot read): the caller sends the original, so asking for a smaller copy never costs a picture.
+ */
+export async function optimizedBattlegroundImageOrNull(
+  source: Buffer,
+  transform: BattlegroundImageTransform,
+): Promise<{ body: Buffer; contentType: string } | null> {
+  try {
+    return await optimizeBattlegroundImage(source, transform);
+  } catch (error) {
+    console.warn('[image-optimization] sending the original', error instanceof Error ? error.message : error);
+    return null;
+  }
+}

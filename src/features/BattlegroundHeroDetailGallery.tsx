@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExternalLink, Pause, Play, Volume2 } from 'lucide-react';
 import { BattlegroundHeroImage } from './BattlegroundHeroDetailIdentity';
-import { bgDetailImageSources } from './battlegroundHeroDetailMedia';
+import { bgDetailImageSources, bgWikiThumbnail } from './battlegroundHeroDetailMedia';
 import type { BattlegroundHeroMediaItem, BattlegroundHeroSoundClip, BattlegroundHeroSoundGroup } from './battlegroundHeroDetailTypes';
 
 function BattlegroundHeroSoundBoard({ soundGroups }: { soundGroups: BattlegroundHeroSoundGroup[] }) {
@@ -152,10 +152,11 @@ export function BattlegroundHeroGallery({
             >
               <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[radial-gradient(circle_at_top,#fff5d2,transparent_60%),linear-gradient(180deg,#fffdf8,#f2e1bc)]">
                 <BattlegroundHeroImage
-                  sources={bgDetailImageSources(item.image)}
+                  sources={bgDetailImageSources(bgWikiThumbnail(item.image, 640), item.image)}
                   alt={item.title}
                   className="h-full w-full"
                   imgClassName="h-full w-full object-cover drop-shadow-[0_10px_14px_rgba(61,42,30,0.16)] transition-transform duration-200 group-hover:scale-[1.025]"
+                  width={646}
                 />
               </div>
               <p className="mt-2 font-hs text-xs uppercase tracking-[0.14em] text-[#8b6c42]">{item.kicker || 'Арт'}</p>
