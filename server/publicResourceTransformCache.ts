@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, open, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 const DAY_MS = 86_400_000;
@@ -53,12 +53,16 @@ export function createPublicResourceTransformStore(options: TransformStoreOption
 
     async read(key: string): Promise<Buffer | null> {
       if (!directory) return null;
+      // One handle for the age and the bytes: the copy cannot be replaced between the two.
+      const handle = await open(file(key), 'r').catch(() => null);
+      if (!handle) return null;
       try {
-        const path = file(key);
-        if (now() - (await stat(path)).mtimeMs > maxAgeMs) return null;
-        return await readFile(path);
+        if (now() - (await handle.stat()).mtimeMs > maxAgeMs) return null;
+        return await handle.readFile();
       } catch {
         return null;
+      } finally {
+        await handle.close();
       }
     },
 
