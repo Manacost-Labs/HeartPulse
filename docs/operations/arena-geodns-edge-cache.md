@@ -160,6 +160,19 @@ warms what pages load:
 - proxied full art and battleground images from release bundles and server
   data, including data API pictures on `api.kolodahearthstone.com` (and the
   retired `db.kolodahs.ru` of old records) as `/api/public-resource/db/uploads/…`.
+- the tiles of the open Battlegrounds library listings
+  (`/api/bg/library/public/listing/<kind>`): every card's 240 and 480 px copies,
+  the sizes a listing requests.
+
+Media requests are paced (0.45 s each, four at a time), and the full list of
+about 41,000 took 76 minutes against the 40-minute deadline: every run stopped
+at the same alphabetical point, so the rest was never warmed. Now a run skips
+media it warmed within `ARENA_WARM_MEDIA_FRESH_SECONDS` (three days; the edge
+keeps a copy a day fresh and serves it stale while refreshing), recorded in
+`/var/lib/arena-edge/public-warm/<edge>/warmed-media.tsv` (a week at most). The
+pictures found on the pages and the library tiles go first, the rest in a random
+order; what the deadline leaves is counted as `deferred` for the next run, not
+as a failure. The summary reports `deferred` and `skipped_recent`.
 
 A bare `/uploads/…` path in page data belongs to the data API, not to the site:
 the site serves only `/uploads/admin/`, so only that prefix is warmed as a
