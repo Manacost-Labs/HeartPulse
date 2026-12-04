@@ -38,6 +38,8 @@ export const UNMONITORED_TEMPLATES = {
     '/library/archive/<kind>/<slug>/ exists only for retired cards (the first minion of the sitemap answers 404) and no sitemap lists them; see #371',
   'bg-library-additional-detail':
     'no public source of a stable URL (library listings render client-side, no segment); see #371',
+  'bg-build-detail':
+    '/battlegrounds/builds/<name>/ follows the Firestone list of the day (a fixed name can leave it) and no sitemap lists the builds; the monitored /battlegrounds/tier-list/ links every one',
 };
 
 function isStaticTemplate(route) {
