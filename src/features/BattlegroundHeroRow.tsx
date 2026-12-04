@@ -13,8 +13,9 @@ export type BattlegroundHeroRowData = {
   placementDistribution?: string[];
 };
 
+/** A figure as the ranking sends it («49,5», «49.5%» or a number); parseFloat stops at the percent sign. */
 const figure = (value: unknown) => {
-  const parsed = Number.parseFloat(String(value ?? '').replace(',', '.').replace('%', ''));
+  const parsed = Number.parseFloat(String(value ?? '').replace(',', '.'));
   return Number.isFinite(parsed) ? parsed : null;
 };
 const percentText = (value: unknown) => {
