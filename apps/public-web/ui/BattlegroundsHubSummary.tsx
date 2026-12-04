@@ -2,7 +2,8 @@ import './BattlegroundsHub.css';
 import { BattlegroundHeroRow } from '@/src/features/BattlegroundHeroRow';
 import { battlegroundBuildPath } from '@/src/features/battlegroundBuildPaths';
 import { placementBands } from '@/src/features/battlegroundPlacementBands';
-import { publicResourceImageUrl } from '@/src/publicResourceUrl';
+import { BattlegroundArtCrop } from '@/src/features/BattlegroundArtCrop';
+import { buildTribesLabel } from '@/src/features/battlegroundLobby';
 import { battlegroundBuildTitle } from '@/apps/public-web/lib/publicBattlegroundBuildTitle';
 import type { PublicBattlegroundBuilds } from '@/apps/public-web/lib/publicBattlegroundBuildsData';
 import { HEROES_RANKING_COLLECTING_NOTE, type PublicBattlegroundHeroesRanking } from '@/apps/public-web/lib/publicBattlegroundHeroesData';
@@ -61,11 +62,11 @@ function BuildsPanel({ data }: { data: PublicBattlegroundBuilds }) {
       {top.map(build => <li key={build.key}>
         <a className="bg-hero-row bg-build-row" href={battlegroundBuildPath(build.key) ?? `/battlegrounds/strategies/#${buildAnchor(build)}`}>
           <span className="bg-build-row__cards" aria-hidden="true">
-            {build.coreCards.slice(0, 3).map(card => card.image && <img key={card.dbfId} src={publicResourceImageUrl(card.image, { width: 96 })}
-              alt="" width={32} height={32} loading="lazy" decoding="async" />)}
+            {build.coreCards.slice(0, 3).map(card => card.image
+              && <BattlegroundArtCrop key={card.dbfId} image={card.image} kind="minion" size={32} className="bg-build-row__card" />)}
           </span>
           <span className="bg-hero-row__name">{battlegroundBuildTitle(build.title)}</span>
-          <span className="bg-hero-row__facts">{[build.archetype, build.difficulty].filter(Boolean).join(' · ')}</span>
+          <span className="bg-hero-row__facts">{[buildTribesLabel(build) ?? build.archetype, build.difficulty].filter(Boolean).join(' · ')}</span>
           <span className="bg-hero-row__place" data-band={band(build.avgPlacement) ?? undefined}>
             <span className="sr-only">Среднее место </span>{build.avgPlacement?.toFixed(2).replace('.', ',')}
           </span>

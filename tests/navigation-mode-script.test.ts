@@ -21,6 +21,7 @@ const PATHS = [
   '/standard/cards/wild/', '/standard/archetypes/wild/', '/standard/archetypes/wild/quest-mage/', '/standard/meta/wild/quest-mage/', '/standard/archetypes/standard/quest-mage/',
   '/standard/vicious-gold/', '/classes/', '/heroes/76521/', '/articles/', '/', '/faq/',
   '/standard/', '/wild/', '/arena/', '/battlegrounds/', '/standard/decks/', '/standard/decks/mage/', '/reports/meta/', '/reports/meta/2026-11-30/',
+  '/battlegrounds/builds/aberration-ooze/',
 ];
 const SEARCHES = ['', '?format=wild', '?rank=all&format=wild', '?format=standard', '?format=wildcat', '?code=AAEBAQ'];
 const STORED = [null, 'standard', 'wild', 'arena', 'battlegrounds', 'community', 'garbage'];

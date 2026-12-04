@@ -5,6 +5,8 @@ import type { PublicBattlegroundBuilds } from '@/apps/public-web/lib/publicBattl
 import { usePublicAccess } from './usePublicAccess';
 import { BattlegroundLobby } from './BattlegroundLobby';
 import { navigate } from './navigation';
+// The Battlegrounds parchment instead of the shell's blue dashboard veil, as on the other pages of the mode.
+import '@/src/battlegrounds-shell.css';
 
 /** `/battlegrounds/lobby/`: the same page for every visitor, on the open builds. */
 export function BattlegroundLobbyPageClient({ builds }: { builds: PublicBattlegroundBuilds | null }) {
