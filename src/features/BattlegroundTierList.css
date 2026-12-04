@@ -170,7 +170,21 @@
 /* Strategy: title, one meta line, the key and extra cards as thumbnails. */
 .bg-tierlist-strategy { padding: 0.75rem; }
 
-.arena-app-battlegrounds .bg-tier-list-page .bg-tierlist-strategy > h4 {
+/* The name, and the average place large beside it (BattlegroundTierCard.tsx, the rows' badge). */
+.bg-tierlist-strategy__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bg-tierlist-strategy__head .bg-tierlist-strategy__place {
+  flex: none;
+  font-size: 1.2rem;
+}
+
+.arena-app-battlegrounds .bg-tier-list-page .bg-tierlist-strategy > h4,
+.arena-app-battlegrounds .bg-tier-list-page .bg-tierlist-strategy__head > h4 {
   margin: 0;
   overflow-wrap: anywhere;
   font-family: var(--font-hs, Georgia, serif);

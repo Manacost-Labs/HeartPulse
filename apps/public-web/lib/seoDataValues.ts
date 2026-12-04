@@ -14,6 +14,7 @@ import type { PublicBattlegroundHeroesRanking } from './publicBattlegroundHeroes
 import type { PublicClassesTeaser } from './publicClassesTeaserData';
 import type { PublicTierlist } from './publicTierlistData';
 import { seoDataDate, seoDateValues } from './seoDataDate';
+import { battlegroundBuildTitle } from './publicBattlegroundBuildTitle';
 
 /**
  * A meta row is called the leader in a snippet only above this many games: a
@@ -201,13 +202,17 @@ export function battlegroundHeroesSeoValues(ranking: PublicBattlegroundHeroesRan
 
 const TIER_S_TRIBES_SHOWN = 3;
 
-/** `/battlegrounds/tier-list`: the date and the tribes of tier S (the page does not print a count of builds). */
+/**
+ * `/battlegrounds/tier-list`: the date and the tribes of tier S of the list the page prints first (Firestone's,
+ * or HSReplay's without it; the page does not print a count of builds).
+ */
 export function battlegroundBuildsSeoValues(data: PublicBattlegroundBuilds | null, now: number): SeoDataValues | null {
-  const date = data && isHsreplay(data.source) && seoDataDate(data.updatedAt, now);
+  const date = data && /hsreplay|firestone/i.test(data.source) && seoDataDate(data.updatedAt, now);
   if (!data || !date || data.builds.length === 0) return null;
-  // «Нежить: APM-нежить» → «Нежить»: the tribe before the colon, each once, in the page's order.
+  // «Нежить: APM-нежить» → «Нежить»: the tribe before the colon, each once, in the page's order; Firestone's
+  // English names read as the page writes them («Undead Overflow» → «Нежить: Переполнение»).
   const tribes = [...new Set(data.builds.filter(build => build.tier === 'S')
-    .map(build => build.title.split(':')[0].trim()).filter(Boolean))];
+    .map(build => battlegroundBuildTitle(build.title).split(':')[0].trim()).filter(Boolean))];
   // Three tribes fit a description with the longest date; more are «и другие» (the page prints no count of them).
   const shown = tribes.slice(0, TIER_S_TRIBES_SHOWN).join(', ');
   return { ...seoDateValues(date), leader: tribes.length === 0 ? null : tribes.length > TIER_S_TRIBES_SHOWN ? `${shown} и другие` : shown };

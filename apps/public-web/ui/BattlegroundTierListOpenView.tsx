@@ -2,12 +2,10 @@
 
 import { useMemo } from 'react';
 import { BattlegroundTierList } from '@/src/features/BattlegroundTierList';
-import { bgTierListRequest, OPEN_STRATEGY_SOURCE, OPEN_TIER_LIST } from '@/src/features/battlegroundTierListState';
+import { bgTierListRequest, OPEN_TIER_LIST } from '@/src/features/battlegroundTierListState';
 import type { BattlegroundTierListSource } from '@/src/features/useBattlegroundTierListData';
 import type { PaywallAccessState } from '@/src/components/PaywallGate';
-import {
-  buildsPath, parsePublicBattlegroundBuilds, type PublicBattlegroundBuilds, type PublicBuildCard,
-} from '@/apps/public-web/lib/publicBattlegroundBuildsData';
+import type { PublicBattlegroundBuilds, PublicBuildCard } from '@/apps/public-web/lib/publicBattlegroundBuildsData';
 import { battlegroundBuildTitle } from '@/apps/public-web/lib/publicBattlegroundBuildTitle';
 
 const TIERS = ['S', 'A', 'B', 'C', 'D'] as const;
@@ -31,34 +29,23 @@ function openBuildsTierList(data: PublicBattlegroundBuilds) {
 }
 
 /**
- * The open builds as the source the subscriber's tier list reads. The HSReplay compositions are already in the
- * page, so `peek` answers in the first (server) render; the Firestone strategies are the open list of
- * `/battlegrounds/strategies/`, read when the viewer picks that source. Any other slice is refused: the view never
- * asks for one while its tabs are locked.
+ * The open builds as the source the subscriber's tier list reads. Both open lists are in the page: the Firestone
+ * strategies (the default: they carry the average place) and the HSReplay compositions, so `peek` answers either in
+ * the first (server) render. A list the server could not read says it is unavailable, as the server HTML does. Any
+ * other slice is refused: the view never asks for one while its tabs are locked.
  */
-function openBuildsSource(compositions: PublicBattlegroundBuilds | null): BattlegroundTierListSource {
-  const inPage = bgTierListRequest(OPEN_TIER_LIST, OPEN_STRATEGY_SOURCE);
-  const firestone = bgTierListRequest(OPEN_TIER_LIST, 'firestone');
-  const answer = compositions ? openBuildsTierList(compositions) : null;
-  let strategies: Promise<ReturnType<typeof openBuildsTierList>> | null = null;
-  const readStrategies = () => (strategies ??= fetch(buildsPath('strategies'), { headers: { Accept: 'application/json' } })
-    .then(response => response.ok ? response.json() : null)
-    .then(raw => {
-      const parsed = parsePublicBattlegroundBuilds(raw, 'strategies');
-      if (!parsed) throw new Error(UNAVAILABLE);
-      return openBuildsTierList(parsed);
-    })
-    .catch(error => {
-      strategies = null;
-      throw error instanceof Error && error.message === UNAVAILABLE ? error : new Error(UNAVAILABLE);
-    }));
+function openBuildsSource(lists: Record<'firestone' | 'hsreplay', PublicBattlegroundBuilds | null>): BattlegroundTierListSource {
+  const answers = new Map([
+    [bgTierListRequest(OPEN_TIER_LIST, 'firestone'), lists.firestone ? openBuildsTierList(lists.firestone) : null],
+    [bgTierListRequest(OPEN_TIER_LIST, 'hsreplay'), lists.hsreplay ? openBuildsTierList(lists.hsreplay) : null],
+  ]);
   return {
-    peek: request => request === inPage ? answer : null,
-    unavailable: request => request === inPage && !answer ? UNAVAILABLE : null,
+    peek: request => answers.get(request) ?? null,
+    unavailable: request => answers.has(request) && !answers.get(request) ? UNAVAILABLE : null,
     load: request => {
-      if (request === inPage) return answer ? Promise.resolve(answer) : Promise.reject(new Error(UNAVAILABLE));
-      if (request === firestone) return readStrategies();
-      return Promise.reject(new Error('Этот тир-лист доступен подписчикам.'));
+      if (!answers.has(request)) return Promise.reject(new Error('Этот тир-лист доступен подписчикам.'));
+      const answer = answers.get(request);
+      return answer ? Promise.resolve(answer) : Promise.reject(new Error(UNAVAILABLE));
     },
   };
 }
@@ -68,11 +55,12 @@ function openBuildsSource(compositions: PublicBattlegroundBuilds | null): Battle
  * `/battlegrounds/tier-list/`, in the server HTML: the subscriber's tier list on the open builds, with the closed
  * lists (minions, spells, trinkets) locked in place. Without the open builds the same view says they are unavailable.
  */
-export function BattlegroundTierListOpenView({ compositions, paywall, offerFromAddress }: {
+export function BattlegroundTierListOpenView({ strategies, compositions, paywall, offerFromAddress }: {
+  strategies: PublicBattlegroundBuilds | null;
   compositions: PublicBattlegroundBuilds | null;
   paywall: PaywallAccessState;
   offerFromAddress: boolean;
 }) {
-  const source = useMemo(() => openBuildsSource(compositions), [compositions]);
+  const source = useMemo(() => openBuildsSource({ firestone: strategies, hsreplay: compositions }), [strategies, compositions]);
   return <BattlegroundTierList source={source} paywall={paywall} serverRendered offerFromAddress={offerFromAddress} />;
 }
