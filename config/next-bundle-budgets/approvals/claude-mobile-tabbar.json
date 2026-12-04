@@ -1,0 +1,50 @@
+{
+  "reason": "Нижняя панель на телефоне — главные разделы режима и «Ещё» (волна 6 задачи владельца сделать сайт таким же удобным, как hspulse.ru/bg; панель на всех страницах по решению владельца). Стили MobileTabBar.css входят в общий CSS каждой страницы с оболочкой; маршруты, у которых не осталось запаса, выходят за бюджет на 29–708 Б gzip (замер локальной сборки ветки). Одобрено с запасом не меньше 64 Б на шум сборки.",
+  "routes": {
+    "/articles/": {
+      "cssGzipBytes": 320
+    },
+    "/battlegrounds/tier-list/": {
+      "cssGzipBytes": 896
+    },
+    "/contests/": {
+      "cssGzipBytes": 256
+    },
+    "/cosmetics/": {
+      "cssGzipBytes": 384
+    },
+    "/gallery/": {
+      "cssGzipBytes": 256
+    },
+    "/heroes/": {
+      "cssGzipBytes": 832
+    },
+    "/": {
+      "cssGzipBytes": 320
+    },
+    "/library/minions/": {
+      "cssGzipBytes": 768
+    },
+    "/library/": {
+      "cssGzipBytes": 768
+    },
+    "/standard/archetypes/": {
+      "cssGzipBytes": 768
+    },
+    "/standard/assemble/": {
+      "cssGzipBytes": 320
+    },
+    "/standard/cards/standard/": {
+      "cssGzipBytes": 192
+    },
+    "/standard/cards/": {
+      "cssGzipBytes": 192
+    },
+    "/standard/fun-decks/": {
+      "cssGzipBytes": 256
+    },
+    "/standard/meta/": {
+      "cssGzipBytes": 448
+    }
+  }
+}
