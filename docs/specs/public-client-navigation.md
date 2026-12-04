@@ -42,6 +42,19 @@ readers receive verified changes before paint without invalidating unloaded
 Suspense boundaries. Server-rendered home articles remain visible while their
 lazy chunk loads, including when the guest profile check finishes first.
 
+## Phone bottom bar
+
+Below 1024 px, where the sidebar becomes the drawer, a fixed bottom bar
+(`src/app/shell/MobileTabBar.tsx`, rendered by `PublicNavigationController`)
+holds the four pages of the reader's mode a phone reaches most, with short
+names and the menu's art (Standard and Wild: Мета, Архетипы, Карты, Колода;
+Arena: Классы, Тир-лист, Легендарки; Battlegrounds: Герои, Сборки, Лобби,
+Библиотека; Community: Подборка, Лидеры, Стримеры, Галерея), and «Ещё», which
+opens the same drawer as the top bar's button (`popoverTarget`,
+`aria-expanded`). The page's own item is `aria-current="page"` in gold. The
+shell and the support prompt keep `--mobile-tabbar-height` (60 px plus the safe
+area) free at the bottom.
+
 ## Implementation plan
 
 1. Test the client-navigation adapter and native-link exclusions in

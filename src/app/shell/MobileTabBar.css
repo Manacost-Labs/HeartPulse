@@ -1,0 +1,81 @@
+/* The phone's bottom bar (MobileTabBar.tsx): the red rail of the top bar with the menu's art, the reader's page in
+   gold. Shown below 1024 px with the drawer; the page and the support prompt keep its height free. */
+.arena-mobile-tabbar {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --mobile-tabbar-height: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .arena-mobile-tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 44;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    height: var(--mobile-tabbar-height);
+    padding: 0 0.25rem env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid rgb(248 208 109 / 0.32);
+    background:
+      linear-gradient(0deg, rgb(77 8 13 / 0.35), rgb(111 17 22 / 0.1)),
+      url('/wallpaper/arena-rail-red.jpg') center / 375px 172px repeat #741a1a;
+    box-shadow: 0 -6px 18px rgb(49 14 9 / 0.24);
+  }
+
+  .arena-mobile-tabbar__item {
+    display: grid;
+    min-width: 0;
+    min-height: 60px;
+    place-content: center;
+    justify-items: center;
+    gap: 0.15rem;
+    padding: 0.3rem 0.1rem 0.25rem;
+    border: 0;
+    background: none;
+    color: #f0d9a8;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.1;
+    text-decoration: none;
+  }
+
+  .arena-mobile-tabbar__item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .arena-mobile-tabbar__item .hp-nav-art {
+    width: 28px;
+    height: 28px;
+    opacity: 0.86;
+  }
+
+  .arena-mobile-tabbar__item[aria-current="page"],
+  .arena-mobile-tabbar__item[aria-expanded="true"] {
+    color: #ffd877;
+  }
+
+  .arena-mobile-tabbar__item[aria-current="page"] .hp-nav-art {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px rgb(255 216 119 / 0.55));
+  }
+
+  .arena-mobile-tabbar__item:focus-visible {
+    outline: 2px solid #ffd877;
+    outline-offset: -4px;
+  }
+
+  /* The page's end and the support prompt stay above the bar. */
+  .arena-app-shell {
+    padding-bottom: var(--mobile-tabbar-height);
+  }
+
+  .support-prompt {
+    bottom: calc(18px + var(--mobile-tabbar-height));
+  }
+}

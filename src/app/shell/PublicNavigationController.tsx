@@ -7,6 +7,7 @@ import { useCompactNavigation, useNavigationTooltip, usePressedNavigationLink } 
 import { usePageScrollLock } from '../../hooks/usePageScrollLock';
 import { PublicNavigation } from './PublicNavigation';
 import { HeaderProfileButton } from './HeaderProfileButton';
+import { MobileTabBar } from './MobileTabBar';
 import { ADMIN_ONLY_TAB_IDS, ARENA_TABS, COMMUNITY_TABS, type TabId } from '../routing/navigationRoutes';
 import { pathOfMenuItem } from '../routing/navigationPlace';
 import { useLocationSearch } from '../../shared/navigation/locationSearch';
@@ -46,7 +47,8 @@ export function PublicNavigationController({ activeTab, pathname, location, acce
     if (menu) flushSync(() => setMenu(false));
     navigate(path);
   };
-  return <PublicNavigation activeTab={activeTab} activeItem={place.item} pageMode={place.mode} mobileMenuOpen={menu} mode={mode}
+  return <>
+    <PublicNavigation activeTab={activeTab} activeItem={place.item} pageMode={place.mode} mobileMenuOpen={menu} mode={mode}
     compact={compact} badges={NO_BADGES}
     visibleArenaTabs={ARENA_TABS.filter(tab => !ADMIN_ONLY_TAB_IDS.has(tab.id) || access.admin)}
     visibleCommunityTabs={COMMUNITY_TABS.filter(tab => !ADMIN_ONLY_TAB_IDS.has(tab.id) || access.admin)}
@@ -56,5 +58,8 @@ export function PublicNavigationController({ activeTab, pathname, location, acce
     onNavigate={item => visit(pathOfMenuItem(item))}
     onNavigateLogin={() => visit('/?login')}
     onToggleMobileMenu={() => setMenu(value => !value)} onCloseMobileMenu={closeMenu}
-    onToggleCompact={toggleCompact} />;
+    onToggleCompact={toggleCompact} />
+    <MobileTabBar mode={mode} activeItem={place.item} menuOpen={menu}
+      onNavigate={item => visit(pathOfMenuItem(item))} onToggleMenu={() => setMenu(value => !value)} />
+  </>;
 }
