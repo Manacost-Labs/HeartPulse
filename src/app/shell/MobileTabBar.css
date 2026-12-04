@@ -67,6 +67,11 @@
     outline-offset: -4px;
   }
 
+  /* Keyboard focus, anchors and scrolled-to controls stop above the bar, not under it (WCAG 2.4.11). */
+  html {
+    scroll-padding-bottom: var(--mobile-tabbar-height);
+  }
+
   /* The page's end and the support prompt stay above the bar. */
   .arena-app-shell {
     padding-bottom: var(--mobile-tabbar-height);
