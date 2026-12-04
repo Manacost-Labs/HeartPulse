@@ -1545,6 +1545,33 @@
         "inLanguage": "ru"
       }
     ],
+    "/battlegrounds/lobby": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Главная",
+            "item": "https://hearthpulse.net"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Сборки под лобби Полей сражений",
+            "item": "https://hearthpulse.net/battlegrounds/lobby/"
+          }
+        ]
+      },
+      {
+        "@type": "CollectionPage",
+        "@id": "https://hearthpulse.net/battlegrounds/lobby/#collection",
+        "name": "Сборки под лобби Полей сражений",
+        "description": "Подбор сборок Hearthstone Battlegrounds под пять типов существ партии: доступные сборки по среднему месту и пул существ этих типов, по данным Firestone.",
+        "url": "https://hearthpulse.net/battlegrounds/lobby/",
+        "inLanguage": "ru"
+      }
+    ],
     "/battlegrounds/strategies": [
       {
         "@type": "BreadcrumbList",

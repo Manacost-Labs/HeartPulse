@@ -1,0 +1,192 @@
+/* The lobby picker (BattlegroundLobby.tsx): the type chips, the two tabs, the build rows (the heroes list's rows,
+   BattlegroundHeroRows.css and BattlegroundsHub.css) and the minion pool by tavern tier. */
+.bg-lobby {
+  display: grid;
+  gap: 1rem;
+  color: #3d2a1e;
+}
+
+.bg-lobby__tribes {
+  margin: 0;
+  padding: 0.85rem 1rem 1rem;
+  border: 1px solid rgb(196 164 106 / 0.45);
+  border-radius: 0.5rem;
+  background: rgb(255 249 237 / 0.88);
+}
+
+.bg-lobby__tribes legend {
+  padding: 0 0.35rem;
+  font-family: var(--font-hs);
+  font-size: 1.05rem;
+}
+
+.bg-lobby__tribes legend span {
+  margin-left: 0.4rem;
+  color: #7a6347;
+  font-family: inherit;
+  font-size: 0.875rem;
+}
+
+.bg-lobby__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bg-lobby__chips button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.4rem;
+  border: 1px solid rgb(79 42 24 / 0.3);
+  border-radius: 999px;
+  background: #fffaf0;
+  color: #3d2a1e;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+}
+
+.bg-lobby__chips button[aria-pressed="true"] {
+  border-color: #8f536d;
+  background: #8f536d;
+  color: #fff0c8;
+}
+
+.bg-lobby__chips button:disabled {
+  opacity: 0.45;
+}
+
+.bg-lobby__chips button:focus-visible,
+.bg-lobby__tabs button:focus-visible {
+  outline: 2px solid #8f536d;
+  outline-offset: 2px;
+}
+
+.bg-lobby__chips img {
+  width: 28px;
+  height: 28px;
+}
+
+.bg-lobby__chips .bg-lobby__reset {
+  padding-inline: 0.9rem;
+  border-style: dashed;
+  background: transparent;
+}
+
+.bg-lobby__tabs {
+  display: inline-flex;
+  justify-self: start;
+  gap: 0.25rem;
+  padding: 3px;
+  border-radius: 0.4rem;
+  background: rgb(61 42 30 / 0.85);
+}
+
+.bg-lobby__tabs button {
+  min-height: 40px;
+  padding: 0.4rem 1rem;
+  border-radius: 0.3rem;
+  color: #ead9b2;
+  font-weight: 800;
+}
+
+.bg-lobby__tabs button[aria-selected="true"] {
+  background: #8f536d;
+  color: #fff0c8;
+}
+
+.bg-lobby__note,
+.bg-lobby__source {
+  margin: 0 0 0.6rem;
+  color: #735e49;
+  font-size: 0.9375rem;
+}
+
+.bg-lobby__source {
+  margin-top: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.bg-lobby__builds {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+}
+
+.bg-lobby__closed {
+  margin-top: 0.75rem;
+}
+
+.bg-lobby__closed summary {
+  min-height: 40px;
+  padding: 0.5rem 0;
+  color: #735e49;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bg-lobby__closed .bg-hero-row {
+  opacity: 0.7;
+}
+
+.bg-lobby-pool section + section {
+  margin-top: 1rem;
+}
+
+.bg-lobby-pool__tier {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  font-family: var(--font-hs);
+  font-size: 1.05rem;
+}
+
+.bg-lobby-pool__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-lobby-pool__grid a {
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  color: #3d2a1e;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.bg-lobby-pool__grid img {
+  width: 100%;
+  max-width: 120px;
+  height: auto;
+  aspect-ratio: var(--card-render-aspect-ratio);
+  object-fit: contain;
+}
+
+.bg-lobby-pool__grid a:hover span {
+  text-decoration: underline;
+}
+
+/* A phone: smaller chips, three to a row where the names allow, so the builds start sooner. */
+@media (max-width: 720px) {
+  .bg-lobby__tribes { padding: 0.6rem 0.6rem 0.75rem; }
+  .bg-lobby__chips { gap: 0.35rem; }
+
+  .bg-lobby__chips button {
+    gap: 0.3rem;
+    padding: 0.2rem 0.6rem 0.2rem 0.3rem;
+    font-size: 0.8125rem;
+  }
+
+  .bg-lobby__chips img {
+    width: 22px;
+    height: 22px;
+  }
+}

@@ -202,6 +202,15 @@ test('the guest HTML of both builds pages carries every open build and nothing c
           .map(item => ({ name: item.title, url: `https://hearthpulse.net${path}#build-${item.key}` })), 'the ItemList equals the printed list');
     }
 
+    // The lobby picker (/battlegrounds/lobby/): every open Firestone build as a row, best average place first; the lobby
+    // itself is picked in the browser, so the server HTML is the empty one.
+    const lobby = clean(await regenerated('/battlegrounds/lobby/', html => html.includes('bg-build-row'), 'lobby builds appear'));
+    assert.deepEqual([...lobby.matchAll(/<a class="bg-hero-row bg-build-row" href="\/battlegrounds\/tier-list\/#build-([^"]+)">/g)].map(match => match[1]),
+      [...OPEN_BUILDS('strategies')].sort((left, right) => (left.avgPlacement ?? 9) - (right.avgPlacement ?? 9)).map(item => item.key),
+      'every open build, best average place first');
+    assert.match(lobby, /<legend>Типы существ в лобби <span>0 из 5<\/span><\/legend>/);
+    assert.deepEqual(CLOSED.filter(value => lobby.includes(value)), [], 'the lobby has no closed value');
+
     // The server reads the projection anonymously, one list per page.
     const reads = state.reads.filter(read => read.path.startsWith('/api/bg/'));
     assert.ok(reads.length > 0 && reads.every(read => /^\/api\/bg\/tier-lists\/public\?list=(compositions|strategies)$/.test(read.path)), 'only the open projection is read');

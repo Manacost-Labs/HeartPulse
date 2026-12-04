@@ -14,7 +14,17 @@ export const BUILDS_LIMIT = 60;
 const TIERS = ['S', 'A', 'B', 'C', 'D'] as const;
 export type BuildTier = typeof TIERS[number];
 
-export type PublicBuildCard = { dbfId: number; cardId: string; name: string; image: string | null; frame: string | null; text: string | null };
+/** A minion type code of a card (`ALL`: any type); a card with none has an empty list. */
+export const BUILD_RACES = [
+  'ABERRATION', 'BEAST', 'DEMON', 'DRAGON', 'ELEMENTAL', 'MECHANICAL', 'MURLOC', 'NAGA', 'PIRATE', 'QUILBOAR', 'UNDEAD', 'ALL',
+] as const;
+export type BuildRace = typeof BUILD_RACES[number];
+const RACE_SET = new Set<string>(BUILD_RACES);
+
+export type PublicBuildCard = {
+  dbfId: number; cardId: string; name: string; image: string | null; frame: string | null; text: string | null;
+  races: BuildRace[]; tavernTier: number | null;
+};
 
 export type PublicBuildRow = {
   key: string;
@@ -64,6 +74,8 @@ function cards(value: unknown, maximum: number): PublicBuildCard[] {
       image: image.startsWith('/api/public-resource/') ? image : null,
       frame: frame.startsWith('/api/public-resource/') ? frame : null,
       text: text(card.text, 400) || null,
+      races: [...new Set((Array.isArray(card.races) ? card.races : []).map(String).filter(race => RACE_SET.has(race)))] as BuildRace[],
+      tavernTier: Number.isInteger(card.tavernTier) && Number(card.tavernTier) >= 1 && Number(card.tavernTier) <= 7 ? Number(card.tavernTier) : null,
     });
     if (out.length === maximum) break;
   }

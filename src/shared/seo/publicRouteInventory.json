@@ -761,6 +761,20 @@
       "entitlement": "battlegrounds"
     },
     {
+      "id": "bg-lobby",
+      "pattern": "/battlegrounds/lobby",
+      "kind": "static",
+      "owner": "battlegrounds-data",
+      "indexPolicy": "index",
+      "canonicalPolicy": "self",
+      "sitemap": true,
+      "htmlStrategy": "prerender-teaser",
+      "expectedStatus": 200,
+      "criticality": "P1",
+      "mobileFixture": "bg-lobby-anonymous",
+      "entitlement": null
+    },
+    {
       "id": "bg-strategies",
       "pattern": "/battlegrounds/strategies",
       "kind": "static",

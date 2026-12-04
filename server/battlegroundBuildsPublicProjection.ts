@@ -32,7 +32,17 @@ export type PublicBuildCard = {
   frame: string | null;
   /** The card's own text (a public fact of the card), plain, or null. */
   text: string | null;
+  /** The card's minion types (public facts of the card, `ALL` for any type); empty for none. */
+  races: PublicBuildRace[];
+  /** The tavern tier the card is bought at (1–7), or null. */
+  tavernTier: number | null;
 };
+
+export const PUBLIC_BUILD_RACES = [
+  'ABERRATION', 'BEAST', 'DEMON', 'DRAGON', 'ELEMENTAL', 'MECHANICAL', 'MURLOC', 'NAGA', 'PIRATE', 'QUILBOAR', 'UNDEAD', 'ALL',
+] as const;
+export type PublicBuildRace = typeof PUBLIC_BUILD_RACES[number];
+const RACES = new Set<string>(PUBLIC_BUILD_RACES);
 
 export type PublicBuild = {
   key: string;
@@ -85,10 +95,13 @@ function projectCard(value: unknown): PublicBuildCard | null {
   if (!cardId || !/^[A-Za-z0-9_#-]+$/.test(cardId) || !Number.isSafeInteger(dbfId) || dbfId <= 0 || !name) return null;
   const image = [card.card, card.image256, card.fallback].map(publicResourceUrl).find(url => url.startsWith('/api/public-resource/'));
   const frame = publicResourceUrl(card.frame);
+  const tavernTier = Number(card.tavernTier);
   return {
     dbfId, cardId, name, image: image ?? null,
     frame: frame.startsWith('/api/public-resource/') ? frame : null,
     text: plain(card.ruText ?? card.text),
+    races: [...new Set(list(card.races).map(race => String(race).toUpperCase()).filter(race => RACES.has(race)))] as PublicBuildRace[],
+    tavernTier: Number.isInteger(tavernTier) && tavernTier >= 1 && tavernTier <= 7 ? tavernTier : null,
   };
 }
 

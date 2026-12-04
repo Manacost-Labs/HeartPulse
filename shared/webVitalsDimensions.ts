@@ -21,6 +21,7 @@ export const WEB_VITAL_ROUTE_TEMPLATES = [
   '/arena/',
   '/articles/',
   '/battlegrounds/',
+  '/battlegrounds/lobby/',
   '/battlegrounds/strategies/',
   '/battlegrounds/tier-builder/',
   '/battlegrounds/tier-list/',
