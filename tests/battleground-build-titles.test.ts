@@ -26,7 +26,7 @@ test('an English build name becomes «Tribe: build» in Russian, like the HSRepl
   assert.equal(battlegroundBuildTribe('Undead'), null, 'a tribe alone is not a build name');
 });
 
-const card = (dbfId: number, name: string) => ({ dbfId, cardId: `BG_${dbfId}`, name, image: null, frame: null, text: null });
+const card = (dbfId: number, name: string) => ({ dbfId, cardId: `BG_${dbfId}`, name, image: null, frame: null, text: null, races: [], tavernTier: null });
 const data = (description: string): PublicBattlegroundBuilds => ({
   list: 'strategies', updatedAt: '2026-12-01T06:00:00.000Z', source: 'Firestone',
   builds: [{

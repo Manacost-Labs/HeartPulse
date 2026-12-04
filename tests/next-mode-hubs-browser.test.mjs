@@ -39,7 +39,7 @@ const HUBS = [
   },
   {
     path: '/battlegrounds/', heading: 'Поля сражений Hearthstone: герои, сборки и карты',
-    links: ['/heroes/', '/battlegrounds/tier-list/', '/battlegrounds/strategies/', '/library/', '/library/minions/', '/library/spells/',
+    links: ['/heroes/', '/battlegrounds/tier-list/', '/battlegrounds/lobby/', '/battlegrounds/strategies/', '/library/', '/library/minions/', '/library/spells/',
       '/library/anomalies/', '/library/dark-gifts/', '/library/quests/', '/library/rewards/', '/library/darkmoon-prizes/',
       '/library/trinkets/', '/library/timewarped/', '/standard/', '/arena/', '/wild/'],
   },

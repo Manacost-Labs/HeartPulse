@@ -12,7 +12,7 @@ export function publicWebOwner(pathname, enabled = false, method = 'GET', pagesE
   if (pagesEnabled && /^\/connect(?:\/.*)?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/(?:id|profiles|u)(?:\/.*)?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/cosmetics(?:\/[^/]+){0,2}\/?$/.test(pathname)) return 'next';
-  if (pagesEnabled && /^\/battlegrounds\/tier-list(?:\/.*)?$/.test(pathname)) return 'next';
+  if (pagesEnabled && /^\/battlegrounds\/(?:tier-list|lobby|builds)(?:\/.*)?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/battlegrounds\/(?:strategies|tier-builder)(?:\/.*)?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/(?:faq|privacy|terms|developers\/api|articles|guides-archive|heroes|library|contests|streamers|leaderboards|classes|tierlist|legendaries|standard\/(?:matchups|meta|fun-decks|vicious-gold|archetypes|assemble|radar))\/?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/standard\/decks(?:\/[a-z]{1,20})?\/?$/.test(pathname)) return 'next';

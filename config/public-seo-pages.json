@@ -395,6 +395,13 @@
       "description": "Архив заклинаний Hearthstone Battlegrounds: старые заклинания таверны вне активного пула.",
       "sitemap": false
     },
+    "/battlegrounds/lobby": {
+      "policyRouteId": "bg-lobby",
+      "navigationRouteId": "bg-lobby",
+      "title": "Сборки под лобби Полей сражений Hearthstone | HearthPulse",
+      "description": "Отметьте пять типов существ своей партии на Полях сражений Hearthstone (хс): останутся сборки, которые в ней можно собрать, лучшие по среднему месту.",
+      "sitemap": true
+    },
     "/battlegrounds/tier-list": {
       "policyRouteId": "bg-tier-list",
       "navigationRouteId": "bg-tier-list",

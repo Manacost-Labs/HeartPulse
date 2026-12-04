@@ -626,7 +626,7 @@ for (const route of inventory.routes) {
       `${route.id} 404/503 HTML and Retry-After must pass through nginx`);
     continue;
   }
-  if (['cosmetics-detail', 'bg-tier-list'].includes(route.id)) {
+  if (['cosmetics-detail', 'bg-tier-list', 'bg-lobby'].includes(route.id)) {
     expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
     const resolver = firstMatchingRegexLocation(`${path}/`);
     assert.doesNotMatch(resolver?.body || '', /try_files\s+[^;]*\/index\.html/,

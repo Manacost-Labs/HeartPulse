@@ -1,10 +1,11 @@
 {
-  "version": "84eabcd8cf",
+  "version": "ec52bc8a89",
   "icons": [
     "admin-panel",
     "articles",
     "bg-heroes",
     "bg-library",
+    "bg-lobby",
     "bg-strategies",
     "bg-tier-builder",
     "bg-tier-list",

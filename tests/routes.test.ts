@@ -35,6 +35,7 @@ const EXPECTED_ROUTE_PATHS = [
   ['legendaries', '/legendaries'],
   ['bg-heroes', '/heroes'],
   ['bg-tier-list', '/battlegrounds/tier-list'],
+  ['bg-lobby', '/battlegrounds/lobby'],
   ['bg-library', '/library'],
   ['bg-strategies', '/battlegrounds/strategies'],
   ['bg-tier-builder', '/battlegrounds/tier-builder'],
@@ -64,7 +65,7 @@ const grouped = [HOME_TABS, STANDARD_TABS, ARENA_TABS, BATTLEGROUNDS_TABS, COMMU
 assert.deepEqual([...grouped].sort(), TABS.filter(route => route.group !== 'footer').map(route => route.id).sort());
 assert.equal(grouped.includes('faq'), false, 'FAQ must stay out of primary sidebar and drawer navigation');
 assert.deepEqual(STANDARD_TABS.map(route => route.id).filter(id => id === 'deck-builder'), ['deck-builder'], 'the deck builder is a Standard item');
-assert.deepEqual(BATTLEGROUNDS_TABS.map(route => route.id), ['bg-heroes', 'bg-tier-list', 'bg-library', 'bg-strategies', 'bg-tier-builder'],
+assert.deepEqual(BATTLEGROUNDS_TABS.map(route => route.id), ['bg-heroes', 'bg-tier-list', 'bg-lobby', 'bg-library', 'bg-strategies', 'bg-tier-builder'],
   'Battlegrounds builders are plain items of the group');
 
 // Every item of the menu has a painted icon in three sizes, every mode an emblem, two banner sizes and a face strip, each a file that exists.
@@ -111,9 +112,11 @@ assert.equal(tabFromPath('/definitely-unknown'), 'home');
 assert.equal(tabFromPath('/articlesevil'), 'home', 'route prefixes without a segment boundary must not match');
 assert.equal(tabFromPath('/articles/guide/?utm=1#top'), 'articles', 'query and fragment do not change the section');
 
-assert.deepEqual([...BG_TAB_IDS].sort(), ['bg-heroes', 'bg-library', 'bg-strategies', 'bg-tier-builder', 'bg-tier-list']);
+assert.deepEqual([...BG_TAB_IDS].sort(), ['bg-heroes', 'bg-library', 'bg-lobby', 'bg-strategies', 'bg-tier-builder', 'bg-tier-list']);
 for (const id of BG_TAB_IDS) {
-  assert.equal(entitlementOf(id), 'battlegrounds', `${id} must require the battlegrounds entitlement`);
+  // The lobby picker reads only the open builds: it is free.
+  if (id === 'bg-lobby') assert.equal(entitlementOf(id), null, 'the lobby picker is open');
+  else assert.equal(entitlementOf(id), 'battlegrounds', `${id} must require the battlegrounds entitlement`);
 }
 
 assert.equal(ADMIN_ONLY_TAB_IDS.has('standard-meta'), false, 'Standard meta must be visible publicly after release');

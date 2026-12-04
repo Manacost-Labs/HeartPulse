@@ -48,6 +48,7 @@ export const NAVIGATION_DATA = [
   { id: 'legendaries', label: 'Легендарки', path: '/legendaries', group: 'arena', entitlement: 'arena' },
   { id: 'bg-heroes', label: 'Герои', path: '/heroes', group: 'battlegrounds', entitlement: 'battlegrounds' },
   { id: 'bg-tier-list', label: 'Тир-лист', path: '/battlegrounds/tier-list', group: 'battlegrounds', entitlement: 'battlegrounds' },
+  { id: 'bg-lobby', label: 'Лобби', path: '/battlegrounds/lobby', group: 'battlegrounds', entitlement: null },
   { id: 'bg-library', label: 'Библиотека', path: '/library', group: 'battlegrounds', entitlement: 'battlegrounds' },
   { id: 'bg-strategies', label: 'Конструктор стратегий', path: '/battlegrounds/strategies', group: 'battlegrounds', entitlement: 'battlegrounds' },
   { id: 'bg-tier-builder', label: 'Конструктор тир-листов', path: '/battlegrounds/tier-builder', group: 'battlegrounds', entitlement: 'battlegrounds' },

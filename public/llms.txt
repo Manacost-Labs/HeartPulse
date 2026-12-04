@@ -88,6 +88,9 @@
   [конструктор стратегий](https://hearthpulse.net/battlegrounds/strategies/):
   только по подписке. Источники: HSReplay, Firestone. Обновление:
   автоматическое, как правило раз в сутки.
+- [Сборки под лобби](https://hearthpulse.net/battlegrounds/lobby/): отметьте
+  пять типов существ партии, останутся доступные сборки по среднему месту.
+  Открыто. Источник: Firestone.
 - [Герои](https://hearthpulse.net/heroes/) и
   [библиотека карт](https://hearthpulse.net/library/): открыты списки карт
   библиотеки (название, уровень таверны, тип, атака и здоровье), страницы

@@ -216,6 +216,25 @@ Warm-up and edge rules for both pages are handled by the final E21 slice
 `/battlegrounds/strategies`; the tier list's warm-up marker is
 `bg-tierlist-strategy__cards`.
 
+## Default list and the lobby picker (`/battlegrounds/lobby/`)
+
+The tier list opens on Firestone's strategies for a guest: they carry the
+base-range average place, shown large beside the build's name and coloured by
+its quarter of the list (`src/features/battlegroundPlacementBands.ts`). Both
+open lists come with the page (HSReplay's compositions are the second source of
+the same tab); the description of the page names tier S of the Firestone list.
+
+The open projection also carries each card's minion types (`races`: the known
+codes, `ALL` for every type) and tavern tier (1–7): public facts of the card.
+`/battlegrounds/lobby/` (ISR, five minutes; free, `entitlement: null`) prints
+every Firestone build as a row, best average place first. In the browser the
+visitor picks up to five types of the lobby (`?tribes=DEMON,DRAGON`, not
+indexed); a build is open when each key minion has a picked type (a minion of
+several types needs one, of every type or none needs nothing), the rest fold
+under «Недоступны в этом лобби» (`src/features/battlegroundLobby.ts`). The
+«Пул существ» tab reads the library's open minion listing and shows the picked
+types' minions and the ones without a type, by tavern tier.
+
 ## Boundaries
 
 Always validate restored placements against the current card pool and preserve
