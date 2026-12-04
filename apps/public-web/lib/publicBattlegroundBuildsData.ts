@@ -37,7 +37,11 @@ export type PublicBuildRow = {
   popularity: number | null;
   coreCards: PublicBuildCard[];
   additionalCards: PublicBuildCard[];
+  /** Firestone's community tips (English, with the author); absent when it has none. */
+  tips?: PublicBuildTip[];
 };
+
+export type PublicBuildTip = { author: string; text: string; whenToCommit: string | null; date: string | null };
 
 export type PublicBattlegroundBuilds = {
   list: BuildsList;
@@ -82,6 +86,17 @@ function cards(value: unknown, maximum: number): PublicBuildCard[] {
   return out;
 }
 
+function tips(value: unknown): PublicBuildTip[] {
+  return (Array.isArray(value) ? value : []).slice(0, 3).flatMap(item => {
+    const tip = record(item);
+    const author = text(tip?.author, 60);
+    const body = text(tip?.text, 800);
+    const date = text(tip?.date, 10);
+    return author && body ? [{ author, text: body, whenToCommit: text(tip?.whenToCommit, 240) || null,
+      date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null }] : [];
+  });
+}
+
 function row(value: unknown): PublicBuildRow | null {
   const build = record(value);
   const key = text(build?.key, 100);
@@ -97,6 +112,7 @@ function row(value: unknown): PublicBuildRow | null {
     avgPlacement: number(build.avgPlacement, 1, 8, 2),
     popularity: number(build.popularity, 0, 100, 1),
     additionalCards: cards(build.additionalCards, 8).filter(card => !coreCards.some(core => core.dbfId === card.dbfId)),
+    ...(tips(build.tips).length ? { tips: tips(build.tips) } : {}),
   };
 }
 

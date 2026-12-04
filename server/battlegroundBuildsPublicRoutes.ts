@@ -12,6 +12,7 @@ import {
   type PublicBuildList,
 } from './battlegroundBuildsPublicProjection.js';
 import { battlegroundBuildsOutdated } from './battlegroundRetiredMinions.js';
+import type { PublicBuildTip } from './battlegroundBuildTips.js';
 
 type Entry = { body: PublicBattlegroundBuilds; etag: string; expiresAt: number };
 
@@ -25,6 +26,8 @@ export type BattlegroundBuildsRouterDependencies = {
   retryAfterSeconds?: number;
   /** Minions the tavern no longer offers (dbfIds): a list made mostly of them is marked `outdated`. */
   retiredMinions?: () => Promise<ReadonlySet<number>>;
+  /** Firestone's community tips of a strategy by its name (battlegroundBuildTips.ts); none without it. */
+  tipsFor?: (title: string) => PublicBuildTip[];
 };
 
 const CACHE_HEADER = 'public, max-age=300, stale-while-revalidate=600';
@@ -78,7 +81,16 @@ export function createBattlegroundBuildsRouter(dependencies: BattlegroundBuildsR
     try { return JSON.parse(readFileSync(target, 'utf8')); } catch { return null; }
   };
 
-  const markOutdated = async (body: PublicBattlegroundBuilds | null): Promise<PublicBattlegroundBuilds | null> => {
+  const withTips = (body: PublicBattlegroundBuilds): PublicBattlegroundBuilds => {
+    const { tipsFor } = dependencies;
+    if (!tipsFor || body.list !== 'strategies') return body;
+    return { ...body, builds: body.builds.map(build => {
+      const tips = tipsFor(build.title);
+      return tips.length ? { ...build, tips } : build;
+    }) };
+  };
+  const markOutdated = async (projected: PublicBattlegroundBuilds | null): Promise<PublicBattlegroundBuilds | null> => {
+    const body = projected && withTips(projected);
     if (!body || !dependencies.retiredMinions) return body;
     return battlegroundBuildsOutdated(body.builds, await dependencies.retiredMinions()) ? { ...body, outdated: true } : body;
   };

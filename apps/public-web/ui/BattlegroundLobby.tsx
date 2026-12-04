@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { battlegroundBuildPath } from '@/src/features/battlegroundBuildPaths';
 import { placementBands, type PlacementBand } from '@/src/features/battlegroundPlacementBands';
 import {
   LOBBY_SIZE, LOBBY_TRIBES, lobbyBuilds, lobbyFromQuery, lobbyQuery, lobbyTribeIcon, lobbyTribesOf, minimalNeeds, type LobbyTribe,
@@ -19,7 +20,7 @@ const tribeName = (code: LobbyTribe) => LOBBY_TRIBES.find(tribe => tribe.code ==
 function BuildRow({ build, band }: { build: PublicBuildRow; band: PlacementBand | null }) {
   const needs = minimalNeeds(build).map(races => races.map(tribeName).join(' или '));
   return <li>
-    <a className="bg-hero-row bg-build-row" href={`/battlegrounds/tier-list/#${bgBuildAnchor(build)}`}>
+    <a className="bg-hero-row bg-build-row" href={battlegroundBuildPath(build.key) ?? `/battlegrounds/tier-list/#${bgBuildAnchor(build)}`}>
       <span className="bg-build-row__cards" aria-hidden="true">
         {build.coreCards.slice(0, 3).map(card => card.image && <img key={card.dbfId} src={publicResourceImageUrl(card.image, { width: 96 })}
           alt="" width={32} height={32} loading="lazy" decoding="async" />)}

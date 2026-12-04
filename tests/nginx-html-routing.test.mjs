@@ -626,7 +626,7 @@ for (const route of inventory.routes) {
       `${route.id} 404/503 HTML and Retry-After must pass through nginx`);
     continue;
   }
-  if (['cosmetics-detail', 'bg-tier-list', 'bg-lobby'].includes(route.id)) {
+  if (['cosmetics-detail', 'bg-tier-list', 'bg-lobby', 'bg-build-detail'].includes(route.id)) {
     expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
     const resolver = firstMatchingRegexLocation(`${path}/`);
     assert.doesNotMatch(resolver?.body || '', /try_files\s+[^;]*\/index\.html/,
@@ -966,6 +966,11 @@ async function startCardSeoUpstream() {
       status: 200,
       headers: { 'Cache-Control': 'private, no-store' },
       body: '<!doctype html><title>Next BG tier list</title>',
+    }],
+    ['/battlegrounds/lobby/', {
+      status: 200,
+      headers: { 'Cache-Control': 'private, no-store' },
+      body: '<!doctype html><title>Next BG lobby</title>',
     }],
     ['/battlegrounds/tier-list/not-a-page/', {
       status: 404,
@@ -1535,6 +1540,17 @@ http {
     const bgTierFilter = await requestNginx(port, '/battlegrounds/tier-list/?list=strategies&source=hsreplay');
     assert.equal(bgTierFilter.status, 200);
     assert.equal(bgTierFilter.headers['x-robots-tag'], 'noindex, follow');
+    // The lobby picker is indexed; a lobby in its address is not, and a build page without its slash is one hop.
+    const bgLobby = await requestNginx(port, '/battlegrounds/lobby/');
+    assert.equal(bgLobby.status, 200);
+    assert.match(bgLobby.body, /<title>Next BG lobby<\/title>/);
+    assert.equal(bgLobby.headers['x-robots-tag'], undefined);
+    const bgLobbyParty = await requestNginx(port, '/battlegrounds/lobby/?tribes=DEMON,DRAGON');
+    assert.equal(bgLobbyParty.status, 200);
+    assert.equal(bgLobbyParty.headers['x-robots-tag'], 'noindex, follow');
+    const bgBuildRedirect = await requestNginx(port, '/battlegrounds/builds/demon-self-damage');
+    assert.equal(bgBuildRedirect.status, 301);
+    assert.match(bgBuildRedirect.headers.location || '', /\/battlegrounds\/builds\/demon-self-damage\/$/);
     const bgTierMissing = await requestNginx(port, '/battlegrounds/tier-list/not-a-page/');
     assert.equal(bgTierMissing.status, 404);
     assert.equal(bgTierMissing.headers['x-robots-tag'], 'noindex, nofollow');

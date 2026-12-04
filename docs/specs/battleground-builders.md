@@ -235,6 +235,23 @@ under «Недоступны в этом лобби» (`src/features/battlegroun
 «Пул существ» tab reads the library's open minion listing and shows the picked
 types' minions and the ones without a type, by tavern tier.
 
+## Build pages (`/battlegrounds/builds/<name>/`)
+
+Each open Firestone build has a page: its key without the source prefix
+(`firestone-demon-self-damage` → `demon-self-damage`,
+`src/features/battlegroundBuildPaths.ts`); other keys have none. The page (ISR,
+five minutes; 404 for a name no build has) prints the Russian name, the tier,
+the average place coloured by its quarter of the list, the popularity and the
+difficulty, then «Путь к сборке»: the key and additional cards grouped by the
+tavern tier they are bought at, the key ones marked. «Как играть» shows
+Firestone's community tips: the server reads Firestone's open
+`bgs-comps-strategies` file (`server/battlegroundBuildTips.ts`) every six hours
+in the background, keeps the last good copy, and the open strategies carry up
+to three English tips of their build (author, «когда переходить», text, date),
+matched by name. The tier list, the hub and the lobby link the builds there.
+The closed figures (first places, top-4, sample size) stay in the subscriber's
+tier list.
+
 ## Boundaries
 
 Always validate restored placements against the current card pool and preserve

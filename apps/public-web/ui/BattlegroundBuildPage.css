@@ -1,0 +1,145 @@
+/* A Firestone build's page (BattlegroundBuildPageClient.tsx): the figures, the cards by tavern tier and the tips. */
+.bg-build-page {
+  color: #3d2a1e;
+}
+
+.bg-build-page__back {
+  display: inline-block;
+  color: #7a2b46;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.bg-build-page__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.bg-build-page__facts > div {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgb(196 164 106 / 0.45);
+  border-radius: 0.5rem;
+  background: rgb(255 249 237 / 0.88);
+}
+
+.bg-build-page__facts dt {
+  color: #735e49;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bg-build-page__facts dd {
+  margin: 0;
+  font-family: var(--font-hs);
+  font-size: 1.25rem;
+}
+
+.bg-build-page__facts .bg-hero-row__place {
+  display: inline-block;
+}
+
+.bg-build-page__note {
+  margin: 0;
+  color: #735e49;
+  font-size: 0.875rem;
+}
+
+.bg-build-page__section {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px solid rgb(196 164 106 / 0.45);
+  border-radius: 0.5rem;
+  background: rgb(255 249 237 / 0.7);
+}
+
+.bg-build-page__section h2 {
+  margin: 0;
+  font-family: var(--font-hs);
+  font-size: 1.3rem;
+}
+
+.bg-build-page__tier h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+  font-family: var(--font-hs);
+  font-size: 1.05rem;
+}
+
+.bg-build-page__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-build-page__card {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.bg-build-page__card img {
+  width: 100%;
+  max-width: 120px;
+  height: auto;
+  aspect-ratio: var(--card-render-aspect-ratio);
+  object-fit: contain;
+}
+
+.bg-build-page__card small {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: #8f536d;
+  color: #fff0c8;
+  font-size: 0.6875rem;
+}
+
+.bg-build-page__tip {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-left: 3px solid #c9a356;
+  border-radius: 0.3rem;
+  background: rgb(255 255 255 / 0.55);
+}
+
+.bg-build-page__tip blockquote {
+  margin: 0.25rem 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.bg-build-page__tip figcaption,
+.bg-build-page__commit {
+  color: #735e49;
+  font-size: 0.8125rem;
+}
+
+.bg-build-page__commit { margin: 0; }
+
+.bg-build-page__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+}
+
+.bg-build-page__links a {
+  color: #7a2b46;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

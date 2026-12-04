@@ -9,7 +9,7 @@ type EntityStructuredDataOptions = {
   origin: string;
   /** Absolute image URL; a page without a picture omits `primaryImageOfPage`. */
   image: string | null;
-  entityFragment: 'card' | 'hero' | 'cosmetic';
+  entityFragment: 'card' | 'hero' | 'cosmetic' | 'build';
   entity: Record<string, unknown>;
   breadcrumbs: Breadcrumb[];
 };

@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { battlegroundDecimal, battlegroundStrategyMetaLine, battlegroundTierCardStats, type BattlegroundTierListKey } from '../modules/battlegrounds/public';
 import type { PlacementBand } from './battlegroundPlacementBands';
+import { battlegroundBuildPath } from './battlegroundBuildPaths';
 import './BattlegroundHeroRows.css';
 import { optimizedBattlegroundThumbnailUrl } from './battlegroundImageUrls';
 import { publicResourceImageUrl } from '../publicResourceUrl';
@@ -52,6 +53,8 @@ function BattlegroundTierCard({ item, list, tier, index, highlighted, onOpen, to
     }, []);
     // The average place stands large beside the name, coloured by its quarter of the list; the line keeps the rest.
     const place = battlegroundDecimal(item?.avgPlacement);
+    // Firestone's builds have a page of their own: the tavern path and the players' tips.
+    const buildPath = typeof item?.key === 'string' ? battlegroundBuildPath(item.key) : null;
     const meta = battlegroundStrategyMetaLine(place ? { ...item, avgPlacement: null } : item);
     return (
       <article
@@ -62,7 +65,7 @@ function BattlegroundTierCard({ item, list, tier, index, highlighted, onOpen, to
         className="bg-tierlist-strategy"
       >
         <div className="bg-tierlist-strategy__head">
-          <h4>{title}</h4>
+          <h4>{buildPath ? <a href={buildPath}>{title}</a> : title}</h4>
           {place && <span className="bg-hero-row__place bg-tierlist-strategy__place" data-band={placeBand ?? undefined}>
             <span className="sr-only">Среднее место </span>{place}
           </span>}
