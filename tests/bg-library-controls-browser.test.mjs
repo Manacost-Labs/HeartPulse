@@ -141,25 +141,31 @@ test('library thumbnails stay usable after image delivery failures', async t => 
               return {
                 visible: tiles.filter(tile => tile.getClientRects().length > 0).length,
                 links: tiles.map(tile => tile.getAttribute('href')),
-                images: tiles.map(tile => { const image = tile.querySelector('img');
-                  return { src: image.getAttribute('src'), loaded: image.complete && image.naturalWidth > 0 }; }),
+                images: tiles.map(tile => { const image = tile.querySelector('img'); const slot = tile.querySelector('.card-image-slot');
+                  return { src: image.getAttribute('src'), loaded: image.complete && image.naturalWidth > 0,
+                    failed: slot?.dataset.failed === 'true', hidden: getComputedStyle(image).display === 'none',
+                    stand: getComputedStyle(slot, '::before').content, name: image.alt }; }),
                 overflow: document.documentElement.scrollWidth > innerWidth,
               };
             });
             assert.equal(result.visible, 2, `${mode}: failed artwork must not remove catalog entries at ${width}px`);
             assert.equal(result.overflow, false);
             assert.ok(result.links.every(link => link.startsWith('/library/minions/')));
-            assert.ok(result.images.every(image => image.loaded));
-            assert.ok(requests.some(url => url.searchParams.get('width') === '480'
+            // A 1x screen takes the 240 px copy, a denser one the 480 px copy: never the full PNG first.
+            assert.ok(requests.some(url => ['240', '480'].includes(url.searchParams.get('width'))
               && url.searchParams.get('quality') === '82' && url.searchParams.get('format') === 'webp'),
             'tiles request a bounded WebP instead of the full PNG');
             if (mode === 'unavailable') {
-              assert.ok(result.images.every(image => image.src.startsWith('/arena-logo-icon.webp')));
+              // Every address failed: the card-shaped stand-in shows the card's name, not a row of site logos.
+              assert.ok(result.images.every(image => image.failed && image.hidden && image.stand === `"${image.name}"`),
+                JSON.stringify(result.images));
               assert.ok(requests.length <= 8, 'failed image candidates are tried once, without a retry loop');
             } else if (mode === 'original-fallback') {
+              assert.ok(result.images.every(image => image.loaded));
               assert.ok(result.images.every(image => image.src.includes('/uploads/cards/') && !image.src.includes('width=')),
                 'optimizer failure retains the original image before trying another artwork');
             } else {
+              assert.ok(result.images.every(image => image.loaded));
               assert.ok(requests.every(url => url.searchParams.has('width')), 'successful thumbnails do not fetch originals');
             }
           }

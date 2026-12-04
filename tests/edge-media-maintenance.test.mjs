@@ -142,34 +142,56 @@ case "$url" in
   */favicon.ico) printf 200 ;;
   */sitemaps/static.xml) printf '<urlset><url><loc>https://hearthpulse.net/standard/cards/</loc></url></urlset>' ;;
   */standard/cards/) printf '%s' '<img src="/uploads/card-history-media/abc.png"><img src="/uploads/admin/cover.webp"><img src="/api/public-resource/db/uploads/art/BG28_300.jpg?width=96">' ;;
+  */api/bg/library/public/listing) printf '%s' '{"kinds":[{"kind":"minions"},{"kind":"trinkets"},{"kind":"../x"}]}' ;;
+  */api/bg/library/public/listing/minions) printf '%s' '{"items":[{"cardId":"BG_T1"}]}' ;;
+  */api/bg/library/public/listing/trinkets) printf '%s' '{"items":[{"cardId":"BG_X2"},{"cardId":"bad id"}]}' ;;
 esac
 `);
   chmodSync(join(warmBin, 'curl'), 0o755);
   const warmState = join(fixture, 'warm-state');
-  const dryRun = spawnSync('bash', [warmScript, '57.129.183.118'], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      PATH: `${warmBin}:${process.env.PATH}`,
-      ARENA_WARM_DRY_RUN: '1',
-      ARENA_WARM_RELEASE_ROOT: warmRelease,
-      ARENA_WARM_SERVER_DATA: serverData,
-      ARENA_WARM_STATE_ROOT: warmState,
-      ARENA_WARM_QUARANTINE_FILE: join(fixture, 'absent.env'),
-    },
-  });
+  const dryRunEnv = {
+    ...process.env,
+    PATH: `${warmBin}:${process.env.PATH}`,
+    ARENA_WARM_DRY_RUN: '1',
+    ARENA_WARM_RELEASE_ROOT: warmRelease,
+    ARENA_WARM_SERVER_DATA: serverData,
+    ARENA_WARM_STATE_ROOT: warmState,
+    ARENA_WARM_QUARANTINE_FILE: join(fixture, 'absent.env'),
+  };
+  const dryRun = spawnSync('bash', [warmScript, '57.129.183.118'], { encoding: 'utf8', env: dryRunEnv });
   assert.equal(dryRun.status, 0, dryRun.stderr + dryRun.stdout);
   const [run] = readdirSync(join(warmState, 'eu-london/runs'));
-  const listed = ['fast.txt', 'media.txt']
+  const listed = ['fast.txt', 'priority.txt', 'media.txt']
     .flatMap(file => readFileSync(join(warmState, 'eu-london/runs', run, file), 'utf8').trim().split('\n'))
     .map(line => line.replaceAll('\t', ''))
     .sort();
   assert.deepEqual(listed, [
     'hearthpulse.net/api/public-resource/db/uploads/art/BG28_300.jpg?width=96',
     'hearthpulse.net/api/public-resource/db/uploads/cards/BG28_300.png',
+    // The library tiles: the catalog's picture for minions and spells, HearthstoneJSON's for the other kinds.
+    'hearthpulse.net/api/public-resource/db/uploads/cards/BG_T1.png?width=240&quality=82&format=webp',
+    'hearthpulse.net/api/public-resource/db/uploads/cards/BG_T1.png?width=480&quality=82&format=webp',
     'hearthpulse.net/api/public-resource/db/uploads/constructed-related/CORE_EX1_284.png',
+    'hearthpulse.net/api/public-resource/hsjson/v1/bgs/latest/ruRU/512x/BG_X2.png?width=240&quality=82&format=webp',
+    'hearthpulse.net/api/public-resource/hsjson/v1/bgs/latest/ruRU/512x/BG_X2.png?width=480&quality=82&format=webp',
     'hearthpulse.net/uploads/admin/cover.webp',
   ]);
+  const priority = readFileSync(join(warmState, 'eu-london/runs', run, 'priority.txt'), 'utf8');
+  assert.match(priority, /art\/BG28_300\.jpg\?width=96/, 'the pictures found on the pages go first');
+
+  // A picture warmed within three days is skipped (the edge still has it); an older record is warmed again.
+  const now = Math.floor(Date.now() / 1000);
+  writeFileSync(join(warmState, 'eu-london/warmed-media.tsv'), [
+    `${now - 60}\thearthpulse.net\t/api/public-resource/db/uploads/constructed-related/CORE_EX1_284.png`,
+    `${now - 5 * 86400}\thearthpulse.net\t/api/public-resource/db/uploads/cards/BG28_300.png`,
+  ].join('\n') + '\n');
+  const second = spawnSync('bash', [warmScript, '57.129.183.118'], { encoding: 'utf8', env: dryRunEnv });
+  assert.equal(second.status, 0, second.stderr + second.stdout);
+  assert.match(second.stdout, /skipped_recent=1 /);
+  const [latest] = readdirSync(join(warmState, 'eu-london/runs')).sort().reverse();
+  const media = readFileSync(join(warmState, 'eu-london/runs', latest, 'media.txt'), 'utf8');
+  assert.doesNotMatch(media, /CORE_EX1_284/, 'a picture warmed a minute ago waits');
+  assert.match(media, /cards\/BG28_300\.png/, 'one warmed five days ago is warmed again');
 } finally {
   rmSync(fixture, { recursive: true, force: true });
 }
