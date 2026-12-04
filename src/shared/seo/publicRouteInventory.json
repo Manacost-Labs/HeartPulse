@@ -898,7 +898,7 @@
     },
     {
       "id": "bg-build-detail",
-      "pattern": "/battlegrounds/builds/:slug",
+      "pattern": "/battlegrounds/builds/:buildSlug",
       "kind": "detail",
       "owner": "battlegrounds-data",
       "indexPolicy": "index",
@@ -910,7 +910,7 @@
       "mobileFixture": "bg-build-detail",
       "entitlement": null,
       "pathParameters": {
-        "slug": {
+        "buildSlug": {
           "pattern": "^[a-z0-9][a-z0-9-]{0,98}$"
         }
       }
