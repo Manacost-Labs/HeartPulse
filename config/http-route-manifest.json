@@ -3277,7 +3277,7 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createPublicResourceRouter()"
+        "createPublicResourceRouter(...)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
