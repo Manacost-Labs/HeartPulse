@@ -69,6 +69,9 @@ test('the guest HTML of the library carries the open layer and nothing closed', 
     assert.deepEqual(rows.find(row => row.name === 'Первый зверь'), {
       href: `/library/minions/${slug('Первый зверь')}-1001/`, name: 'Первый зверь',
       image: '/api/public-resource/db/uploads/cards/BG_T1001.png?width=480&amp;quality=82&amp;format=webp' });
+    assert.match(html, /class="card-image-slot[^"]*" data-card-name="Первый зверь"/, 'a card-shaped stand-in waits for the picture');
+    assert.match(html, /BG_T1001\.png\?width=240&amp;quality=82&amp;format=webp 240w, [^"]*BG_T1001\.png\?width=480&amp;quality=82&amp;format=webp 480w/,
+      'a 1x screen takes the 240 px copy');
     assert.match(html, /<h2 class="font-hs[^"]*">Таверна 2<\/h2>/, 'the cards are grouped by tavern tier');
     assert.match(html, /lang="en"[^>]*>Первый зверь EN</, 'the English name under the Russian one');
     assert.match(html, /aria-label="Поиск карт"/, 'the same search as for a subscriber');
