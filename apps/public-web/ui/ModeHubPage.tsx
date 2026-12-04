@@ -15,8 +15,10 @@ import { SharedPageShell } from './SharedPageShell';
  * the same for every visitor; only the shared site shell hydrates.
  * `updatedAt` dates the page's JSON-LD.
  */
-export function ModeHubPage({ hub: id, updatedAt, children }: {
+export function ModeHubPage({ hub: id, updatedAt, children, compact = false }: {
   hub: ModeHubId; updatedAt?: string | null; children: ReactNode;
+  /** The banner keeps to its title line: the hub's data is the point. */
+  compact?: boolean;
 }) {
   const hub = MODE_HUBS[id];
   const now = children ? <section className="mode-hub__now" aria-labelledby={`mode-hub-${id}-now`}>
@@ -27,7 +29,7 @@ export function ModeHubPage({ hub: id, updatedAt, children }: {
     <SeoStructuredData path={hub.path} data={{ updatedAt }} />
     <SharedPageShell pathname={`${hub.path}/`}>
       <article className="mode-hub">
-        <SectionBanner title={hub.heading} subtitle={hub.lead} />
+        <SectionBanner title={hub.heading} subtitle={hub.lead} compact={compact} />
         {now}
         <section className="mode-hub__pages" aria-labelledby={`mode-hub-${id}-pages`}>
           <h2 id={`mode-hub-${id}-pages`}>Разделы режима</h2>

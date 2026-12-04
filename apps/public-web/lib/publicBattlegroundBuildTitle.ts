@@ -13,8 +13,11 @@ const TRIBES: Record<string, string> = {
 // Card names follow the Russian client (`public/bg-legacy/bgs-library.json`), mechanics its keywords.
 const NAMES: Record<string, string> = {
   apm: 'APM',
+  attack: 'Атака',
+  automaton: 'Автоматон',
   azerite: 'Живой азерит',
   beetle: 'Жуки',
+  'bonus keyword': 'Ключевые слова',
   'boost shop': 'Усиление таверны',
   bounty: 'Вознаграждения',
   butcher: 'Друстский мясник',
@@ -28,14 +31,19 @@ const NAMES: Record<string, string> = {
   'felboar spam': 'Скверносвины',
   'gem spam': 'Кровавые самоцветы',
   glambot: 'Гламбот',
+  goldrinn: 'Голдринн',
+  "goldrinn's blessing": 'Благословение Голдринна',
   handbuff: 'Усиление в руке',
   kalecgos: 'Калесгос',
   leviathan: 'Левиафан',
   lobster: 'Вкусный омар',
+  ooze: 'Слизни',
+  overflow: 'Переполнение',
   scam: 'Скам',
   'self damage': 'Урон себе',
   shield: 'Божественный щит',
   'shop buff': 'Усиление таверны',
+  spell: 'Заклинания',
   'spell power': 'Сила заклинаний',
   'tea set': 'Чайный сервиз',
   tempest: 'Вольная буря',
@@ -49,7 +57,8 @@ const glossaryKey = (value: string) => value.toLowerCase().replace(/[-_]+/g, ' '
 export const isRussianText = (value: string) => CYRILLIC.test(value);
 
 function split(title: string): { tribe: string; name: string } | null {
-  const [head = '', ...rest] = title.trim().split(/\s+/);
+  // «Murloc_Spell»: Firestone joins some names with an underscore.
+  const [head = '', ...rest] = title.trim().replace(/_+/g, ' ').split(/\s+/);
   const word = head.toLowerCase();
   const tribe = TRIBES[word] ?? TRIBES[word.replace(/s$/, '')];
   return tribe && rest.length ? { tribe, name: rest.join(' ') } : null;

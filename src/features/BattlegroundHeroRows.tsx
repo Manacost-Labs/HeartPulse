@@ -1,50 +1,17 @@
 import { memo, useMemo } from 'react';
 import { TierBadge } from '../modules/arenaTierList/public';
-import {
-  battlegroundDecimal, battlegroundPercent,
-  type BattlegroundHeroSortDirection, type BattlegroundHeroSortKey, type BattlegroundHeroTierEntry, type BattlegroundHeroTierSection,
+import type {
+  BattlegroundHeroSortDirection, BattlegroundHeroSortKey, BattlegroundHeroTierEntry, BattlegroundHeroTierSection,
 } from '../modules/battlegrounds/public';
-import { publicResourceImageUrl } from '../publicResourceUrl';
-import { placementBands, placementNumber, topFourShare, type PlacementBand } from './battlegroundPlacementBands';
-import './BattlegroundHeroRows.css';
+import { BattlegroundHeroRow } from './BattlegroundHeroRow';
+import { placementBands, placementNumber } from './battlegroundPlacementBands';
 
 type RowHero = BattlegroundHeroTierEntry & { tier: string };
 
 /** The guided tour's third step (pageTourDefinitions.ts) points at the first hero of the list. */
 const FIRST_ROW_TOUR = 'bg-heroes-results';
 
-/** The share of the first four places: the source's own figure, or the sum of the distribution's first four. */
-function top4Rate(hero: BattlegroundHeroTierEntry): string | null {
-  return battlegroundPercent(hero.top4Rate || topFourShare(hero.placementDistribution));
-}
-
-const HeroRow = memo(function HeroRow({ hero, band, onNavigate, tourId }: {
-  hero: RowHero; band: PlacementBand | null; onNavigate: (path: string) => void; tourId?: string;
-}) {
-  const href = hero.dbfId ? `/heroes/${hero.dbfId}/` : '/heroes/';
-  const facts = [
-    top4Rate(hero) && `топ-4 ${top4Rate(hero)}`,
-    battlegroundPercent(hero.popularity) && `выбор ${battlegroundPercent(hero.popularity)}`,
-  ].filter(Boolean).join(' · ');
-  return (
-    <li>
-      <a href={href} className="bg-hero-row" data-tour-id={tourId} onClick={event => {
-        if (!hero.dbfId || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-        event.preventDefault();
-        onNavigate(href);
-      }}>
-        {/* The portrait card cropped to the face: 48 CSS px, twice that for a dense screen. */}
-        <img className="bg-hero-row__portrait" src={publicResourceImageUrl(hero.image, { width: 112 })} alt=""
-          width={48} height={48} loading="lazy" decoding="async" />
-        <span className="bg-hero-row__name">{hero.name}</span>
-        {facts && <span className="bg-hero-row__facts">{facts}</span>}
-        <span className="bg-hero-row__place" data-band={band ?? undefined}>
-          <span className="sr-only">Среднее место </span>{battlegroundDecimal(hero.averagePlace) ?? '—'}
-        </span>
-      </a>
-    </li>
-  );
-});
+const HeroRow = memo(BattlegroundHeroRow);
 
 function sortedHeroes(heroes: RowHero[], key: BattlegroundHeroSortKey, direction: BattlegroundHeroSortDirection): RowHero[] {
   const value = (hero: RowHero) => key === 'pickRate'

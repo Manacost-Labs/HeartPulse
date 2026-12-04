@@ -61,6 +61,29 @@ guard, JSON-LD) and `tests/next-heroes-ranking.test.mjs` (built page: HTML,
 RSC payload, JSON-LD); the fixture `tests/helpers/battlegroundHeroesFixture.ts`
 gives every closed figure a unique value and the tests fail if one is found.
 
+## Views of the ranking and the hub
+
+The ranking opens as a list (`view` absent): a row per hero with the portrait
+cropped to the face, the name, top-4 and pick rate, and the average place large
+and coloured by its quarter of the list (`src/features/battlegroundPlacementBands.ts`:
+solo, duos and the builds have different scales, so a fixed threshold would
+paint one list all green). `?view=grid` keeps the cards with the hero power,
+`?view=table` the ledger. The list sorts by tier (sections), average place or
+pick rate on the existing `sort`/`dir` state.
+
+`/battlegrounds/` shows the best eight heroes of the open ranking and the best
+eight Firestone builds by average place as the same rows (server HTML,
+`apps/public-web/ui/BattlegroundsHubSummary.tsx`), and the week's movement of
+the heroes. The movement is history between patches, a closed figure:
+`GET /api/bg/heroes/trends?mode=solo|duos` is behind the Battlegrounds access
+guard (`server/battlegroundHeroTrends.ts`). The open ranking router hands each
+fresh ranking to a store that keeps one snapshot of every hero's average place
+a day and mode, 21 days, in `$SERVER_DATA_DIR/battleground-hero-trends.json`
+(a `collecting` or `stale` ranking makes none). The answer compares the current
+ranking with the snapshot a week old (the oldest one, if at least three days
+old), eight risers and eight fallers, changes under 0.02 left out; `since: null`
+while the history is younger. A guest sees the block locked.
+
 ## Detail route and open statistics (`/heroes/<id>/`)
 
 The Next.js list route is staged while public Nginx traffic remains on the

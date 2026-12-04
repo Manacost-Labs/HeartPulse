@@ -130,19 +130,6 @@ export function ArenaNow({ classes: openClasses, tierlist }: { classes: PublicCl
 }
 
 /** Battlegrounds: the head of the open hero ranking (solo, or duos when solo has no data), linked to the hero pages. */
-export function BattlegroundsNow({ solo, duos }: {
-  solo: PublicBattlegroundHeroesRanking | null; duos: PublicBattlegroundHeroesRanking | null;
-}) {
-  const ranking = solo ?? duos;
-  if (!ranking) return null;
-  return <NowList caption={`Лучшие герои: ${ranking.mode === 'solo' ? 'одиночная игра' : 'Дуо'}, рейтинг «Топ 50%»`}
-    note={<DataNote updatedAt={ranking.updatedAt} source={ranking.source} after={ranking.collecting ? HEROES_RANKING_COLLECTING_NOTE : undefined} />}
-    rows={ranking.heroes.slice(0, TOP).map(hero => ({
-      key: hero.dbfId, name: <a href={`/heroes/${hero.dbfId}/`}>{hero.name}</a>,
-      facts: [['тир', hero.tier], ['среднее место', decimal(hero.avgPlacement, 2)], ['топ-4', percent(hero.top4Rate)]],
-    }))} />;
-}
-
 /** Whether a hub has a dated open slice to show; without one the page prints no «Сейчас в …» block. */
 export function standardHasRows(seed: StandardMetaTeaserSeed | null): boolean {
   return Boolean(seed && seed.data.items.length > 0 && dated(seed.data.updatedAt));

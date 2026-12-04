@@ -13,6 +13,8 @@ type Entry = { body: PublicBattlegroundHeroRanking; etag: string; expiresAt: num
 export type BattlegroundHeroRankingRouterDependencies = {
   /** Raw hero catalog of the base rating range, as the Battlegrounds service answers it. */
   loadCatalog: (mode: PublicHeroRankingMode) => Promise<unknown>;
+  /** Each fresh ranking, as it is read (the week's movement keeps a snapshot a day). */
+  onRanking?: (mode: PublicHeroRankingMode, ranking: PublicBattlegroundHeroRanking) => unknown;
   now?: () => number;
   onError?: (error: unknown) => void;
   retryAfterSeconds?: number;
@@ -42,6 +44,7 @@ export function createBattlegroundHeroRankingRouter(dependencies: BattlegroundHe
       if (!body) throw new Error('Empty public hero ranking');
       const entry = { body, etag: battlegroundHeroRankingEtag(body), expiresAt: now() + CACHE_MS };
       store.set(mode, entry);
+      Promise.resolve(dependencies.onRanking?.(mode, body)).catch(error => dependencies.onError?.(error));
       return entry;
     })().finally(() => inFlight.delete(mode));
     inFlight.set(mode, request);
