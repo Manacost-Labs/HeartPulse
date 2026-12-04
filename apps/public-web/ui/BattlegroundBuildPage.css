@@ -1,30 +1,86 @@
-/* A Firestone build's page (BattlegroundBuildPageClient.tsx): the figures, the cards by tavern tier and the tips. */
+/* A Firestone build's page (BattlegroundBuildPageClient.tsx): the banner with the types the build needs, the figures
+   in one strip, the key minions large, every card by tavern tier, the players' tips, related builds and the way on. */
 .bg-build-page {
+  display: grid;
+  gap: 1.25rem;
   color: #3d2a1e;
 }
 
-.bg-build-page__back {
-  display: inline-block;
+.bg-build-page__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  color: #846a49;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.bg-build-page__crumbs a {
   color: #7a2b46;
-  font-weight: 800;
+  text-decoration: none;
+}
+
+.bg-build-page__crumbs a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
+/* The types the key minions need, one chip each, on the banner under the name. */
+.bg-build-page__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.7rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-build-page__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0.2rem 0.75rem 0.2rem 0.3rem;
+  border: 1px solid rgb(217 171 73 / 0.6);
+  border-radius: 999px;
+  background: rgb(42 23 37 / 0.65);
+  color: #f7e8bf;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.bg-build-page__chip img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.bg-build-page__chip img + img {
+  margin-left: -0.5rem;
+}
+
+/* The figures: the tier mark, the average place large, the difficulty, the popularity; the source under them. */
 .bg-build-page__facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.6rem;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid rgb(196 164 106 / 0.5);
+  border-radius: 0.6rem;
+  background: rgb(255 249 237 / 0.9);
+}
+
+.bg-build-page__facts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem 1.25rem;
   margin: 0;
 }
 
-.bg-build-page__facts > div {
+.bg-build-page__facts dl > div {
   display: grid;
-  gap: 0.3rem;
-  padding: 0.7rem 0.85rem;
-  border: 1px solid rgb(196 164 106 / 0.45);
-  border-radius: 0.5rem;
-  background: rgb(255 249 237 / 0.88);
+  align-content: start;
+  gap: 0.35rem;
 }
 
 .bg-build-page__facts dt {
@@ -36,49 +92,126 @@
 }
 
 .bg-build-page__facts dd {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
   margin: 0;
   font-family: var(--font-hs);
-  font-size: 1.25rem;
+  font-size: 1.4rem;
 }
 
 .bg-build-page__facts .bg-hero-row__place {
   display: inline-block;
+  font-size: 1.6rem;
 }
 
-.bg-build-page__note {
+.bg-build-page__facts p {
+  margin: 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid rgb(196 164 106 / 0.35);
+  color: #735e49;
+  font-size: 0.8125rem;
+}
+
+.bg-build-page__section {
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem 1.2rem 1.25rem;
+  border: 1px solid rgb(196 164 106 / 0.5);
+  border-radius: 0.6rem;
+  background: rgb(255 249 237 / 0.72);
+}
+
+.bg-build-page__section-head {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.bg-build-page .bg-build-page__section-head h2 {
+  margin: 0;
+  color: #3d2a1e;
+  font-family: var(--font-hs);
+  font-size: 1.4rem;
+  line-height: 1.2;
+}
+
+.bg-build-page__section-head p {
   margin: 0;
   color: #735e49;
   font-size: 0.875rem;
 }
 
-.bg-build-page__section {
+/* The key minions as the game draws them: name, text, tier and type readable on the card. */
+.bg-build-page__core {
   display: grid;
-  gap: 0.6rem;
-  padding: 1rem;
-  border: 1px solid rgb(196 164 106 / 0.45);
-  border-radius: 0.5rem;
-  background: rgb(255 249 237 / 0.7);
-}
-
-.bg-build-page__section h2 {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 11.875rem));
+  gap: 1rem 1.25rem;
   margin: 0;
-  font-family: var(--font-hs);
-  font-size: 1.3rem;
+  padding: 0;
+  list-style: none;
 }
 
-.bg-build-page__tier h3 {
+.bg-build-page__core li {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+}
+
+.bg-build-page__core img,
+.bg-build-page__card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 5px 8px rgb(61 42 30 / 0.3));
+}
+
+.bg-build-page__core span {
+  color: #735e49;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* Tavern tiers as rows: the tier on the left, its cards on the right; a phone stacks them. */
+.bg-build-page__path {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-build-page__tier {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem 0;
+  border-top: 1px solid rgb(196 164 106 / 0.4);
+}
+
+.bg-build-page__tier:first-child {
+  padding-top: 0.25rem;
+  border-top: 0;
+}
+
+.bg-build-page .bg-build-page__tier h3 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin: 0.4rem 0;
+  margin: 0;
+  color: #3d2a1e;
   font-family: var(--font-hs);
-  font-size: 1.05rem;
+  font-size: 1.1rem;
+}
+
+.bg-build-page__tier h3 img {
+  width: 40px;
+  height: auto;
 }
 
 .bg-build-page__cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 8.5rem));
+  gap: 0.9rem 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -87,59 +220,131 @@
 .bg-build-page__card {
   display: grid;
   justify-items: center;
-  gap: 0.2rem;
+  gap: 0.25rem;
+}
+
+/* A key minion of the path in a gold glow that follows the card's outline. */
+.bg-build-page__card--core img {
+  filter: drop-shadow(0 0 3px #f2c75c) drop-shadow(0 0 7px rgb(217 171 73 / 0.9)) drop-shadow(0 5px 8px rgb(61 42 30 / 0.3));
+}
+
+.bg-build-page__card small {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: #8f536d;
+  color: #fff0c8;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.bg-build-card__missing {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 240 / 364;
+  padding: 0.5rem;
+  border: 1px dashed rgb(196 164 106 / 0.8);
+  border-radius: 0.6rem;
   font-size: 0.8125rem;
   font-weight: 700;
   text-align: center;
 }
 
-.bg-build-page__card img {
-  width: 100%;
-  max-width: 120px;
-  height: auto;
-  aspect-ratio: var(--card-render-aspect-ratio);
-  object-fit: contain;
-}
-
-.bg-build-page__card small {
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  background: #8f536d;
-  color: #fff0c8;
-  font-size: 0.6875rem;
-}
-
 .bg-build-page__tip {
+  display: grid;
+  gap: 0.45rem;
   margin: 0;
-  padding: 0.75rem 0.9rem;
-  border-left: 3px solid #c9a356;
-  border-radius: 0.3rem;
-  background: rgb(255 255 255 / 0.55);
+  padding: 0.9rem 1rem;
+  border: 1px solid rgb(196 164 106 / 0.45);
+  border-left: 4px solid #c9a356;
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 0.6);
 }
 
 .bg-build-page__tip blockquote {
-  margin: 0.25rem 0;
+  margin: 0;
   font-size: 0.9375rem;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
-.bg-build-page__tip figcaption,
 .bg-build-page__commit {
+  justify-self: start;
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.4rem;
+  background: rgb(143 83 109 / 0.12);
+  color: #3d2335;
+  font-size: 0.875rem;
+}
+
+.bg-build-page__tip figcaption {
   color: #735e49;
   font-size: 0.8125rem;
+  font-weight: 700;
 }
 
-.bg-build-page__commit { margin: 0; }
+/* Related builds two to a row where the width allows, rows as tall as on the hub. */
+.bg-build-page__related .bg-hero-row {
+  min-height: 66px;
+}
 
-.bg-build-page__links {
+/* Where to go on: the lobby picker and the whole tier list, as two large links. */
+.bg-build-page__next {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+}
+
+.bg-build-page__next a {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.25rem;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid rgb(196 164 106 / 0.55);
+  border-radius: 0.6rem;
+  background: rgb(255 249 237 / 0.9);
+  color: #735e49;
+  font-size: 0.8125rem;
+  text-decoration: none;
+  transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
 }
 
-.bg-build-page__links a {
-  color: #7a2b46;
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.bg-build-page__next a:hover {
+  border-color: #c4a46a;
+  background: #fffaf0;
+}
+
+.bg-build-page__next a:focus-visible,
+.bg-build-page__crumbs a:focus-visible {
+  outline: 2px solid #8f536d;
+  outline-offset: 2px;
+}
+
+.bg-build-page__next img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+
+.bg-build-page__next span {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.bg-build-page__next b {
+  color: #3d2a1e;
+  font-family: var(--font-hs);
+  font-size: 1.05rem;
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .bg-build-page__section { padding: 0.9rem 0.8rem 1rem; }
+  .bg-build-page__core { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 0.75rem; }
+  .bg-build-page__tier { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+  .bg-build-page__cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem 0.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-build-page__next a { transition: none; }
 }

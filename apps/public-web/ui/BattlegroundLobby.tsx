@@ -1,35 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { battlegroundBuildPath } from '@/src/features/battlegroundBuildPaths';
-import { placementBands, type PlacementBand } from '@/src/features/battlegroundPlacementBands';
+import { placementBands } from '@/src/features/battlegroundPlacementBands';
 import {
-  LOBBY_SIZE, buildTribesLabel, lobbyBuilds, lobbyFromQuery, lobbyQuery, lobbyTribeIcon, lobbyTribeName, lobbyTribesOf, type LobbyTribe,
+  LOBBY_SIZE, lobbyBuilds, lobbyFromQuery, lobbyQuery, lobbyTribeIcon, lobbyTribeName, lobbyTribesOf, type LobbyTribe,
 } from '@/src/features/battlegroundLobby';
-import { BattlegroundArtCrop } from '@/src/features/BattlegroundArtCrop';
-import { battlegroundBuildTitle } from '@/apps/public-web/lib/publicBattlegroundBuildTitle';
-import type { PublicBattlegroundBuilds, PublicBuildRow } from '@/apps/public-web/lib/publicBattlegroundBuildsData';
-import { bgBuildAnchor } from '@/src/features/battlegroundTierListItems';
+import type { PublicBattlegroundBuilds } from '@/apps/public-web/lib/publicBattlegroundBuildsData';
+import { BattlegroundBuildRow } from './BattlegroundBuildRow';
 import { BattlegroundLobbyPool } from './BattlegroundLobbyPool';
 import '@/src/features/BattlegroundHeroRows.css';
 import './BattlegroundsHub.css';
 import './BattlegroundLobby.css';
-
-function BuildRow({ build, band }: { build: PublicBuildRow; band: PlacementBand | null }) {
-  return <li>
-    <a className="bg-hero-row bg-build-row" href={battlegroundBuildPath(build.key) ?? `/battlegrounds/tier-list/#${bgBuildAnchor(build)}`}>
-      <span className="bg-build-row__cards" aria-hidden="true">
-        {build.coreCards.slice(0, 3).map(card => card.image
-          && <BattlegroundArtCrop key={card.dbfId} image={card.image} kind="minion" size={32} className="bg-build-row__card" />)}
-      </span>
-      <span className="bg-hero-row__name">{battlegroundBuildTitle(build.title)}</span>
-      <span className="bg-hero-row__facts">{[buildTribesLabel(build) ?? 'Без типа', build.difficulty].filter(Boolean).join(' · ')}</span>
-      <span className="bg-hero-row__place" data-band={band ?? undefined}>
-        <span className="sr-only">Среднее место </span>{build.avgPlacement === null ? '—' : build.avgPlacement.toFixed(2).replace('.', ',')}
-      </span>
-    </a>
-  </li>;
-}
 
 function note(picked: number, open: number, total: number): string {
   if (!picked) return 'Все сборки по среднему месту. Отметьте типы своего лобби, чтобы остались доступные.';
@@ -91,12 +72,12 @@ export function BattlegroundLobby({ builds }: { builds: PublicBattlegroundBuilds
       {view === 'builds' ? <>
         <p className="bg-lobby__note" role="status">{note(lobby.length, open.length, rows.length)}</p>
         <ol className="bg-hero-rows bg-lobby__builds">
-          {open.map(build => <BuildRow key={build.key} build={build} band={band(build.avgPlacement)} />)}
+          {open.map(build => <BattlegroundBuildRow key={build.key} build={build} band={band(build.avgPlacement)} />)}
         </ol>
         {closed.length > 0 && <details className="bg-lobby__closed">
           <summary>Недоступны в этом лобби: {closed.length}</summary>
           <ol className="bg-hero-rows bg-lobby__builds">
-            {closed.map(build => <BuildRow key={build.key} build={build} band={null} />)}
+            {closed.map(build => <BattlegroundBuildRow key={build.key} build={build} band={null} />)}
           </ol>
         </details>}
         <p className="bg-lobby__source">Сборки и среднее место: Firestone. Сборка доступна, если каждый тип её ключевых существ есть в лобби.</p>
