@@ -551,7 +551,8 @@ test('the home page without its feeds is not kept for everybody, and a cold star
     next = await stand.start();
     const without = await timed(`${next.origin}/`);
     assert.equal(without.response.status, 200, 'the page is useful without its feeds');
-    assert.ok(words(without.html) < 400, 'it is the page without the feeds');
+    // The shell alone is about 400 words (the phone's bottom bar added five); with its feeds the page has 420 or more.
+    assert.ok(words(without.html) < 420, 'it is the page without the feeds');
     assert.equal(without.response.headers.get('x-hearthpulse-edge-cache'), null, 'the edge may not keep it');
     assert.equal(without.response.headers.get('cache-control'), 'private, no-cache');
     assert.ok(without.seconds < 1.5, `the home page waited ${without.seconds}s`);

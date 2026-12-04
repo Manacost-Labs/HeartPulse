@@ -1,4 +1,27 @@
-import puppeteer, { TimeoutError } from 'puppeteer';
+import puppeteer, { ElementHandle, TimeoutError } from 'puppeteer';
+
+/**
+ * The phone's bottom bar (src/app/shell/MobileTabBar.tsx) is fixed over the last 60 px of the screen. A reader
+ * scrolls a control out from under it before tapping; a test's click or tap does the same, or it lands on the bar's
+ * link instead (a tap meant for a deck-builder card opened «Колода»). Nothing changes where no bar is shown.
+ */
+async function revealAboveTabBar(handle) {
+  await handle.evaluate(element => {
+    const bar = document.querySelector('.arena-mobile-tabbar');
+    if (!bar || bar.contains(element) || getComputedStyle(bar).display === 'none') return;
+    const rect = element.getBoundingClientRect();
+    if (rect.bottom > bar.getBoundingClientRect().top && rect.top < innerHeight) {
+      element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    }
+  }).catch(() => undefined);
+}
+for (const name of ['click', 'tap']) {
+  const original = ElementHandle.prototype[name];
+  ElementHandle.prototype[name] = async function revealThenAct(...args) {
+    await revealAboveTabBar(this);
+    return original.apply(this, args);
+  };
+}
 
 // A busy GitHub-hosted runner sometimes needs more than Puppeteer's default
 // 30 s before Chrome prints its DevTools endpoint; a second start succeeds.

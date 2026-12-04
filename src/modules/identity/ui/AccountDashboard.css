@@ -81,6 +81,10 @@
 .account-message button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; box-shadow: none; }
 /* Room at the end of the page while a message floats, so the last control can scroll above it. */
 .account-message-room { height: 96px; flex: 0 0 auto; }
+/* On a phone the toast sits above the bottom bar (src/app/shell/MobileTabBar.css), not under it. */
+@media (max-width: 1023px) {
+  .account-message { bottom: calc(16px + var(--mobile-tabbar-height, 0px)); }
+}
 .account-message--ok { border-color: #9cc49f; background: #ddebd3; color: #235a2f; }
 .account-message--err { border-color: #e0a39b; background: #f8d7d3; color: #7a1414; }
 

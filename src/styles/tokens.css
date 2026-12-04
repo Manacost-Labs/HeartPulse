@@ -123,3 +123,10 @@
   }
 }
 
+/* The phone's bottom bar (src/app/shell/MobileTabBar.css) below 1024 px, where the sidebar becomes a drawer: the page
+   end and the support prompt keep its height free. */
+@media (max-width: 1023px) {
+  :root {
+    --mobile-tabbar-height: calc(60px + env(safe-area-inset-bottom, 0px));
+  }
+}
