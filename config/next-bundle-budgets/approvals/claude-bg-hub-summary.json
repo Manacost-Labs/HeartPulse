@@ -1,0 +1,14 @@
+{
+  "reason": "Главная Полей сражений — сводка героев и сборок, динамика за неделю (#741), продолжение задачи владельца сделать раздел лёгким для восприятия, как hspulse.ru/bg. Стили сводки в BattlegroundsHub.css; Next раскладывает общий CSS Полей сражений по чанкам иначе, и соседние маршруты получают до +62 Б gzip: /battlegrounds/tier-list/ +56 Б, /library/ и /library/minions/ +62 Б. Одобрено по 128 Б с запасом на шум сборки.",
+  "routes": {
+    "/battlegrounds/tier-list/": {
+      "cssGzipBytes": 128
+    },
+    "/library/": {
+      "cssGzipBytes": 128
+    },
+    "/library/minions/": {
+      "cssGzipBytes": 128
+    }
+  }
+}

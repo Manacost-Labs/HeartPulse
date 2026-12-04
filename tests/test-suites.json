@@ -334,6 +334,7 @@
         "tests/battleground-retired-minions.test.ts",
         "tests/battleground-hero-detail-media.test.ts",
         "tests/battleground-placement-bands.test.ts",
+        "tests/battleground-hero-trends.test.ts",
         "tests/card-image-slot.test.ts",
         "tests/card-image-srcset.test.ts",
         "tests/card-image-derived-variants.test.ts",

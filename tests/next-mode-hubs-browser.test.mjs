@@ -241,11 +241,15 @@ test('with data each hub shows its open layer with the date and nothing closed; 
       '· источник HSReplay', 'Класс death-knight', 'винрейт', '57,3%', 'забеги', '120 011']);
     assert.equal(arena.filter(row => row.startsWith('Класс ')).length, 11, 'all eleven classes in order');
     assert.ok(arena.includes('Карты с самым высоким винрейтом'), 'the best cards of the open tier list');
+    // The Battlegrounds hub: the best heroes as rows (portrait, top-4 and pick rate, the average place coloured),
+    // then the best builds (absent here: this Express has no builds) and the week's movement, locked for a guest.
     const heroes = nowBlock(html['/battlegrounds/']);
-    assert.deepEqual(heroes.slice(0, 4), ['Сейчас на Полях сражений', 'Лучшие герои: одиночная игра, рейтинг «Топ 50%»',
-      'Данные на', '18 ноября 2026, 20:01 МСК']);
-    assert.ok(holds(heroes, ['Герой 0', 'тир', 'A', 'среднее место', '3,21', 'топ-4', '49,4%']), 'a hero row with its figures');
-    assert.match(html['/battlegrounds/'], /<a href="\/heroes\/1000\/">Герой 0<\/a>/);
+    assert.deepEqual(heroes.slice(0, 6), ['Сейчас на Полях сражений', 'Лучшие герои', 'Все герои',
+      'Соло, «Топ 50%» · обновлено', '18 ноября 2026, 20:01 МСК', '· HSReplay']);
+    assert.ok(holds(heroes, ['Герой 0', 'топ-4 49,4% · выбор 10,5%', 'Среднее место', '3,21']), 'a hero row with its figures');
+    assert.match(html['/battlegrounds/'], /<a href="\/heroes\/1000\/" class="bg-hero-row">/);
+    assert.match(html['/battlegrounds/'], /data-band="strong"/, 'the best quarter is coloured');
+    assert.match(html['/battlegrounds/'], /Растут и падают за неделю[\s\S]*по подписке «Алмаз»/, 'the movement is locked for a guest');
 
     for (const [path, page] of Object.entries(html)) {
       const payload = [...page.matchAll(/<script>self\.__next_f\.push\(([\s\S]*?)\)<\/script>/g)].map(match => match[1]).join('\n');

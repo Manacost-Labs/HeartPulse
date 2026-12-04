@@ -1,5 +1,7 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
+import { join } from 'node:path';
 import { createBattlegroundHeroRankingRouter } from './battlegroundHeroRankingRoutes.js';
+import { createBattlegroundHeroTrendRouter, createBattlegroundHeroTrendStore } from './battlegroundHeroTrends.js';
 import { createBattlegroundHeroCatalogLoader } from './battlegroundHeroRankingSource.js';
 import type { PublicHeroRankingMode } from './battlegroundHeroRankingProjection.js';
 import { createBattlegroundBuildsLoader, createBattlegroundBuildsRouter } from './battlegroundBuildsPublicRoutes.js';
@@ -26,6 +28,8 @@ export type BattlegroundProxyRouterDependencies = {
   heroPowers?: () => Promise<ReadonlyMap<number, BattlegroundHeroPowerCard>>;
   /** Minions the tavern no longer offers: a builds list made mostly of them is marked `outdated` (open and subscriber). */
   retiredMinions?: () => Promise<ReadonlySet<number>>;
+  /** The file of the heroes' week of snapshots; `null` keeps it in memory (tests). Default: `$SERVER_DATA_DIR`. */
+  heroTrendsFile?: string | null;
 };
 
 export function compactBattlegroundHeroCompositionsPayload(payload: any): any {
@@ -61,7 +65,13 @@ export function createBattlegroundProxyRouter(dependencies: BattlegroundProxyRou
   const withPowerTexts = heroPowers
     ? async (payload: unknown) => withBattlegroundHeroPowerTexts(payload, await heroPowers())
     : undefined;
+  const heroTrends = createBattlegroundHeroTrendStore({
+    file: dependencies.heroTrendsFile !== undefined ? dependencies.heroTrendsFile
+      : process.env.SERVER_DATA_DIR ? join(process.env.SERVER_DATA_DIR, 'battleground-hero-trends.json') : null,
+  });
+  router.use(createBattlegroundHeroTrendRouter({ store: heroTrends, requireAccess: dependencies.requireAccess }));
   router.use(createBattlegroundHeroRankingRouter({
+    onRanking: (mode, ranking) => heroTrends.record(mode, ranking),
     loadCatalog: withPowerTexts ? async mode => withPowerTexts(await loadHeroCatalog(mode)) : loadHeroCatalog,
     onError: error => console.error('[bg heroes public] upstream failed:', (error as Error)?.message ?? error),
   }));
