@@ -3,6 +3,7 @@ import { publicResourceUrl } from '../publicResourceUrl';
 import { distinctCatalogIdentity } from './bgLibraryCatalogModel';
 import { cardLibraryKind, cardRuName, cleanSearch, type LibraryCard } from './bgLibraryCards';
 import type { LibraryKind, PoolMode } from './bgLibrarySections';
+import { markCardImageFailed } from './cardImageSlot';
 
 /** The pictures of a library card: candidates in order of preference, golden versions and broken-image fallbacks. */
 function isArtOnlyImage(url?: string | null): boolean {
@@ -147,15 +148,23 @@ export function hideBrokenImage(event: React.SyntheticEvent<HTMLImageElement>): 
 }
 
 export function fallbackBrokenHeroImage(event: React.SyntheticEvent<HTMLImageElement>): void {
-  const image = event.currentTarget;
+  advanceImageFallback(event.currentTarget);
+}
+
+/** The next address of a broken picture; in a card slot the last step is the card's name, not the site logo. */
+export function advanceImageFallback(image: HTMLImageElement): void {
   const fallbacks = (image.dataset.fallbacks || '').split('|').filter(Boolean);
   const index = Number(image.dataset.fallbackIndex || 0);
   const fallback = fallbacks[index];
   if (fallback) {
     image.dataset.fallbackIndex = String(index + 1);
+    // A srcset outranks src: the fallback would never be requested.
+    image.removeAttribute('srcset');
+    image.removeAttribute('sizes');
     image.src = fallback;
     return;
   }
+  if (markCardImageFailed(image)) return;
   if (image.dataset.logoFallbackTried !== 'true') {
     image.dataset.logoFallbackTried = 'true';
     image.src = '/arena-logo-icon.webp?v=arena-legacy-20260629';
