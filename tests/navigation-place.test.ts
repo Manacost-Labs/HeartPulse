@@ -54,6 +54,8 @@ const ROWS: readonly Row[] = [
   ['/wild/', null, 'standard', 'wild', null],
   ['/arena/', '', 'community', 'arena', null],
   ['/battlegrounds/', null, null, 'battlegrounds', null],
+  ['/battlegrounds/builds/aberration-ooze/', null, 'standard', 'battlegrounds', 'bg-tier-list'],
+  ['/battlegrounds/builds/', '', 'wild', 'battlegrounds', 'bg-tier-list'],
   ['/standard/decks/', '?format=wild', 'wild', 'standard', 'standard-meta'],
   ['/standard/decks/mage/', null, null, 'standard', 'standard-meta'],
   ['/reports/meta/', null, 'arena', 'standard', 'standard-meta'],

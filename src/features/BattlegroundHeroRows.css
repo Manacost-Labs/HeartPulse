@@ -54,26 +54,60 @@
   outline-offset: 2px;
 }
 
-/* The portrait card cropped to the face. */
+/* The hero's portrait in a gold ring (BattlegroundArtCrop.tsx). */
 .bg-hero-row__portrait {
+  display: block;
   grid-row: 1 / 3;
   width: 48px;
   height: 48px;
+  overflow: hidden;
   border: 2px solid #c9a356;
   border-radius: 50%;
   background: #3a030d;
-  object-fit: cover;
-  object-position: 50% 30%;
 }
 
+.bg-hero-row__portrait > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A card render cut down to its art: drawn 2.2 times the circle and shifted so the frame, the name plate and the
+   gems stay outside. The offsets are of the render's own layout (hero card 330×429, minion card 240×364). */
+.bg-art-crop {
+  position: relative;
+}
+
+.bg-art-crop > img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+
+.bg-art-crop--hero > img {
+  top: -48%;
+  left: -48%;
+  width: 220%;
+}
+
+.bg-art-crop--minion > img {
+  top: -36%;
+  left: -59%;
+  width: 218%;
+}
+
+/* A long name takes a second line rather than losing its end. */
 .bg-hero-row__name {
+  display: -webkit-box;
   grid-column: 2;
   overflow: hidden;
   font-family: var(--font-hs);
   font-size: 0.98rem;
   line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .bg-hero-row__facts {

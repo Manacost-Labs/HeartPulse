@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { battlegroundBuildPath } from '@/src/features/battlegroundBuildPaths';
 import { placementBands, type PlacementBand } from '@/src/features/battlegroundPlacementBands';
 import {
-  LOBBY_SIZE, LOBBY_TRIBES, lobbyBuilds, lobbyFromQuery, lobbyQuery, lobbyTribeIcon, lobbyTribesOf, minimalNeeds, type LobbyTribe,
+  LOBBY_SIZE, buildTribesLabel, lobbyBuilds, lobbyFromQuery, lobbyQuery, lobbyTribeIcon, lobbyTribeName, lobbyTribesOf, type LobbyTribe,
 } from '@/src/features/battlegroundLobby';
-import { publicResourceImageUrl } from '@/src/publicResourceUrl';
+import { BattlegroundArtCrop } from '@/src/features/BattlegroundArtCrop';
 import { battlegroundBuildTitle } from '@/apps/public-web/lib/publicBattlegroundBuildTitle';
 import type { PublicBattlegroundBuilds, PublicBuildRow } from '@/apps/public-web/lib/publicBattlegroundBuildsData';
 import { bgBuildAnchor } from '@/src/features/battlegroundTierListItems';
@@ -15,18 +15,15 @@ import '@/src/features/BattlegroundHeroRows.css';
 import './BattlegroundsHub.css';
 import './BattlegroundLobby.css';
 
-const tribeName = (code: LobbyTribe) => LOBBY_TRIBES.find(tribe => tribe.code === code)?.name ?? code;
-
 function BuildRow({ build, band }: { build: PublicBuildRow; band: PlacementBand | null }) {
-  const needs = minimalNeeds(build).map(races => races.map(tribeName).join(' или '));
   return <li>
     <a className="bg-hero-row bg-build-row" href={battlegroundBuildPath(build.key) ?? `/battlegrounds/tier-list/#${bgBuildAnchor(build)}`}>
       <span className="bg-build-row__cards" aria-hidden="true">
-        {build.coreCards.slice(0, 3).map(card => card.image && <img key={card.dbfId} src={publicResourceImageUrl(card.image, { width: 96 })}
-          alt="" width={32} height={32} loading="lazy" decoding="async" />)}
+        {build.coreCards.slice(0, 3).map(card => card.image
+          && <BattlegroundArtCrop key={card.dbfId} image={card.image} kind="minion" size={32} className="bg-build-row__card" />)}
       </span>
       <span className="bg-hero-row__name">{battlegroundBuildTitle(build.title)}</span>
-      <span className="bg-hero-row__facts">{[needs.length ? needs.join(' + ') : 'Без типа', build.difficulty].filter(Boolean).join(' · ')}</span>
+      <span className="bg-hero-row__facts">{[buildTribesLabel(build) ?? 'Без типа', build.difficulty].filter(Boolean).join(' · ')}</span>
       <span className="bg-hero-row__place" data-band={band ?? undefined}>
         <span className="sr-only">Среднее место </span>{build.avgPlacement === null ? '—' : build.avgPlacement.toFixed(2).replace('.', ',')}
       </span>
@@ -78,7 +75,7 @@ export function BattlegroundLobby({ builds }: { builds: PublicBattlegroundBuilds
           return <button key={code} type="button" aria-pressed={picked} disabled={!picked && lobby.length >= LOBBY_SIZE}
             onClick={() => toggle(code)}>
             <img src={lobbyTribeIcon(code)} alt="" width={28} height={28} />
-            {tribeName(code)}
+            {lobbyTribeName(code)}
           </button>;
         })}
         {lobby.length > 0 && <button type="button" className="bg-lobby__reset" onClick={() => setLobby([])}>Сбросить</button>}

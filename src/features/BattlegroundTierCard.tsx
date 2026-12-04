@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { battlegroundDecimal, battlegroundStrategyMetaLine, battlegroundTierCardStats, type BattlegroundTierListKey } from '../modules/battlegrounds/public';
 import type { PlacementBand } from './battlegroundPlacementBands';
 import { battlegroundBuildPath } from './battlegroundBuildPaths';
+import { buildTribesLabel } from './battlegroundLobby';
 import './BattlegroundHeroRows.css';
 import { optimizedBattlegroundThumbnailUrl } from './battlegroundImageUrls';
 import { publicResourceImageUrl } from '../publicResourceUrl';
@@ -55,7 +56,14 @@ function BattlegroundTierCard({ item, list, tier, index, highlighted, onOpen, to
     const place = battlegroundDecimal(item?.avgPlacement);
     // Firestone's builds have a page of their own: the tavern path and the players' tips.
     const buildPath = typeof item?.key === 'string' ? battlegroundBuildPath(item.key) : null;
-    const meta = battlegroundStrategyMetaLine(place ? { ...item, avgPlacement: null } : item);
+    // The types its key minions need, as the lobby and the build's page say them; the source's own label
+    // («Общие» for an aberration build) only when the cards need none.
+    const coreCards: unknown[] = Array.isArray(item?.coreCards) ? item.coreCards : [];
+    const archetype = buildTribesLabel({ avgPlacement: null, coreCards: coreCards.map(card => {
+      const races = (card as { races?: unknown } | null)?.races;
+      return { races: (Array.isArray(races) ? races : []).map(race => String(race).toUpperCase()) };
+    }) }) ?? item?.archetype;
+    const meta = battlegroundStrategyMetaLine({ ...item, archetype, ...(place ? { avgPlacement: null } : {}) });
     return (
       <article
         id={bgBuildAnchor(item)}

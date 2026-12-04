@@ -46,6 +46,17 @@ export function minimalNeeds(build: LobbyBuild): LobbyTribe[][] {
   return unique.filter(races => !unique.some(other => other.length < races.length && other.every(race => races.includes(race))));
 }
 
+export const lobbyTribeName = (code: string) => LOBBY_TRIBES.find(tribe => tribe.code === code)?.name ?? code;
+
+/**
+ * A build's types in a line, as its key minions need them («Нежить + Звери», «Демоны или Драконы»); null when they
+ * need none (the lobby says «Без типа», a list falls back to the source's own label).
+ */
+export function buildTribesLabel(build: LobbyBuild): string | null {
+  const needs = minimalNeeds(build).map(races => races.map(lobbyTribeName).join(' или '));
+  return needs.length ? needs.join(' + ') : null;
+}
+
 /** Every tribe the builds of a list use, in the order of `LOBBY_TRIBES`: the tribes a lobby can be picked from. */
 export function lobbyTribesOf(builds: readonly LobbyBuild[]): LobbyTribe[] {
   const used = new Set(builds.flatMap(build => buildNeeds(build).flat()));

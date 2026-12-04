@@ -1,4 +1,4 @@
-import { publicResourceImageUrl } from '../publicResourceUrl';
+import { BattlegroundArtCrop } from './BattlegroundArtCrop';
 import { topFourShare, type PlacementBand } from './battlegroundPlacementBands';
 import './BattlegroundHeroRows.css';
 
@@ -46,9 +46,8 @@ export function BattlegroundHeroRow({ hero, band, onNavigate, tourId }: {
         event.preventDefault();
         onNavigate(href);
       })}>
-        {/* The portrait card cropped to the face: 48 CSS px, twice that for a dense screen. */}
-        <img className="bg-hero-row__portrait" src={publicResourceImageUrl(hero.image, { width: 112 })} alt=""
-          width={48} height={48} loading="lazy" decoding="async" />
+        {/* The hero card cut down to its art: no frame, armour or name plate in the circle. */}
+        <BattlegroundArtCrop image={hero.image} kind="hero" size={48} className="bg-hero-row__portrait" />
         <span className="bg-hero-row__name">{hero.name}</span>
         {facts && <span className="bg-hero-row__facts">{facts}</span>}
         <span className="bg-hero-row__place" data-band={band ?? undefined}>

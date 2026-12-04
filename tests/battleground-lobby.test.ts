@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { buildFitsLobby, lobbyBuilds, lobbyFromQuery, lobbyQuery, lobbyTribesOf, minimalNeeds } from '../src/features/battlegroundLobby.js';
+import { buildFitsLobby, buildTribesLabel, lobbyBuilds, lobbyFromQuery, lobbyQuery, lobbyTribesOf, minimalNeeds } from '../src/features/battlegroundLobby.js';
 
 const build = (key: string, avgPlacement: number | null, ...races: string[][]) =>
   ({ key, avgPlacement, coreCards: races.map(cardRaces => ({ races: cardRaces })) });
@@ -17,6 +17,12 @@ assert.equal(buildFitsLobby(demonPirates, new Set(['DEMON'])), false, 'every key
 // A need another one implies is not said: a dragon already covers «Демоны или Драконы».
 assert.deepEqual(minimalNeeds(build('x', 3, ['DEMON', 'DRAGON'], ['DRAGON'], ['DRAGON'], ['PIRATE'])), [['DRAGON'], ['PIRATE']]);
 assert.deepEqual(minimalNeeds(build('y', 3, ['DEMON', 'DRAGON'], ['BEAST'])), [['DEMON', 'DRAGON'], ['BEAST']]);
+
+// The line under a build's name says those types (an aberration build is «Аберрации», not the source's «Общие»);
+// a build that needs none has no line of types, so the list keeps the source's label.
+assert.equal(buildTribesLabel(build('x', 3, ['DEMON', 'DRAGON'], ['BEAST'])), 'Демоны или Драконы + Звери');
+assert.equal(buildTribesLabel(build('ooze', 3, ['ABERRATION'], [], ['ABERRATION'])), 'Аберрации');
+assert.equal(buildTribesLabel(neutral), null);
 
 // The open ones best average place first, the rest apart; no type picked: every build, by place.
 const { open, closed } = lobbyBuilds([demons, demonPirates, dragonsOrBeasts, neutral], new Set(['DEMON', 'PIRATE', 'UNDEAD']));

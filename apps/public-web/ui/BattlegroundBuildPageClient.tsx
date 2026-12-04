@@ -4,14 +4,14 @@ import { PublicPageShell } from '@/src/app/shell/PublicPageShell';
 import { TierBadge } from '@/src/modules/arenaTierList/public';
 import { publicResourceImageUrl } from '@/src/publicResourceUrl';
 import type { PlacementBand } from '@/src/features/battlegroundPlacementBands';
-import { LOBBY_TRIBES, minimalNeeds } from '@/src/features/battlegroundLobby';
+import { buildTribesLabel } from '@/src/features/battlegroundLobby';
 import type { PublicBuildCard, PublicBuildRow } from '@/apps/public-web/lib/publicBattlegroundBuildsData';
 import { usePublicAccess } from './usePublicAccess';
 import { navigate } from './navigation';
+// The Battlegrounds parchment instead of the shell's blue dashboard veil, as on the other pages of the mode.
+import '@/src/battlegrounds-shell.css';
 import '@/src/features/BattlegroundHeroRows.css';
 import './BattlegroundBuildPage.css';
-
-const tribeName = (code: string) => LOBBY_TRIBES.find(tribe => tribe.code === code)?.name ?? code;
 
 function CardTile({ card, core }: { card: PublicBuildCard; core: boolean }) {
   const picture = card.frame ?? card.image;
@@ -56,7 +56,6 @@ export function BattlegroundBuildPageClient({ build, title, band, updatedAt }: {
   build: PublicBuildRow; title: string; band: PlacementBand | null; updatedAt: string | null;
 }) {
   const access = usePublicAccess();
-  const needs = minimalNeeds(build).map(races => races.map(tribeName).join(' или '));
   const place = build.avgPlacement === null ? null : build.avgPlacement.toFixed(2).replace('.', ',');
   const date = updatedAt ? new Date(updatedAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }) : null;
   return <PublicPageShell activeTab="bg-tier-list" pathname="/battlegrounds/tier-list/" access={access} navigate={navigate} wide>
@@ -65,7 +64,7 @@ export function BattlegroundBuildPageClient({ build, title, band, updatedAt }: {
       <header className="traditional-mode-banner page-banner--compact">
         <div className="traditional-mode-banner__copy">
           <h1>{title}</h1>
-          <p>{[needs.length ? needs.join(' + ') : 'Без типа', build.difficulty].filter(Boolean).join(' · ')}</p>
+          <p>{[buildTribesLabel(build) ?? build.archetype, build.difficulty].filter(Boolean).join(' · ')}</p>
         </div>
       </header>
       <dl className="bg-build-page__facts">
