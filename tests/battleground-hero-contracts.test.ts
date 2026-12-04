@@ -227,7 +227,7 @@ for (const [file, types, runtime] of HERO_DETAIL_CONSUMERS) {
 // The tier list (minions, strategies, spells, trinkets) lives in its own files: a guest's page renders it without the monolith.
 const TIER_LIST_CONSUMERS: Array<[string, string[], string[]]> = [
   ['BattlegroundTierList.tsx', ['BattlegroundTierListKey'], ['BATTLEGROUND_TIER_LISTS', 'battlegroundTierListMetaLine', 'TierListToolbar']],
-  ['BattlegroundTierCard.tsx', ['BattlegroundTierListKey'], ['battlegroundStrategyMetaLine', 'battlegroundTierCardStats']],
+  ['BattlegroundTierCard.tsx', ['BattlegroundTierListKey'], ['battlegroundDecimal', 'battlegroundStrategyMetaLine', 'battlegroundTierCardStats']],
   ['BattlegroundTierListFilters.tsx', [], ['TierListChoice', 'TierListChoices']],
   ['battlegroundTierListItems.ts', ['BattlegroundTierListKey'], []],
   ['battlegroundTierListState.ts', ['BattlegroundTierListKey'], ['BATTLEGROUND_TIER_LISTS']],
@@ -235,7 +235,9 @@ const TIER_LIST_CONSUMERS: Array<[string, string[], string[]]> = [
   ['useBattlegroundTierListView.ts', ['BattlegroundTierListKey'], []],
 ];
 for (const [file, types, runtime] of TIER_LIST_CONSUMERS) assertConsumerImports(`../src/features/${file}`, types, runtime);
-assert.deepEqual([...new Set(TIER_LIST_CONSUMERS.flatMap(([, , runtime]) => runtime))].sort(), [...TIER_LIST_RUNTIME_NAMES].sort(),
+// The tier card also writes its average place with the shared hero figures (`battlegroundDecimal`).
+assert.deepEqual([...new Set(TIER_LIST_CONSUMERS.flatMap(([, , runtime]) => runtime).filter(name => !HERO_FIGURE_NAMES.includes(name)))].sort(),
+  [...TIER_LIST_RUNTIME_NAMES].sort(),
   'every tier-list contract of the public entry has its consumer');
 // The hero ranking view is shared by the subscriber's page and the open page of `/heroes/`: it reads the tier data hook
 // over whichever resource it is given.
