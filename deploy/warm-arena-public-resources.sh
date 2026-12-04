@@ -27,6 +27,10 @@ media_concurrency="${ARENA_WARM_MEDIA_CONCURRENCY:-4}"
 # Stay well inside the unit's TimeoutStartSec (45 min) so the run always
 # finishes with a report instead of being killed by systemd.
 deadline_seconds="${ARENA_WARM_DEADLINE_SECONDS:-2400}"
+# A proxied picture warmed this recently is still on the edge (a day fresh, then served stale while it refreshes):
+# skipping it keeps a run inside its deadline. Every pause of 0.45 s per media request made the full list of about
+# 41,000 take 76 minutes, so each run stopped at the same alphabetical point and never reached the rest.
+media_fresh_seconds="${ARENA_WARM_MEDIA_FRESH_SECONDS:-259200}"
 release_dist="$release_root/dist"
 next_root="$release_root/apps/public-web/.next"
 
@@ -59,10 +63,13 @@ work_dir="$state_root/runs/$run_id"
 install -d -m 0750 "$work_dir"
 fast="$work_dir/fast.txt"
 media="$work_dir/media.txt"
+priority="$work_dir/priority.txt"
+deferred="$work_dir/deferred.txt"
+warmed_media="$state_root/warmed-media.tsv"
 raw="$work_dir/raw.txt"
 success="$work_dir/success.txt"
 failed="$work_dir/failed.txt"
-: > "$fast"; : > "$media"; : > "$raw"; : > "$success"; : > "$failed"
+: > "$fast"; : > "$media"; : > "$priority"; : > "$raw"; : > "$success"; : > "$failed"; : > "$deferred"
 
 # 1. Hashed Next.js assets referenced by the current build only. Older build
 #    directories stay on disk for rollback but are not requested by pages.
@@ -123,11 +130,31 @@ done < "$pages" | sort -u | while IFS= read -r url; do
   # The client serves every card image from the CDN host.
   [[ "$path" == /api/card-image/* ]] && host="$cdn_host"
   if [[ "$path" =~ ^/api/(article-cover|public-resource)/? ]]; then
-    printf '%s\t%s\n' "$host" "$path" >> "$media"
+    printf '%s\t%s\n' "$host" "$path" >> "$priority"
   else
     printf '%s\t%s\n' "$host" "$path" >> "$fast"
   fi
 done
+
+# 4b. The tiles of the open Battlegrounds library listings: every card's 240 and 480 px copies, the sizes a
+#     listing requests (src/features/BgLibraryCardTile.tsx). Minions and spells show the catalog's own picture,
+#     the other kinds HearthstoneJSON's render (apps/public-web/lib/openBattlegroundLibrary.ts).
+library_kinds="$(edge_curl "https://${site_host}/api/bg/library/public/listing" 2>/dev/null \
+  | jq -r '.kinds[]?.kind // empty' 2>/dev/null || true)"
+for kind in $library_kinds; do
+  [[ "$kind" =~ ^[a-z-]+$ ]] || continue
+  edge_curl "https://${site_host}/api/bg/library/public/listing/${kind}" 2>/dev/null \
+    | jq -r '.items[]?.cardId // empty' 2>/dev/null \
+    | { grep -E '^[A-Za-z0-9_]+$' || true; } \
+    | while IFS= read -r card_id; do
+        case "$kind" in
+          minions|spells) picture="/api/public-resource/db/uploads/cards/${card_id}.png" ;;
+          *) picture="/api/public-resource/hsjson/v1/bgs/latest/ruRU/512x/${card_id}.png" ;;
+        esac
+        printf '%s\t%s?width=240&quality=82&format=webp\n%s\t%s?width=480&quality=82&format=webp\n' \
+          "$site_host" "$picture" "$site_host" "$picture"
+      done
+done >> "$priority"
 
 # 5. Proxied third-party media referenced by release bundles and server data
 #    (full art, battleground images, wiki/HSReplay images).
@@ -154,10 +181,29 @@ sed -E 's/[),.;]+$//' "$raw" \
   | sed -E "s#^#${site_host}\t#" >> "$media"
 
 sort -u -o "$fast" "$fast"
+sort -u -o "$priority" "$priority"
 sort -u -o "$media" "$media"
-comm -23 "$fast" "$media" > "$fast.tmp" && mv "$fast.tmp" "$fast"
+comm -23 "$media" "$priority" > "$media.tmp" && mv "$media.tmp" "$media"
+cat "$priority" "$media" | sort -u > "$work_dir/all-media.txt"
+comm -23 "$fast" "$work_dir/all-media.txt" > "$fast.tmp" && mv "$fast.tmp" "$fast"
+# Media warmed within media_fresh_seconds are skipped; the pages' own pictures go first and the rest in a random
+# order, so a run that reaches its deadline leaves different pictures for the next one.
+recent="$work_dir/recent.txt"
+if [[ -s "$warmed_media" ]]; then
+  awk -F'\t' -v cutoff="$(( $(date +%s) - media_fresh_seconds ))" '$1 >= cutoff {print $2 "\t" $3}' "$warmed_media" \
+    | sort -u > "$recent"
+else
+  : > "$recent"
+fi
+skipped_recent=0
+for list in "$priority" "$media"; do
+  before="$(wc -l < "$list")"
+  comm -23 "$list" "$recent" > "$list.tmp" && mv "$list.tmp" "$list"
+  skipped_recent=$(( skipped_recent + before - $(wc -l < "$list") ))
+done
+shuf -o "$media" "$media"
 if [[ "${ARENA_WARM_DRY_RUN:-0}" == 1 ]]; then
-  echo "Dry run: edge=$edge_name fast=$(wc -l < "$fast") media=$(wc -l < "$media") lists=$work_dir"
+  echo "Dry run: edge=$edge_name fast=$(wc -l < "$fast") priority=$(wc -l < "$priority") media=$(wc -l < "$media") skipped_recent=$skipped_recent lists=$work_dir"
   exit 0
 fi
 
@@ -165,7 +211,8 @@ deadline_at=$(( $(date +%s) + deadline_seconds ))
 warm_one() {
   local host="$1" path="$2" pace="$3" result status cache
   if (( $(date +%s) >= deadline_at )); then
-    printf 'deadline %s%s\n' "$host" "$path" >> "$failed"
+    # Left for the next run, which skips what this one warmed: not a failure.
+    printf '%s\t%s\n' "$host" "$path" >> "$deferred"
     return 0
   fi
   result="$(edge_curl --retry 1 --retry-delay 1 \
@@ -190,10 +237,10 @@ warm_entry() {
   warm_one "$host" "$path" "$1"
 }
 export -f edge_curl warm_one warm_entry
-export edge_ip site_host cdn_host deadline_at success failed
+export edge_ip site_host cdn_host deadline_at success failed deferred
 
 tr '\n' '\0' < "$fast" | xargs -0 -r -P "$concurrency" -n 1 bash -c 'warm_entry fast "$1"' _
-tr '\n' '\0' < "$media" | xargs -0 -r -P "$media_concurrency" -n 1 bash -c 'warm_entry media "$1"' _
+cat "$priority" "$media" | tr '\n' '\0' | xargs -0 -r -P "$media_concurrency" -n 1 bash -c 'warm_entry media "$1"' _
 
 # Retry transient transport/rate-limit/server failures once, slowly.
 if [[ -s "$failed" ]]; then
@@ -205,17 +252,27 @@ if [[ -s "$failed" ]]; then
   tr '\n' '\0' < "$retry" | xargs -0 -r -P 2 -n 1 bash -c 'warm_entry media "$1"' _
 fi
 
-total=$(( $(wc -l < "$fast") + $(wc -l < "$media") ))
+# Remember the warmed media for the next runs: the newest time of each, a week at most.
+now_epoch="$(date +%s)"
+{
+  [[ -s "$warmed_media" ]] && cat "$warmed_media"
+  awk -v now="$now_epoch" '{ i = index($2, "/"); if (i > 1) print now "\t" substr($2, 1, i - 1) "\t" substr($2, i) }' "$success" \
+    | awk -F'\t' '$3 ~ /^\/api\/(article-cover|public-resource)\//'
+} | sort -t$'\t' -k1,1nr | awk -F'\t' -v cutoff="$(( now_epoch - 604800 ))" '$1 >= cutoff && !seen[$2 "\t" $3]++' \
+  > "$warmed_media.tmp" && mv "$warmed_media.tmp" "$warmed_media"
+
+later="$(wc -l < "$deferred")"
+total=$(( $(wc -l < "$fast") + $(wc -l < "$priority") + $(wc -l < "$media") - later ))
 ok="$(wc -l < "$success")"
 bad="$(wc -l < "$failed")"
 cache_summary="$(cut -d' ' -f1 "$success" | sort | uniq -c | awk '{printf "%s%s=%s", sep, $2, $1; sep=","}')"
-printf 'edge=%s\ntotal=%s\nok=%s\nfailed=%s\ncache=%s\nfinished_at=%s\n' \
-  "$edge_name" "$total" "$ok" "$bad" "$cache_summary" "$(date -u +%FT%TZ)" > "$work_dir/summary"
+printf 'edge=%s\ntotal=%s\nok=%s\nfailed=%s\ndeferred=%s\nskipped_recent=%s\ncache=%s\nfinished_at=%s\n' \
+  "$edge_name" "$total" "$ok" "$bad" "$later" "$skipped_recent" "$cache_summary" "$(date -u +%FT%TZ)" > "$work_dir/summary"
 ln -sfn "$work_dir" "$state_root/latest"
 find "$state_root/runs" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' \
   | sort -nr | tail -n +6 | cut -d' ' -f2- | xargs -r rm -rf --
 
-echo "Arena public-resource warm complete: edge=$edge_name total=$total ok=$ok failed=$bad cache=${cache_summary:-none}"
+echo "Arena public-resource warm complete: edge=$edge_name total=$total ok=$ok failed=$bad deferred=$later skipped_recent=$skipped_recent cache=${cache_summary:-none}"
 if (( total == 0 || ok * 100 / total < 80 )); then
   sed -n '1,30p' "$failed" >&2
   exit 1

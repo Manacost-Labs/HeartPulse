@@ -7748,7 +7748,7 @@ const cosmeticsDataService = createCosmeticsDataService({
     return renderPayloadCardPlurals(await upstream.json(), originalCardTexts.current());
   }, { stateDirectory: DATA_DIR, apiBaseUrl: KOLODAHS_API_BASE_URL, localizedCardsUrl: HEARTHSTONE_RU_CARDS_URL }),
 });
-app.use('/api', createPublicResourceRouter());
+app.use('/api', createPublicResourceRouter({ transformDirectory: join(DATA_DIR, 'public-resource-cache') }));
 app.use('/api', createCosmeticsRouter(cosmeticsDataService, { fetchMedia: fetch }));
 app.use(createCosmeticsSeoRouter({
   loadDetail: cosmeticsDataService.loadDetail,
