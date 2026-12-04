@@ -1,0 +1,168 @@
+/* The list view of /heroes/ (BattlegroundHeroRows.tsx): one row per hero, the average place large on the right and
+   coloured by its quarter of the list (battlegroundPlacementBands.ts). Rows fill as many columns as the width holds. */
+.bg-hero-rows-section {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.bg-hero-rows-section + .bg-hero-rows-section {
+  margin-top: 1.25rem;
+}
+
+.bg-hero-rows-section__title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  color: #3d2a1e;
+  font-family: var(--font-hs);
+  font-size: 1.05rem;
+}
+
+.bg-hero-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
+  gap: 0.45rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bg-hero-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 0.75rem;
+  align-items: center;
+  min-height: 64px;
+  padding: 0.5rem 0.65rem 0.5rem 0.5rem;
+  border: 1px solid rgb(196 164 106 / 0.45);
+  border-radius: 0.5rem;
+  background: rgb(255 249 237 / 0.88);
+  color: #3d2a1e;
+  text-decoration: none;
+  transition: border-color var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease);
+}
+
+.bg-hero-row:hover {
+  border-color: #c4a46a;
+  background: #fffaf0;
+}
+
+.bg-hero-row:focus-visible {
+  outline: 2px solid #8f536d;
+  outline-offset: 2px;
+}
+
+/* The portrait card cropped to the face. */
+.bg-hero-row__portrait {
+  grid-row: 1 / 3;
+  width: 48px;
+  height: 48px;
+  border: 2px solid #c9a356;
+  border-radius: 50%;
+  background: #3a030d;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+
+.bg-hero-row__name {
+  grid-column: 2;
+  overflow: hidden;
+  font-family: var(--font-hs);
+  font-size: 0.98rem;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bg-hero-row__facts {
+  grid-column: 2;
+  color: #7a6347;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-hero-row__place {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  min-width: 3.3em;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.4rem;
+  background: rgb(61 42 30 / 0.08);
+  color: #3d2a1e;
+  font-family: var(--font-hs);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.bg-hero-row__place[data-band="strong"] { background: rgb(46 125 50 / 0.13); color: #1f6b33; }
+.bg-hero-row__place[data-band="good"] { background: rgb(120 140 40 / 0.13); color: #55641a; }
+.bg-hero-row__place[data-band="even"] { background: rgb(176 120 30 / 0.13); color: #8a5a14; }
+.bg-hero-row__place[data-band="weak"] { background: rgb(163 53 43 / 0.11); color: #a3352b; }
+
+/* The sort of the list view, in place of the cards' legend. */
+.bg-heroes-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  color: #735e49;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.bg-heroes-sort button {
+  min-height: 34px;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgb(79 42 24 / 0.3);
+  border-radius: 999px;
+  background: rgb(255 249 237 / 0.9);
+  color: #4b3424;
+  font: inherit;
+}
+
+.bg-heroes-sort button[aria-pressed="true"] {
+  border-color: #8f536d;
+  background: #8f536d;
+  color: #fff0c8;
+}
+
+.bg-heroes-sort button:focus-visible {
+  outline: 2px solid #8f536d;
+  outline-offset: 2px;
+}
+
+/* A phone: the controls in two rows (mode and view, then the rating range), no group captions, no legend sentence:
+   the first hero sits within the first screen. */
+@media (max-width: 720px) {
+  .arena-app-battlegrounds .bg-heroes-page .bg-heroes-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-bottom: 0.6rem;
+  }
+
+  .arena-app-battlegrounds .bg-heroes-page .bg-heroes-control-group { flex: 1 1 0; min-width: 0; }
+  .arena-app-battlegrounds .bg-heroes-page .bg-heroes-control-group--view { flex: 0 0 auto; order: 1; }
+  .arena-app-battlegrounds .bg-heroes-page .bg-heroes-control-group--mmr { flex-basis: 100%; order: 2; }
+  .arena-app-battlegrounds .bg-heroes-page .bg-heroes-view-toggle span { display: none; }
+
+  .arena-app-battlegrounds .bg-heroes-page .bg-heroes-control-group legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .arena-app-battlegrounds .bg-heroes-page .bg-heroes-tools__explanation > p:not(.bg-heroes-tools__source),
+  .arena-app-battlegrounds .bg-heroes-page .bg-heroes-tools__metrics {
+    display: none;
+  }
+
+  .arena-app-battlegrounds .bg-heroes-page .bg-heroes-tools__legend { gap: 0.5rem; }
+}

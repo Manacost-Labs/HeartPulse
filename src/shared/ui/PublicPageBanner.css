@@ -88,6 +88,16 @@
   opacity: 0.55;
 }
 
+/* A page whose data is the point (a ranking, a tier list, a library): the banner keeps to a title line, so the data
+   starts within the first screen on a phone, as on /leaderboards/. */
+:is(.traditional-mode-banner, .section-banner-modern).page-banner--compact {
+  --site-page-hero-min-height: 0;
+  --site-page-hero-mobile-min-height: 0;
+  --site-page-hero-padding-block: clamp(0.85rem, 1.6vw, 1.25rem);
+  --site-page-hero-title-size: clamp(1.75rem, 3vw, 2.4rem);
+  --site-page-hero-mobile-title-size: 1.6rem;
+}
+
 :is(.traditional-mode-banner__copy, .constructed-cards__header > div) {
   z-index: 1;
   align-self: center;

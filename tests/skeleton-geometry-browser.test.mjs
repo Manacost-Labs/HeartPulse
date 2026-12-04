@@ -84,7 +84,8 @@ test('loading cards and class rows fit their loaded counterparts at public page 
         ['legendaries', 'legendaries-measured-loading-geometry--ready', 'legendaries-measured-loading-geometry--short-text', 'legendaries-measured-loading-geometry--loading', '.legendary-group-card'],
         ['card catalog', 'card-catalog-measured-loading-geometry--ready', 'card-catalog-measured-loading-geometry--short-text', 'card-catalog-measured-loading-geometry--loading', '.constructed-cards__gallery-card'],
         ['card detail', 'card-detail-measured-loading-geometry--ready', 'card-detail-measured-loading-geometry--short-text', 'card-detail-measured-loading-geometry--loading', '.constructed-card-detail__hero'],
-        ['bg heroes', 'battlegrounds-heroes-measured-loading-geometry--ready', 'battlegrounds-heroes-measured-loading-geometry--short-text', 'battlegrounds-heroes-measured-loading-geometry--loading', '.battleground-hero-card'],
+        // The list view is the default: its rows, not the cards.
+        ['bg heroes', 'battlegrounds-heroes-measured-loading-geometry--ready', 'battlegrounds-heroes-measured-loading-geometry--short-text', 'battlegrounds-heroes-measured-loading-geometry--loading', '.bg-hero-row'],
       ]) {
         const ready = await geometry(readyStory, selector);
         const short = await geometry(shortStory, selector);

@@ -32,6 +32,7 @@ export function openHeroDetail(hero: PublicBattlegroundHero, stats: PublicBattle
         avg_placement: row?.avgPlacement ?? null,
         pick_rate: row?.pickRate == null ? null : `${formatHeroFigure(row.pickRate, 1)}%`,
         best_composition: row?.bestComposition ?? null,
+        top4_rate: row?.top4Rate == null ? null : `${formatHeroFigure(row.top4Rate, 1)}%`,
       },
     },
     libraryHero: {

@@ -132,7 +132,7 @@ export function BgLibraryListPage({ kind, pool, navigatePath, library, paywall, 
   const offer = useLockOffer(Boolean(paywall));
   const activeSection = sectionFor(kind);
   return <div className="bg-library-page space-y-6 text-[#26374f]">
-    <SectionBanner title={heading} />
+    <SectionBanner title={heading} compact />
     <p className="text-sm text-[#5e708a]">{pool === 'archive' ? 'Архив' : 'Актуальный пул'} · {activeSection.shortTitle}</p>
     <LibraryControls
       section={kind} pool={pool}

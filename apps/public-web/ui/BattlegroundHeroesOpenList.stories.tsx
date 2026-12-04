@@ -24,6 +24,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The default view: a row per hero under its tier, the average place coloured by its quarter of the list. */
+export const Ranking: Story = {};
+
 /** The subscriber's view on the open data: «Топ 50%» is on, the narrower ranges are locked and open the offer. */
 export const LockedRanges: Story = {
   play: async ({ canvas }) => {

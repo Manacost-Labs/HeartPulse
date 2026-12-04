@@ -42,6 +42,7 @@ type ExpectedHeroTierEntry = {
   originalName?: string;
   popularity?: string;
   averagePlace?: string;
+  top4Rate?: string;
   image: string;
   dbfId?: number;
   placementDistribution?: string[];
@@ -281,6 +282,7 @@ assert.deepEqual(battlegroundPublicEdges, [
     kind: 'runtime',
   },
   { source: 'src/features/battlegroundHeroListState.ts', target: 'src/modules/battlegrounds/public.ts', kind: 'type' },
+  { source: 'src/features/BattlegroundHeroRows.tsx', target: 'src/modules/battlegrounds/public.ts', kind: 'runtime' },
   { source: 'src/features/BattlegroundHeroTierList.tsx', target: 'src/modules/battlegrounds/public.ts', kind: 'runtime' },
   { source: 'src/features/BattlegroundMinionBoard.tsx', target: 'src/modules/battlegrounds/public.ts', kind: 'runtime' },
   ...[

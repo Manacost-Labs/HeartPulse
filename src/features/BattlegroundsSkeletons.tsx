@@ -3,6 +3,7 @@ import { AsyncSurfaceState } from './recovery/RecoverableSurface';
 import '../shared/ui/LoadingSurface.css';
 import './recovery/RecoverableSurface.css';
 import './BattlegroundsSkeletons.css';
+import './BattlegroundHeroRows.css';
 
 // Loading states of the paid Battlegrounds views. Each wrapper reuses the real
 // card/panel classes, so borders, padding and grid columns come from the same
@@ -135,7 +136,33 @@ const HERO_SECTIONS = 2;
 const HEROES_PER_SECTION = 6;
 
 /** Hero rating while the first slice loads: tier sections with the real card grid. */
-export function BattlegroundHeroListSkeleton() {
+/** The rows of the list view (BattlegroundHeroRows.tsx) with their tier headings: the loaded list takes their place. */
+function HeroRowsSkeleton() {
+  return (
+    <LoadingSurface label="Загружаем героев" quiet layout="rows" blocksClassName="bg-heroes-skeleton">
+      {Array.from({ length: HERO_SECTIONS }, (_, section) => (
+        <div key={section} className="bg-hero-rows-section">
+          <p className="bg-hero-rows-section__title"><LoadingBlock className="bg-skeleton-badge" /><Line className="bg-skeleton-w-value" /></p>
+          <ol className="bg-hero-rows">
+            {Array.from({ length: HEROES_PER_SECTION }, (_, hero) => (
+              <li key={hero}>
+                <div className="bg-hero-row">
+                  <LoadingBlock className="bg-hero-row__portrait" />
+                  <span className="bg-hero-row__name"><Line className="bg-skeleton-w-title" /></span>
+                  <span className="bg-hero-row__facts"><Line className="bg-skeleton-w-value" /></span>
+                  <span className="bg-hero-row__place"><Line className="bg-skeleton-w-value" /></span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </LoadingSurface>
+  );
+}
+
+export function BattlegroundHeroListSkeleton({ view = 'list' }: { view?: 'list' | 'grid' | 'table' }) {
+  if (view === 'list') return <HeroRowsSkeleton />;
   return (
     <LoadingSurface label="Загружаем героев" quiet layout="rows" blocksClassName="bg-heroes-skeleton">
       {Array.from({ length: HERO_SECTIONS }, (_, section) => (

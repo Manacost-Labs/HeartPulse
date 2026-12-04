@@ -17,6 +17,7 @@ function entry(hero: PublicBattlegroundHeroesRanking['heroes'][number]): Battleg
     dbfId: hero.dbfId,
     averagePlace: hero.avgPlacement.toFixed(2).replace('.', ','),
     popularity: hero.pickRate === null ? undefined : `${hero.pickRate.toFixed(2)}%`,
+    top4Rate: hero.top4Rate === null ? undefined : `${hero.top4Rate.toFixed(1)}%`,
     image: preferredBattlegroundHeroImage({ dbfId: hero.dbfId, apiImage: hero.image, fallback: FALLBACK_ICON }),
     bestComposition: hero.bestComposition ?? undefined,
     heroPower: hero.heroPowerName
