@@ -12,10 +12,13 @@ const pathname = '/battlegrounds/tier-list/';
 
 /**
  * Everyone without access (a guest, a robot, a signed-in visitor without a subscription) gets the subscriber's
- * tier list on the open builds `compositions`, rendered on the server, with the closed lists locked in place;
+ * tier list on the open builds (Firestone `strategies` first, HSReplay `compositions`), rendered on the server, with
+ * the closed lists locked in place;
  * a subscriber gets the same view on the protected lists once its module is loaded.
  */
-export function BattlegroundTierListPageClient({ compositions }: { compositions: PublicBattlegroundBuilds | null }) {
+export function BattlegroundTierListPageClient({ strategies, compositions }: {
+  strategies: PublicBattlegroundBuilds | null; compositions: PublicBattlegroundBuilds | null;
+}) {
   const access = usePublicAccess();
   usePaidViewPrefetch(loadBattlegrounds);
   const { allowed, pending } = paidAccess(access, 'battlegrounds');
@@ -34,7 +37,7 @@ export function BattlegroundTierListPageClient({ compositions }: { compositions:
       {allowed && paidViewReady && dataReady
         ? null
         // A subscriber still being checked never sees the offer a closed list in the address asks for.
-        : <BattlegroundTierListOpenView compositions={compositions} offerFromAddress={!allowed && !pending}
+        : <BattlegroundTierListOpenView strategies={strategies} compositions={compositions} offerFromAddress={!allowed && !pending}
           paywall={{ authUser: access.user, subscriptionStatus: access.subscription,
             subscriptionLoading: access.checking, onRefreshSubscription: access.refresh }} />}
     </section>

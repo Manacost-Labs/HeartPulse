@@ -15,9 +15,9 @@ import { bgItemTitle, bgNormalizeDeepLinkValue } from './battlegroundTierListIte
 export type BattlegroundStrategySource = 'hsreplay' | 'firestone';
 export type BattlegroundTrinketSize = 'ALL' | 'SMALL' | 'LARGE';
 
-/** The list and strategy source a viewer without access sees: the open builds (HSReplay compositions). */
+/** The list and strategy source a viewer without access sees: the open builds, Firestone's (they carry the average place). */
 export const OPEN_TIER_LIST: BattlegroundTierListKey = 'strategies';
-export const OPEN_STRATEGY_SOURCE: BattlegroundStrategySource = 'hsreplay';
+export const OPEN_STRATEGY_SOURCE: BattlegroundStrategySource = 'firestone';
 
 export const BG_TIER_ORDER = ['S', 'A', 'B', 'C', 'D'];
 function bgTierListKeyFromValue(value: unknown, fallback: BattlegroundTierListKey): BattlegroundTierListKey {

@@ -30,6 +30,7 @@ import './Battlegrounds.css';
 import '../battlegrounds-shell.css';
 import '../battlegrounds-parchment.css';
 import './BattlegroundTierList.css';
+import { placementBands, type PlacementBand } from './battlegroundPlacementBands';
 
 /** The lists a viewer without access cannot open: their tabs carry a lock that opens the offer. */
 const LOCKED_LISTS: readonly BattlegroundTierListKey[] = BATTLEGROUND_TIER_LISTS.map(entry => entry.id).filter(id => id !== OPEN_TIER_LIST);
@@ -42,9 +43,15 @@ function lightboxGallery(displayedTiers: Record<string, any[]>, list: Battlegrou
   }));
 }
 
-function TierSection({ tier, items, list, limit, onMore, highlight, onOpen, trinketView, firstResult }: {
+/** The strategies' average places coloured by their quarter of the whole list (the other lists show their own figures). */
+const strategyBands = (list: BattlegroundTierListKey, tiers: Record<string, unknown>) => list === 'strategies'
+  ? placementBands(Object.values(tiers).flatMap(items => Array.isArray(items) ? items.map((item: any) => item?.avgPlacement) : []))
+  : null;
+
+function TierSection({ tier, items, list, limit, onMore, highlight, onOpen, trinketView, firstResult, band }: {
   tier: string; items: any[]; list: BattlegroundTierListKey; limit: number; onMore: () => void;
   highlight: { key: string; title: string }; onOpen: (item: BattlegroundLightboxItem) => void; trinketView: TrinketView; firstResult: boolean;
+  band: ((value: unknown) => PlacementBand | null) | null;
 }) {
   const visibleItems = tierItemsForDisplay(items, list, limit);
   const hiddenCount = Math.max(0, items.length - visibleItems.length);
@@ -66,7 +73,8 @@ function TierSection({ tier, items, list, limit, onMore, highlight, onOpen, trin
           <React.Fragment key={`${list}-${tier}-${item.id || item.key || item.name || 'item'}-${idx}`}>
             <MemoBattlegroundTierCard item={item} list={list} tier={tier} index={idx}
               highlighted={list === 'strategies' && bgStrategyMatchesDeepLink(item, highlight.key, highlight.title)}
-              onOpen={onOpen} trinketView={trinketView} tourId={firstResult && idx === 0 ? 'bg-tier-list-results' : undefined} />
+              onOpen={onOpen} trinketView={trinketView} tourId={firstResult && idx === 0 ? 'bg-tier-list-results' : undefined}
+              placeBand={band ? band(item?.avgPlacement) : null} />
           </React.Fragment>
         ))}
       </div>
@@ -196,13 +204,14 @@ export function BattlegroundTierList({ source = liveBattlegroundTierListSource, 
         {loading && <BattlegroundTierListSkeleton list={activeList} />}
         {error && !loading && <div className="bg-tierlist__error"><BattlegroundLoadError message={error} onRetry={() => setAttempt(value => value + 1)} /></div>}
         {ready && BG_TIER_ORDER.map(tier => {
+          const band = strategyBands(activeList, view.displayedTiers);
           const items = Array.isArray(view.displayedTiers[tier]) ? view.displayedTiers[tier] : [];
           if (!items.length) return null;
           const key = bgVisibleLimitKey(activeList, tier);
           const limit = visibleLimits[key] ?? bgTierInitialVisible(activeList, tier);
           return <TierSection key={`${activeList}-${tier}`} tier={tier} items={items} list={activeList} limit={limit}
             onMore={() => setVisibleLimits(current => ({ ...current, [key]: Math.min(items.length, limit + BG_TIER_VISIBLE_STEP[activeList]) }))}
-            highlight={highlight} onOpen={openLightbox} trinketView={state.trinketView} firstResult={tier === view.firstResultTier} />;
+            highlight={highlight} onOpen={openLightbox} trinketView={state.trinketView} firstResult={tier === view.firstResultTier} band={band} />;
         })}
       </section>
       <BattlegroundTierListLightbox items={lightbox.items} index={lightbox.index} onIndex={setLightboxIndex} trinkets={activeList === 'trinkets'} />
