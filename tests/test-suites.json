@@ -336,6 +336,8 @@
         "tests/battleground-placement-bands.test.ts",
         "tests/battleground-hero-trends.test.ts",
         "tests/battleground-lobby.test.ts",
+        "tests/battleground-build-paths.test.ts",
+        "tests/battleground-build-tips.test.ts",
         "tests/card-image-srcset.test.ts",
         "tests/card-image-derived-variants.test.ts",
         "tests/battleground-heroes-collecting-note.test.tsx",

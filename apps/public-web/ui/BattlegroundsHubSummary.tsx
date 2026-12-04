@@ -1,5 +1,6 @@
 import './BattlegroundsHub.css';
 import { BattlegroundHeroRow } from '@/src/features/BattlegroundHeroRow';
+import { battlegroundBuildPath } from '@/src/features/battlegroundBuildPaths';
 import { placementBands } from '@/src/features/battlegroundPlacementBands';
 import { publicResourceImageUrl } from '@/src/publicResourceUrl';
 import { battlegroundBuildTitle } from '@/apps/public-web/lib/publicBattlegroundBuildTitle';
@@ -58,7 +59,7 @@ function BuildsPanel({ data }: { data: PublicBattlegroundBuilds }) {
     <Freshness updatedAt={data.updatedAt} source={data.source} scope="Соло, среднее место" />
     <ol className="bg-hero-rows bg-hub-rows">
       {top.map(build => <li key={build.key}>
-        <a className="bg-hero-row bg-build-row" href={`/battlegrounds/strategies/#${buildAnchor(build)}`}>
+        <a className="bg-hero-row bg-build-row" href={battlegroundBuildPath(build.key) ?? `/battlegrounds/strategies/#${buildAnchor(build)}`}>
           <span className="bg-build-row__cards" aria-hidden="true">
             {build.coreCards.slice(0, 3).map(card => card.image && <img key={card.dbfId} src={publicResourceImageUrl(card.image, { width: 96 })}
               alt="" width={32} height={32} loading="lazy" decoding="async" />)}

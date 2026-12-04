@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { publicResourceUrl } from '../shared/publicResourceUrl.js';
+import type { PublicBuildTip } from './battlegroundBuildTips.js';
 
 /**
  * The open slice of the Battlegrounds builds (compositions and strategies) for
@@ -57,6 +58,8 @@ export type PublicBuild = {
   popularity: number | null;
   coreCards: PublicBuildCard[];
   additionalCards: PublicBuildCard[];
+  /** Firestone's community tips on the build (English, with the author), when it has some (strategies only). */
+  tips?: PublicBuildTip[];
 };
 
 export type PublicBattlegroundBuilds = {

@@ -192,6 +192,17 @@
   line-height: 1.2;
 }
 
+/* A build with a page of its own: its name links there (BattlegroundTierCard.tsx). */
+.bg-tierlist-strategy__head > h4 a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(122 43 70 / 0.45);
+  text-underline-offset: 3px;
+}
+
+.bg-tierlist-strategy__head > h4 a:hover { text-decoration-color: currentColor; }
+
+
 .arena-app-battlegrounds .bg-tier-list-page .bg-tierlist-strategy__meta {
   margin: 0.25rem 0 0;
   font-size: 0.8125rem;

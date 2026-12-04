@@ -12,6 +12,7 @@ import { buildClassesFixture, closedValues, OPEN_ROWS } from './helpers/classesT
 import './next-heroes-ranking.check.mjs';
 // The built tier list and strategies pages (E21 R7): hosted here for the same reason.
 import './next-builds-open.check.mjs';
+import './next-bg-build-page.check.mjs';
 
 // The built /classes/ page against an Express that serves the real open-slice
 // projection: a guest and a robot get the same HTML with the order of the

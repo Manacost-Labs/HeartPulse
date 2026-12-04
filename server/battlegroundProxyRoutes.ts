@@ -5,6 +5,7 @@ import { createBattlegroundHeroTrendRouter, createBattlegroundHeroTrendStore } f
 import { createBattlegroundHeroCatalogLoader } from './battlegroundHeroRankingSource.js';
 import type { PublicHeroRankingMode } from './battlegroundHeroRankingProjection.js';
 import { createBattlegroundBuildsLoader, createBattlegroundBuildsRouter } from './battlegroundBuildsPublicRoutes.js';
+import { createFirestoneBuildTips } from './battlegroundBuildTips.js';
 import type { PublicBuildList } from './battlegroundBuildsPublicProjection.js';
 import { withBattlegroundHeroPowerTexts, type BattlegroundHeroPowerCard } from './battlegroundHeroPowerTexts.js';
 import { battlegroundBuildsOutdated } from './battlegroundRetiredMinions.js';
@@ -77,6 +78,10 @@ export function createBattlegroundProxyRouter(dependencies: BattlegroundProxyRou
   }));
   router.use(createBattlegroundBuildsRouter({
     loadSource: dependencies.loadBuildsSource ?? createBattlegroundBuildsLoader(),
+    // Firestone's community tips, read from its open static data only with the real loader (not in tests).
+    tipsFor: dependencies.loadBuildsSource ? undefined : createFirestoneBuildTips({
+      onError: error => console.warn('[bg builds public] Firestone tips unavailable:', (error as Error)?.message ?? error),
+    }).tipsFor,
     fallbackDir: dependencies.buildsFallbackDir,
     retiredMinions: dependencies.retiredMinions,
     onError: error => console.error('[bg builds public] upstream failed:', (error as Error)?.message ?? error),
