@@ -11,10 +11,13 @@ import { battlegroundBuildTitle } from '@/apps/public-web/lib/publicBattleground
 const TIERS = ['S', 'A', 'B', 'C', 'D'] as const;
 const UNAVAILABLE = 'Сборки временно недоступны. Попробуйте позже.';
 
-/** A card as the subscriber's strategy card reads it: the framed render first, the card render in the lightbox. */
+/**
+ * A card as the subscriber's strategy card reads it: the framed render first, the card render in the lightbox, the
+ * minion types for the line under the build's name.
+ */
 const card = (entry: PublicBuildCard) => ({
   id: entry.cardId || undefined, dbfId: entry.dbfId, name: entry.name, ruName: entry.name,
-  frame: entry.frame ?? undefined, card: entry.image ?? undefined, ruText: entry.text ?? undefined,
+  frame: entry.frame ?? undefined, card: entry.image ?? undefined, ruText: entry.text ?? undefined, races: entry.races,
 });
 
 /** The open builds as the tier-list answer the subscriber's view reads (`list: strategies`, entries by tier). */
