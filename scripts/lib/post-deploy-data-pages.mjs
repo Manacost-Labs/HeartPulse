@@ -24,7 +24,7 @@ export const DATA_PAGES = [
   { path: '/tierlist/', isr: true, marker: 'hs-tier-card', copyWords: 557, dataWords: 831 },
   { path: '/classes/', isr: true, marker: 'arena-class-meter-label', copyWords: 469, dataWords: 554 },
   { path: '/legendaries/', isr: true, marker: 'legendary-group-card', copyWords: 346, dataWords: 4931 },
-  { path: '/heroes/', isr: true, marker: 'battleground-hero-card', copyWords: 172, dataWords: 2250 },
+  { path: '/heroes/', isr: true, marker: 'bg-hero-row', copyWords: 172, dataWords: 2250 },
   { path: '/standard/matchups/', isr: true, marker: 'ui-matchup-matrix__grid', copyWords: 120, dataWords: 1500 }, // words: an estimate, not a stand measurement
   // The open frame of the Vicious Gold report (#656): the archetype rows exist only with data; words not measured.
   { path: '/standard/vicious-gold/', isr: true, marker: 'vsgold-deck-row', copyWords: 0, dataWords: 0 },

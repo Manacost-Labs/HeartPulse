@@ -58,6 +58,16 @@ new HTML but cannot deliver its build would otherwise render a blank page.
 | Other `/api/` responses | Express's header (`/api/auth/me`: `no-store`) | never |
 | `/runtime-config.js` | `no-store` | never |
 
+Each edge caches the resource proxy on its own, so a cold resized picture
+(`/api/public-resource/…?width=`) reaches the origin once per edge. The origin
+keeps the resized copies in `$SERVER_DATA_DIR/public-resource-cache/`
+(`server/publicResourceTransformCache.ts`): seven days, at most 1.5 GB, the
+oldest pruned first a minute after the start and every six hours. A request for
+a copy being cut waits for the same download and sharp pass, and at most three
+passes run at once (`server/publicResourceResize.ts`): sharp shares libuv's
+four threads with file reads. The answer carries `X-Public-Resource-Cache:
+HIT` (kept copy) or `MISS`.
+
 The edge stores a document only when all of these hold
 (`arena-edge-cache-path.conf`): the request has no `Cookie` and no
 `Authorization` header, the status is `200`, the response has no `Set-Cookie`,

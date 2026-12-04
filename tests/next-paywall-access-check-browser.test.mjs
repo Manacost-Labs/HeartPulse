@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startNextServer } from '../scripts/lib/next-server.mjs';
@@ -51,6 +52,19 @@ const SESSION_DELAY_MS = 1200;
 const SUBSCRIBER = { id: 'pending-reader', email: 'reader@example.test', name: 'Игрок', role: 'user' };
 const SUBSCRIBED = { hasAccess: true, entitlements: { battlegrounds: true }, source: 'boosty', checkedAt: null,
   stale: false, message: '', boosty: {}, patreon: {}, telegram: {} };
+
+// The painted tier marks come from the static build, as nginx serves them in production; without them a mark is a
+// broken image whose alt text («Тир A») wraps in its 32 px box and makes the row taller as it fails.
+const serveTierMark = (request, response) => {
+  const mark = /^\/tier-marks\/([a-z]-\d+\.webp)$/.exec(request.url);
+  if (!mark) return false;
+  response.writeHead(200, { 'Content-Type': 'image/webp' }).end(readFileSync(new URL(`../public/tier-marks/${mark[1]}`, import.meta.url)));
+  return true;
+};
+// The protected library catalog as the subscriber's view reads it: the catalog's tribes, the fixture's cards and statistics.
+const LIBRARY_META = { creature_types: [['all', 'Общие'], ['aberration', 'Аберрация'], ['undead', 'Нежить'], ['dragon', 'Дракон'],
+  ['mech', 'Механизм'], ['murloc', 'Мурлок'], ['demon', 'Демон'], ['quilboar', 'Свинобраз'], ['naga', 'Нага'], ['pirate', 'Пират'],
+  ['beast', 'Зверь'], ['elemental', 'Элементаль']].map(([slug, name_ru]) => ({ slug, name_ru })) };
 
 async function startGateway(nextOrigin) {
   const next = new URL(nextOrigin);
@@ -192,7 +206,7 @@ test('/heroes/ shows the open ranking without a placeholder and keeps it until t
     for (let attempt = 0; attempt < 40; attempt += 1) {
       process.kill(next.pid, 'SIGUSR2');
       const html = await (await fetch(`${next.origin}/heroes/`)).text();
-      if (html.includes('battleground-hero-card')) break;
+      if (html.includes('bg-hero-row')) break;
       await delay(250);
     }
     gateway = await startGateway(next.origin);
@@ -201,6 +215,7 @@ test('/heroes/ shows the open ranking without a placeholder and keeps it until t
     const front = http.createServer((request, response) => {
       const subscriber = /(?:^|;\s*)pending_reader=1/.test(request.headers.cookie ?? '');
       const json = payload => response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(payload));
+      if (serveTierMark(request, response)) return;
       if (request.url === '/api/auth/me') return void setTimeout(() => json({ user: subscriber ? SUBSCRIBER : null }), SESSION_DELAY_MS);
       if (subscriber && request.url === '/api/subscription/status') return json(SUBSCRIBED);
       if (subscriber && request.url.startsWith('/api/bg/heroes?')) return json(guardedCatalog);
@@ -241,7 +256,7 @@ test('/heroes/ shows the open ranking without a placeholder and keeps it until t
         });
         await page.goto(`${frontOrigin}/heroes/`, { waitUntil: 'domcontentloaded' });
         // Cards of the open ranking: the subscriber's paid view has the same cards inside `.arena-paid-view`.
-        const openCards = '.battleground-hero-card:not(.arena-paid-view .battleground-hero-card)';
+        const openCards = '.bg-hero-row:not(.arena-paid-view .bg-hero-row)';
         const rows = () => page.evaluate(selector => document.querySelectorAll(selector).length, openCards);
         assert.equal(await rows(), 6, 'the open ranking is in the first paint');
         assert.equal(await page.$('.arena-paywall-pending'), null, 'no placeholder while access is checked');
@@ -318,6 +333,7 @@ test('/heroes/<id>/ shows the open statistics without a placeholder and keeps th
     const front = http.createServer((request, response) => {
       const subscriber = /(?:^|;\s*)pending_reader=1/.test(request.headers.cookie ?? '');
       const json = payload => response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(payload));
+      if (serveTierMark(request, response)) return;
       if (request.url === '/api/auth/me') return void setTimeout(() => json({ user: subscriber ? SUBSCRIBER : null }), SESSION_DELAY_MS);
       if (subscriber && request.url === '/api/subscription/status') return json(SUBSCRIBED);
       if (subscriber && request.url.startsWith('/api/bg/heroes?')) return json(guardedCatalog);
@@ -414,8 +430,13 @@ test('the library keeps its open layer until the paid view has loaded, without a
     front = http.createServer((request, response) => {
       const subscriber = /(?:^|;\s*)pending_reader=1/.test(request.headers.cookie ?? '');
       const json = payload => response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(payload));
+      if (serveTierMark(request, response)) return;
       if (request.url === '/api/auth/me') return void setTimeout(() => json({ user: subscriber ? SUBSCRIBER : null }), SESSION_DELAY_MS);
       if (subscriber && request.url === '/api/subscription/status') return json(SUBSCRIBED);
+      if (subscriber && request.url.startsWith('/api/bg/library/meta?')) return json(LIBRARY_META);
+      if (subscriber && /^\/api\/bg\/library\/(?:cards|minion-stats)\?/.test(request.url)) {
+        return void libraryFixtureFetch(new URL(request.url, 'https://api.example.test')).then(async answer => json(await answer.json()));
+      }
       if (subscriber && request.url.startsWith('/api/bg/library/') && !request.url.startsWith('/api/bg/library/public/')) return json({ data: [], meta: {} });
       if (request.url.startsWith('/api/bg/library/public/')) {
         const upstream = http.request({ host: '127.0.0.1', port: legacyServer.address().port, path: request.url },
@@ -524,6 +545,7 @@ test('the builds pages show the open list without a placeholder and keep it unti
     front = http.createServer((request, response) => {
       const subscriber = /(?:^|;\s*)pending_reader=1/.test(request.headers.cookie ?? '');
       const json = payload => response.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify(payload));
+      if (serveTierMark(request, response)) return;
       if (request.url === '/api/auth/me') return void setTimeout(() => json({ user: subscriber ? SUBSCRIBER : null }), SESSION_DELAY_MS);
       if (subscriber && request.url === '/api/subscription/status') return json(SUBSCRIBED);
       // nginx serves the painted tier marks in production; here they are a pixel, so the mark has its size and no broken-image box.

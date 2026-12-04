@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { TierBadge } from '../modules/arenaTierList/public';
 import { publicResourceImageUrl } from '../publicResourceUrl';
 import { visibleEnglishLibraryName } from './bgLibraryCatalogModel';
 import { cardLibraryKind, cardPath, cardRuName, isTierLetter, libraryTierLabel, libraryTierValue, type LibraryCard } from './bgLibraryCards';
-import { fallbackBrokenHeroImage, fallbackCardImages, goldenCardImage, hideBrokenImage, primaryCardImage, uniqueStrings } from './bgLibraryCardImages';
+import { advanceImageFallback, fallbackBrokenHeroImage, fallbackCardImages, goldenCardImage, hideBrokenImage, primaryCardImage, uniqueStrings } from './bgLibraryCardImages';
+import { markCardImageLoaded } from './cardImageSlot';
+import './cardImageSlot.css';
 import { isBaseLibraryKind, libraryKindLabel, type PoolMode } from './bgLibrarySections';
+
+/** Two columns on a phone, at most 240 CSS px from the small tablet up (BgLibraryListPage grid). */
+const LIBRARY_TILE_IMAGE_SIZES = '(min-width: 640px) 240px, 48vw';
 
 /** One card of a library listing: its picture (the golden version on hover), names and badges, a link to its page. */
 export const LibraryCardTile = React.memo(function LibraryCardTile({
@@ -12,18 +17,23 @@ export const LibraryCardTile = React.memo(function LibraryCardTile({
   pool,
   navigatePath,
   tourId,
+  priority = false,
 }: {
   key?: React.Key;
   card: LibraryCard;
   pool: PoolMode;
   navigatePath: (path: string) => void;
   tourId?: string;
+  /** One of the first tiles of the page: requested at once, ahead of the lazy rest. */
+  priority?: boolean;
 }) {
   const [showGolden, setShowGolden] = useState(false);
   const href = cardPath(card, pool);
   const originalImage = primaryCardImage(card) || '/arena-logo-icon.webp?v=arena-legacy-20260629';
-  // Tiles are at most 240 CSS pixels wide; keep 2x detail without transferring full PNGs.
+  // Tiles are at most 240 CSS pixels wide: a 1x screen takes the 240 px copy, a 2x one the 480 px copy.
   const image = publicResourceImageUrl(originalImage, { width: 480 });
+  const smallImage = publicResourceImageUrl(originalImage, { width: 240 });
+  const srcSet = smallImage !== image ? `${smallImage} 240w, ${image} 480w` : undefined;
   const fallbacks = uniqueStrings([
     image !== originalImage ? originalImage : null,
     ...fallbackCardImages(card, originalImage, false),
@@ -31,6 +41,13 @@ export const LibraryCardTile = React.memo(function LibraryCardTile({
   const golden = goldenCardImage(card);
   const cardKind = cardLibraryKind(card);
   const englishName = visibleEnglishLibraryName(card, cardRuName(card));
+  // A picture that settled before hydration fired its load or error event before React listened.
+  const settleEarlyImage = useCallback((element: HTMLImageElement | null) => {
+    if (!element?.complete) return;
+    if (element.naturalWidth > 0) markCardImageLoaded(element);
+    // A lazy picture not yet requested has no current source: it is waiting, not broken.
+    else if (element.currentSrc) advanceImageFallback(element);
+  }, []);
   return (
     <a
       href={href}
@@ -42,14 +59,19 @@ export const LibraryCardTile = React.memo(function LibraryCardTile({
       className="bg-library-card-tile group relative block overflow-visible rounded-md p-1 text-center transition-transform hover:-translate-y-1"
       style={{ textDecoration: 'none' }}
     >
-      <div className="relative mx-auto aspect-[0.72] w-full max-w-[240px]">
+      <div className="card-image-slot relative mx-auto aspect-[0.72] w-full max-w-[240px]" data-card-name={cardRuName(card)}>
         <img
+          ref={settleEarlyImage}
           src={image}
           alt={cardRuName(card)}
+          srcSet={srcSet}
+          sizes={srcSet ? LIBRARY_TILE_IMAGE_SIZES : undefined}
           className="relative z-10 h-full w-full object-contain drop-shadow-[0_16px_20px_rgba(21,31,47,0.22)] transition duration-(--motion-base) group-hover:scale-[1.03] sm:group-hover:-translate-x-5"
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : undefined}
           decoding="async"
           data-fallbacks={fallbacks.join('|') || undefined}
+          onLoad={event => markCardImageLoaded(event.currentTarget)}
           onError={fallbackBrokenHeroImage}
         />
         {golden && showGolden && (

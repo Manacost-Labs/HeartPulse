@@ -36,6 +36,9 @@ const LOCK_OFFER = {
   actionLabel: 'Открыть библиотеку',
 };
 
+/** The first row of the widest grid (six columns): on screen at once, so not left to lazy loading. */
+const PRIORITY_TILES = 6;
+
 function LibraryGroups({ grouped, pool, navigatePath }: { grouped: LibraryCardGroup[]; pool: PoolMode; navigatePath: (path: string) => void }) {
   return <div className="space-y-8">
     {grouped.map((group, groupIndex) => <div key={group.key}>
@@ -47,7 +50,8 @@ function LibraryGroups({ grouped, pool, navigatePath }: { grouped: LibraryCardGr
       </div>
       <div className="grid overflow-visible grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {group.items.map((card, cardIndex) => <LibraryCardTile key={`${card.dbf}-${card.card_id}`} card={card} pool={pool}
-          navigatePath={navigatePath} tourId={groupIndex === 0 && cardIndex === 0 ? 'bg-library-results' : undefined} />)}
+          navigatePath={navigatePath} tourId={groupIndex === 0 && cardIndex === 0 ? 'bg-library-results' : undefined}
+          priority={groupIndex === 0 && cardIndex < PRIORITY_TILES} />)}
       </div>
     </div>)}
   </div>;
