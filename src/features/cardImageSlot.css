@@ -20,7 +20,7 @@
   line-height: 1.2;
   text-align: center;
   pointer-events: none;
-  transition: opacity var(--motion-base) ease;
+  transition: opacity var(--motion-base) var(--motion-ease-exit);
 }
 
 .card-image-slot[data-loaded]::before { opacity: 0; }
