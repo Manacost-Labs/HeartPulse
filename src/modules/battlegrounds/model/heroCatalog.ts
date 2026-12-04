@@ -24,6 +24,8 @@ export interface BattlegroundHeroTierEntry {
   originalName?: string;
   popularity?: string;
   averagePlace?: string;
+  /** The share of games in the first four places (`63.8%`), when the source gives it apart from the distribution. */
+  top4Rate?: string;
   image: string;
   dbfId?: number;
   placementDistribution?: string[];

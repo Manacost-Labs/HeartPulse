@@ -9,7 +9,8 @@ import type {
 } from '../modules/battlegrounds/public';
 
 /** The state of the hero ranking of `/heroes/`: its options, the address it reads and writes, search and counts. */
-export type BattlegroundHeroView = 'grid' | 'table';
+/** `list` (the default): a row per hero; `grid`: the cards with the hero power; `table`: the ledger. */
+export type BattlegroundHeroView = 'list' | 'grid' | 'table';
 export type HeroTierResource = ReturnType<typeof createBattlegroundHeroTierResource>;
 
 export const BG_HERO_MODES: Array<{ id: BattlegroundHeroMode; label: string; hint: string }> = [
@@ -36,7 +37,8 @@ function bgHeroMmrFromValue(value: unknown): BattlegroundHeroMmr {
 }
 
 function bgHeroViewFromValue(value: unknown): BattlegroundHeroView {
-  return String(value || '').toLowerCase() === 'table' ? 'table' : 'grid';
+  const view = String(value || '').toLowerCase();
+  return view === 'table' || view === 'grid' ? view : 'list';
 }
 
 function bgHeroSortKeyFromValue(value: unknown): BattlegroundHeroSortKey {
@@ -135,7 +137,7 @@ export function useHeroListState(serverRendered: boolean, locked: boolean) {
     // The requested range, not the shown one: a locked range asked for in the address stays there for the
     // subscriber's view that replaces this one once access is confirmed.
     if (requestedMmr !== OPEN_MMR) params.set('mmr', requestedMmr);
-    if (view !== 'grid') params.set('view', view);
+    if (view !== 'list') params.set('view', view);
     if (sortKey !== 'tier') params.set('sort', sortKey);
     if (sortDirection !== (sortKey === 'pickRate' ? 'desc' : 'asc')) params.set('dir', sortDirection);
     if (searchTerm.trim()) params.set('q', searchTerm.trim());

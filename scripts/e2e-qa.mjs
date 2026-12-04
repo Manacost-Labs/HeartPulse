@@ -639,6 +639,7 @@ async function inspectLayout(page, { mobile }) {
       bannerPosition: bannerStyle?.position || null,
       bannerOverflow: bannerStyle?.overflow || null,
       bannerHeight: banner?.getBoundingClientRect().height || 0,
+      bannerCompact: Boolean(banner?.classList.contains('page-banner--compact')),
       suspiciousOverlays,
       mobile: isMobile,
     };
@@ -718,7 +719,10 @@ function assertLayout(path, layout) {
     // /tierlist and /classes do the same (TierListPage.css and ClassesPage.css, #410): the open data is the first screen.
     // Other phone banners are at least 14.5rem (232px, tokens.css) and grow with a longer title or summary
     // (docs/specs/public-page-headers.md); the cap keeps the page data on a 390×844 first screen.
-    const expectedHeight = routePath === '/faq' ? (layout.mobile ? [180, 200] : 210)
+    // A data page's compact banner (.page-banner--compact: heroes, tier list, strategy builder, library, the
+    // Battlegrounds hub) keeps to its title line, with a link or a lead line at most.
+    const expectedHeight = layout.bannerCompact ? (layout.mobile ? [60, 150] : [80, 170])
+      : routePath === '/faq' ? (layout.mobile ? [180, 200] : 210)
       : (routePath === '/legendaries' || routePath === '/tierlist') && layout.mobile ? 98
         : routePath === '/classes' && layout.mobile ? 96 : (layout.mobile ? [232, 300] : 320);
     const [low, high] = Array.isArray(expectedHeight) ? expectedHeight : [expectedHeight, expectedHeight];
@@ -1052,7 +1056,7 @@ const authenticatedRoutes = [
   { path: '/legendaries', expected: 'Медив Освященный', selector: '.legendary-group-card', tour: { expectedSteps: 3 } },
   { path: '/guides-archive', expected: 'Контрольный гайд Арены', selector: '.guide-archive-card' },
   { path: '/battlegrounds/tier-list?list=spells', expected: 'Тир-лист заклинаний', selector: '.bg-tier-list-page', tour: { minSteps: 2 } },
-  { path: '/heroes', expected: 'Контрольный герой', selector: '.battleground-hero-card', tour: { expectedSteps: 3 } },
+  { path: '/heroes', expected: 'Контрольный герой', selector: '.bg-hero-row', tour: { expectedSteps: 3 } },
   { path: '/heroes/9001', expected: 'Контрольный герой', selector: '.bg-hero-detail-page', tour: { minSteps: 5 } },
   { path: '/library', expected: 'Библиотека Полей сражений', selector: '.bg-library-page', tour: { expectedSteps: 4 } },
   { path: '/library/minions/kontrolnoe-sushchestvo-9101', expected: 'Контрольное существо', selector: '.bg-library-detail-page', tour: { expectedSteps: 4 } },
@@ -1140,6 +1144,7 @@ async function assertArenaDataRoutePresentation(page, path, device) {
     if (routePath === '/heroes') {
       return {
         kind: 'heroes',
+        rows: document.querySelectorAll('.bg-hero-row').length,
         cardOverflow: style('.battleground-hero-card')?.overflow || '',
       };
     }
@@ -1164,7 +1169,9 @@ async function assertArenaDataRoutePresentation(page, path, device) {
     return;
   }
   if (state.kind === 'heroes') {
-    if (state.cardOverflow !== 'visible') failures.push(`${prefix}: hero hover cards are clipped (${state.cardOverflow})`);
+    // The list of rows is the default view; the cards (checked for clipping on hover below) are a view of their own.
+    if (!state.rows) failures.push(`${prefix}: the hero list has no rows`);
+    if (state.cardOverflow && state.cardOverflow !== 'visible') failures.push(`${prefix}: hero hover cards are clipped (${state.cardOverflow})`);
     return;
   }
   if (state.kind === 'tierlist' || state.kind === 'legendaries') {
@@ -1340,7 +1347,10 @@ if (qaPart !== 'interactions') {
             throw new Error('Desktop hero hover QA requires a fine pointer');
           }
           const hoverHeroSelector = '.battleground-hero-card[data-has-related="true"]';
+          await page.click('button[aria-label="Показать карточками"]');
           await page.waitForSelector(hoverHeroSelector, { visible: true, timeout: 10_000 });
+          const cardOverflow = await page.$eval('.battleground-hero-card', card => getComputedStyle(card).overflow);
+          if (cardOverflow !== 'visible') failures.push(`/heroes [desktop]: hero hover cards are clipped (${cardOverflow})`);
           await page.hover(hoverHeroSelector);
           await page.waitForFunction((selector) => {
             const related = document.querySelector(selector)?.querySelector('.battleground-hero-related-card');

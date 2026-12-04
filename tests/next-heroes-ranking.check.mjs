@@ -64,7 +64,7 @@ test('the guest HTML of /heroes/ carries the open ranking of both modes and noth
     }
     return assert.fail(`the page was not regenerated: ${phase}; ${next.output().slice(-300)}`);
   };
-  const hasRanking = html => html.includes('battleground-hero-card');
+  const hasRanking = html => html.includes('bg-hero-row');
   try {
     const buildCopy = await guestHtml(next.origin);
     assert.equal(hasRanking(buildCopy), false, 'the copy made without Express has no ranking but is a 200 page');
@@ -72,20 +72,23 @@ test('the guest HTML of /heroes/ carries the open ranking of both modes and noth
     state.down = false;
     const html = await regenerated(hasRanking, 'ranking appears');
 
-    // The subscriber's view on the open data: tier sections with the hero cards of the solo ranking, in order.
-    const cards = [...html.matchAll(/<a href="\/heroes\/(\d+)\/"[^>]*class="battleground-hero-card[^"]*"[^>]*>[\s\S]*?<h4[^>]*>([^<]+)<\/h4><div[^>]*><span[^>]*>([^<]+)<\/span>(?:<span[^>]*>([^<]+)<\/span>)?/g)]
-      .map(match => ({ dbfId: Number(match[1]), name: match[2], avg: match[3], pick: match[4] }));
+    // The subscriber's view on the open data, as a list (the default view): tier sections with a row per solo hero,
+    // in order: name, top-4 and pick rate, and the average place.
+    const cards = [...html.matchAll(/<a href="\/heroes\/(\d+)\/" class="bg-hero-row"[^>]*>[\s\S]*?<span class="bg-hero-row__name">([^<]+)<\/span>(?:<span class="bg-hero-row__facts">([^<]+)<\/span>)?<span class="bg-hero-row__place"[^>]*><span class="sr-only">Среднее место <\/span>([^<]+)<\/span>/g)]
+      .map(match => ({ dbfId: Number(match[1]), name: match[2], facts: match[3], avg: match[4] }));
     assert.deepEqual(cards, OPEN_ROWS('solo').map(row => ({
-      dbfId: row.dbfId, name: row.name, avg: format(row.avgPlacement, 2), pick: `${format(row.pickRate, 1)}%`,
+      dbfId: row.dbfId, name: row.name, facts: `топ-4 ${format(row.top4Rate, 1)}% · выбор ${format(row.pickRate, 1)}%`,
+      avg: format(row.avgPlacement, 2),
     })), 'every ranked solo hero, in order, with the open figures');
-    assert.deepEqual([...html.matchAll(/<h3[^>]*>([A-D]) Тир<\/h3>/g)].map(match => match[1]), ['A', 'B', 'C', 'D'], 'tier sections');
-    assert.match(html, /Сила героя: Сила 0/, 'the hero power card');
+    assert.deepEqual([...html.matchAll(/<h3 class="bg-hero-rows-section__title">[\s\S]*?<span>([A-D]) Тир<\/span><\/h3>/g)].map(match => match[1]),
+      ['A', 'B', 'C', 'D'], 'tier sections');
+    assert.match(html, /data-band="strong"/, 'the best quarter is coloured');
     assert.match(html, /HSReplay · Соло · Топ 50%(?:<!-- -->)? · обновлено <time dateTime="2026-11-18T17:01:18\.663Z">18 ноября 2026, 20:01 МСК<\/time>/, 'date and source');
     // What the page's description says is on the page: the size of the ranking and the best hero's average place.
     assert.match(html, /<span class="bg-heroes-search__count">6 героев<\/span>/, 'the size of the ranking');
     assert.match(html, /placeholder="Герой, сила героя или состав/, 'the search');
     assert.ok(html.indexOf('<h1') < html.indexOf('class="bg-heroes-control-group bg-heroes-control-group--mmr paywalled-heroes"')
-      && html.indexOf('paywalled-heroes') < html.indexOf('battleground-hero-card'),
+      && html.indexOf('paywalled-heroes') < html.indexOf('bg-hero-row'),
     'the locked ranges stand in the toolbar after the H1, before the cards');
     assert.match(html, /Топ 20%[\s\S]*Топ 5%[\s\S]*Топ 1%/, 'the narrower ranges are named and locked');
     assert.equal((html.match(/ — по подписке/g) ?? []).length, 3, 'each narrower range is locked');

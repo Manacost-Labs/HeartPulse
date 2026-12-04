@@ -98,7 +98,9 @@ test('hero detail keeps buddies aligned and statistics navigable without a chart
       }
     }
     await page.setViewport({ width: 1280, height: 900 });
-    await page.goto(story('list'));
+    // The cards (with the hero power preview) are a view of their own (`view=grid`); the list of rows is the default.
+    // The address, not a click: a pointer press would change how the focus below is shown.
+    await page.goto(`${story('list')}&view=grid`);
     await page.waitForSelector('.battleground-hero-card');
     assert.ok(await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches), 'desktop test has an actual fine-pointer media state');
     const heroMotion = await page.$eval('.battleground-hero-card', card => {

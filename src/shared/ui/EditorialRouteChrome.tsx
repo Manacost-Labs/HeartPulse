@@ -54,14 +54,17 @@ export function SectionBanner({
   subtitle,
   titleId,
   children,
+  compact = false,
 }: {
   title: string;
   subtitle?: string;
   titleId?: string;
   children?: ReactNode;
+  /** A title line only, for a page whose data is the point (PublicPageBanner.css). */
+  compact?: boolean;
 }) {
   return (
-    <header className="section-banner-modern">
+    <header className={compact ? 'section-banner-modern page-banner--compact' : 'section-banner-modern'}>
       <div className="traditional-mode-banner__copy">
         <h1 id={titleId}>{title}</h1>
         {subtitle && <p>{subtitle}</p>}

@@ -23,7 +23,7 @@ export function BattlegroundHeroesPageClient({ solo, duos }: {
   return <PublicPageShell activeTab="bg-heroes" pathname="/heroes/"
     access={access} navigate={navigate} wide>
     <section className="space-y-5">
-      <header className="traditional-mode-banner">
+      <header className="traditional-mode-banner page-banner--compact">
         <div className="traditional-mode-banner__copy">
           <h1>Герои Полей сражений</h1>
           <p>Способности героев и тиры.</p>

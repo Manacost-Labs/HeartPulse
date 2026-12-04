@@ -1,5 +1,5 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { LayoutGrid, List, LockKeyhole, Search } from 'lucide-react';
+import { LockKeyhole, Search } from 'lucide-react';
 import {
   useBattlegroundHeroTierData,
   type BattlegroundHeroMode,
@@ -11,6 +11,8 @@ import PaywallGate, { type PaywallAccessState } from '../components/PaywallGate'
 import { useViewEntrance } from '../components/transitions/useViewEntrance';
 import { preferredScrollBehavior } from '../shared/ui/scrollBehavior';
 import { BattlegroundHeroCard as MemoBattlegroundHeroCard } from './BattlegroundHeroCard';
+import { BattlegroundHeroRows } from './BattlegroundHeroRows';
+import { HeroListSort, HeroViewControl, VIEW_EXPLANATION } from './BattlegroundHeroListControls';
 import { BattlegroundHeroListSkeleton, BattlegroundLoadError } from './BattlegroundsSkeletons';
 import '../route-parchment.css';
 import './Battlegrounds.css';
@@ -71,26 +73,6 @@ function HeroRangeControl({ state, resource, locked, offer, onLocked }: {
   );
 }
 
-function HeroViewControl({ state }: { state: HeroListState }) {
-  return (
-    <fieldset className="bg-heroes-control-group bg-heroes-control-group--view">
-      <legend>Вид списка</legend>
-      <div className="bg-heroes-segmented bg-heroes-view-toggle">
-        <button type="button" aria-pressed={state.view === 'grid'} aria-label="Показать карточками" title="Карточки"
-          onClick={() => state.setView('grid')}>
-          <LayoutGrid aria-hidden="true" />
-          <span>Карточки</span>
-        </button>
-        <button type="button" aria-pressed={state.view === 'table'} aria-label="Показать таблицей" title="Таблица"
-          onClick={() => state.setView('table')}>
-          <List aria-hidden="true" />
-          <span>Таблица</span>
-        </button>
-      </div>
-    </fieldset>
-  );
-}
-
 function HeroListLegend({ state, source, totalHeroes, visibleHeroes, searching }: {
   state: HeroListState; source: ReactNode; totalHeroes: number; visibleHeroes: number; searching: boolean;
 }) {
@@ -102,16 +84,18 @@ function HeroListLegend({ state, source, totalHeroes, visibleHeroes, searching }
             {state.mode === 'duos' ? 'Командный рейтинг' : 'Одиночный рейтинг'}
           </p>
           <p className="mt-1 text-sm font-semibold text-[#6b4c2a]">
-            {state.view === 'table'
-              ? 'Таблица объединяет силу героя, состав и распределение мест в одной строке.'
-              : 'На карточках указаны среднее место и частота выбора героя.'}
+            {VIEW_EXPLANATION[state.view]}
           </p>
           {source && <p className="bg-heroes-tools__source">{source}</p>}
         </div>
-        <div className="bg-heroes-tools__metrics" aria-label="Обозначения показателей" data-tour-id="bg-heroes-metrics">
-          <span className="bg-heroes-metric bg-heroes-metric--placement"><strong>4,06</strong>Среднее место</span>
-          <span className="bg-heroes-metric bg-heroes-metric--pickrate"><strong>23,1%</strong>Выбор героя</span>
-        </div>
+        {state.view === 'list'
+          ? <HeroListSort state={state} />
+          : (
+              <div className="bg-heroes-tools__metrics" aria-label="Обозначения показателей" data-tour-id="bg-heroes-metrics">
+                <span className="bg-heroes-metric bg-heroes-metric--placement"><strong>4,06</strong>Среднее место</span>
+                <span className="bg-heroes-metric bg-heroes-metric--pickrate"><strong>23,1%</strong>Выбор героя</span>
+              </div>
+            )}
       </div>
       <label className="bg-heroes-search" data-tour-id="bg-heroes-search">
         <span className="sr-only">Поиск по героям</span>
@@ -159,13 +143,13 @@ function HeroListResults({ state, sections, filteredSections, loading, error, on
   const viewRef = useViewEntrance<HTMLDivElement>(state.view);
   return (
     <>
-      {loading && sections.length === 0 && <BattlegroundHeroListSkeleton />}
+      {loading && sections.length === 0 && <BattlegroundHeroListSkeleton view={state.view} />}
       {loading && sections.length > 0 && (
         <div className="bg-heroes-refresh-status" role="status" aria-live="polite">Обновляем рейтинг…</div>
       )}
       {error && !loading && <BattlegroundLoadError message={error} onRetry={onRetry} />}
       {sections.length > 0 && !error && (
-        <div className={state.view === 'grid' ? 'space-y-5' : ''} aria-busy={loading} ref={viewRef}>
+        <div className={state.view === 'table' ? '' : 'space-y-5'} aria-busy={loading} ref={viewRef}>
           {filteredSections.length === 0 && (
             <div className="rounded-2xl border border-[#d7b66a]/65 bg-[#fff9ed] p-6 text-center font-hs text-[#6b4c2a]">
               Герои не найдены
@@ -178,7 +162,10 @@ function HeroListResults({ state, sections, filteredSections, loading, error, on
                     sortDirection={state.sortDirection} onSort={state.onSort} onNavigate={onNavigate} onLockedClick={onLocked} />
                 </React.Suspense>
               )
-            : <HeroTierSections sections={filteredSections} onNavigate={onNavigate} />}
+            : state.view === 'list'
+              ? <BattlegroundHeroRows sections={filteredSections} sortKey={state.sortKey} sortDirection={state.sortDirection}
+                onNavigate={onNavigate} />
+              : <HeroTierSections sections={filteredSections} onNavigate={onNavigate} />}
         </div>
       )}
     </>

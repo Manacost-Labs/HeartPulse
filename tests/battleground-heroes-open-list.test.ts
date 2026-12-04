@@ -19,7 +19,7 @@ for (const mode of ['solo', 'duos'] as const) {
   assert.deepEqual(sections.map(section => [section.tier, section.title, section.heroes.map(item => item.dbfId)]),
     [['A', 'A Тир', [1, 5]], ['D', 'D Тир', [2]], ['E', 'E Тир', [3]], ['F', 'F Тир', [4]]], `${mode}: no tier and no hero drops out`);
   assert.deepEqual(sections[0].heroes[0], {
-    name: 'Герой 1', dbfId: 1, averagePlace: '4,01', popularity: '12.50%', image: sections[0].heroes[0].image, bestComposition: undefined,
+    name: 'Герой 1', dbfId: 1, averagePlace: '4,01', popularity: '12.50%', top4Rate: undefined, image: sections[0].heroes[0].image, bestComposition: undefined,
     heroPower: { name: 'Сила 1', text: 'Текст', image: '/api/public-resource/hsjson/x.png' },
   });
 }

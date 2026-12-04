@@ -79,6 +79,8 @@ export type BattlegroundHeroDetailHeroStats = {
   pick_rate?: string | null;
   avg_placement?: number | string | null;
   best_composition?: string | null;
+  /** The share of the first four places (`63.8%`), when the source gives it apart from the distribution. */
+  top4_rate?: string | null;
   placement_distribution?: unknown[] | null;
 };
 

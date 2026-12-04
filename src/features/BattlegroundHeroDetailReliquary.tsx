@@ -4,9 +4,15 @@ import { BattlegroundHeroFacts, BattlegroundHeroImage, BattlegroundHeroMediaCard
 import { bgDetailImageSources, bgHeroBackdropUrl } from './battlegroundHeroDetailMedia';
 import type { BattlegroundHeroDetailModel } from './battlegroundHeroDetailModel';
 import { bgFormatDecimal } from './battlegroundHeroDetailText';
+import { topFourShare } from './battlegroundPlacementBands';
 import type { BattlegroundHeroDetailHeroStats, BattlegroundHeroDetailLibraryHero, BattlegroundHeroMediaItem } from './battlegroundHeroDetailTypes';
 
 /** The header of the hero page: portrait, name, facts, the four summary plaques and the hero power and buddy cards. */
+/** The share of the first four places: the open figure, or the sum of the subscriber's distribution. */
+function heroTop4Rate(hero: BattlegroundHeroDetailHeroStats): string | null {
+  return battlegroundPercent(hero.top4_rate || topFourShare(hero.placement_distribution));
+}
+
 export function BattlegroundHeroReliquary({ model, hero, libraryHero, openMediaGallery }: {
   model: BattlegroundHeroDetailModel;
   hero: BattlegroundHeroDetailHeroStats;
@@ -59,9 +65,10 @@ export function BattlegroundHeroReliquary({ model, hero, libraryHero, openMediaG
               <p className="text-[11px] uppercase">Выбор героя</p>
               <p className="font-hs text-2xl">{battlegroundPercent(hero.pick_rate) ?? '—'}</p>
             </div>
+            {/* The source names a best composition for no hero today: a dash in every header told nothing, top-4 does. */}
             <div className="bg-hero-stat-plaque rounded-2xl border border-[#d7b66a]/65 bg-[#fff8ea]/92 p-3">
-              <p className="text-[11px] uppercase">Лучший состав</p>
-              <p className="font-hs text-xl">{hero.best_composition || '—'}</p>
+              <p className="text-[11px] uppercase">{hero.best_composition ? 'Лучший состав' : 'Топ-4'}</p>
+              <p className={hero.best_composition ? 'font-hs text-xl' : 'font-hs text-2xl'}>{hero.best_composition || heroTop4Rate(hero) || '—'}</p>
             </div>
           </div>
           {heroMediaItems.length > 0 && (
