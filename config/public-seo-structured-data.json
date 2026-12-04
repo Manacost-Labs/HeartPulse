@@ -1564,19 +1564,12 @@
         ]
       },
       {
-        "@type": "WebApplication",
-        "@id": "https://hearthpulse.net/battlegrounds/lobby/#app",
+        "@type": "CollectionPage",
+        "@id": "https://hearthpulse.net/battlegrounds/lobby/#collection",
         "name": "Сборки под лобби Полей сражений",
         "description": "Подбор сборок Hearthstone Battlegrounds под пять типов существ партии: доступные сборки по среднему месту и пул существ этих типов, по данным Firestone.",
         "url": "https://hearthpulse.net/battlegrounds/lobby/",
-        "applicationCategory": "GameApplication",
-        "operatingSystem": "Any",
-        "isAccessibleForFree": true,
-        "inLanguage": "ru",
-        "about": {
-          "@type": "VideoGame",
-          "name": "Hearthstone"
-        }
+        "inLanguage": "ru"
       }
     ],
     "/battlegrounds/strategies": [
