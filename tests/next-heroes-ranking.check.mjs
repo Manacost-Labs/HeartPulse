@@ -74,7 +74,7 @@ test('the guest HTML of /heroes/ carries the open ranking of both modes and noth
 
     // The subscriber's view on the open data, as a list (the default view): tier sections with a row per solo hero,
     // in order: name, top-4 and pick rate, and the average place.
-    const cards = [...html.matchAll(/<a href="\/heroes\/(\d+)\/" class="bg-hero-row">[\s\S]*?<span class="bg-hero-row__name">([^<]+)<\/span>(?:<span class="bg-hero-row__facts">([^<]+)<\/span>)?<span class="bg-hero-row__place"[^>]*><span class="sr-only">Среднее место <\/span>([^<]+)<\/span>/g)]
+    const cards = [...html.matchAll(/<a href="\/heroes\/(\d+)\/" class="bg-hero-row"[^>]*>[\s\S]*?<span class="bg-hero-row__name">([^<]+)<\/span>(?:<span class="bg-hero-row__facts">([^<]+)<\/span>)?<span class="bg-hero-row__place"[^>]*><span class="sr-only">Среднее место <\/span>([^<]+)<\/span>/g)]
       .map(match => ({ dbfId: Number(match[1]), name: match[2], facts: match[3], avg: match[4] }));
     assert.deepEqual(cards, OPEN_ROWS('solo').map(row => ({
       dbfId: row.dbfId, name: row.name, facts: `топ-4 ${format(row.top4Rate, 1)}% · выбор ${format(row.pickRate, 1)}%`,
