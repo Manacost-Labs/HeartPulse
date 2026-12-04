@@ -28,6 +28,7 @@ export const DATA_PAGE_PROBES = {
   '/standard/matchups': standardMatchupsPublicPath,
   '/standard/vicious-gold': VICIOUS_GOLD_PUBLIC_PATH,
   '/battlegrounds/tier-list': buildsPath('compositions'),
+  '/battlegrounds/lobby': buildsPath('strategies'),
   '/library': LIBRARY_INDEX_PATH,
   ...Object.fromEntries(LIBRARY_LISTING_KINDS.map(kind => [`/library/${kind}`, libraryListingPath(kind)])),
   // A mode hub reads several sources; its probe is the read behind its first rows.

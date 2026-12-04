@@ -6,6 +6,7 @@ import { isLocalRevalidateRequest } from '@/apps/public-web/lib/localRevalidateR
 /** Prerendered pages whose build copy has no data (CI builds without the Express API). */
 const DATA_PAGES = ['/standard/meta', '/standard/meta/wild', '/articles', '/tierlist', '/classes', '/legendaries', '/heroes', '/standard/matchups', '/standard/vicious-gold',
   '/library', '/library/minions', '/library/spells', '/library/anomalies', '/library/dark-gifts', '/library/quests', '/library/rewards', '/library/darkmoon-prizes', '/library/trinkets', '/library/timewarped', '/battlegrounds/tier-list',
+  '/battlegrounds/lobby',
   '/standard', '/arena', '/battlegrounds', '/wild', '/guides-archive'] as const satisfies readonly DataPageProbePath[];
 
 /**
