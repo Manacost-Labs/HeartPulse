@@ -38,7 +38,7 @@ const LIST_SORTS = [['tier', 'Тир'], ['averagePlace', 'Место'], ['pickRa
 /** The list view's order: by tier (the sections), or one list by average place or pick rate; a second press reverses. */
 export function HeroListSort({ state }: { state: HeroListState }) {
   return (
-    <div className="bg-heroes-sort" role="group" aria-label="Сортировка">
+    <div className="bg-heroes-sort" role="group" aria-label="Сортировка" data-tour-id="bg-heroes-metrics">
       <span aria-hidden="true">Сортировка</span>
       {LIST_SORTS.map(([key, label]) => (
         <button key={key} type="button" aria-pressed={state.sortKey === key} onClick={() => state.onSort(key)}>

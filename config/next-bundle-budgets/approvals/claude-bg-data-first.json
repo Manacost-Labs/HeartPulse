@@ -1,0 +1,14 @@
+{
+  "reason": "Поля сражений «данные сразу» (#740), задача владельца: сделать раздел таким же лёгким для восприятия, как hspulse.ru/bg. Вид «Список» героев по умолчанию (строки с цветным средним местом), его скелетон и компактная шапка .page-banner--compact в общем PublicPageBanner.css: CSS /heroes/ +30 Б gzip сверх бюджета, /battlegrounds/tier-list/ +65 Б, /standard/archetypes/ +108 Б (общий стиль шапки входит во все маршруты с баннером). Одобрено 160 Б, 128 Б и 192 Б с запасом на шум сборки.",
+  "routes": {
+    "/heroes/": {
+      "cssGzipBytes": 160
+    },
+    "/battlegrounds/tier-list/": {
+      "cssGzipBytes": 128
+    },
+    "/standard/archetypes/": {
+      "cssGzipBytes": 192
+    }
+  }
+}

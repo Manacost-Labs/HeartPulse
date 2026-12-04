@@ -163,9 +163,9 @@ export const PAGE_TOURS: readonly PageTourDefinition[] = [
   {
     id: 'battlegrounds-heroes', version: 1, paths: ['/heroes'], title: 'Как выбрать героя Полей сражений',
     steps: [
-      { id: 'metrics', target: 'bg-heroes-metrics', title: 'Основные показатели', description: 'Среднее место показывает результат героя, а частота выбора — насколько часто игроки предпочитают его альтернативам.', audience: 'battlegrounds' },
+      { id: 'metrics', target: 'bg-heroes-metrics', title: 'Основные показатели', description: 'Среднее место показывает результат героя, а частота выбора — насколько часто игроки предпочитают его альтернативам. Список можно упорядочить по тиру, месту или выбору.', audience: 'battlegrounds' },
       { id: 'search', target: 'bg-heroes-search', title: 'Поиск героя', description: 'Введите русское или английское имя, чтобы быстро найти героя среди полного актуального списка.', audience: 'battlegrounds' },
-      { id: 'results', target: 'bg-heroes-results', title: 'Карточки героев', description: 'Карточка показывает силу героя и статистику; откройте её для подробного распределения мест и связанных данных.', audience: 'battlegrounds', preferredPlacement: 'top' },
+      { id: 'results', target: 'bg-heroes-results', title: 'Герои', description: 'Строка показывает среднее место героя (зелёным лучшая четверть списка) и долю топ-4; откройте героя для подробного распределения мест и связанных данных.', audience: 'battlegrounds', preferredPlacement: 'top' },
     ],
   },
   {

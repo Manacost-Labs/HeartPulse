@@ -10,13 +10,16 @@ import './BattlegroundHeroRows.css';
 
 type RowHero = BattlegroundHeroTierEntry & { tier: string };
 
+/** The guided tour's third step (pageTourDefinitions.ts) points at the first hero of the list. */
+const FIRST_ROW_TOUR = 'bg-heroes-results';
+
 /** The share of the first four places: the source's own figure, or the sum of the distribution's first four. */
 function top4Rate(hero: BattlegroundHeroTierEntry): string | null {
   return battlegroundPercent(hero.top4Rate || topFourShare(hero.placementDistribution));
 }
 
-const HeroRow = memo(function HeroRow({ hero, band, onNavigate }: {
-  hero: RowHero; band: PlacementBand | null; onNavigate: (path: string) => void;
+const HeroRow = memo(function HeroRow({ hero, band, onNavigate, tourId }: {
+  hero: RowHero; band: PlacementBand | null; onNavigate: (path: string) => void; tourId?: string;
 }) {
   const href = hero.dbfId ? `/heroes/${hero.dbfId}/` : '/heroes/';
   const facts = [
@@ -25,7 +28,7 @@ const HeroRow = memo(function HeroRow({ hero, band, onNavigate }: {
   ].filter(Boolean).join(' · ');
   return (
     <li>
-      <a href={href} className="bg-hero-row" onClick={event => {
+      <a href={href} className="bg-hero-row" data-tour-id={tourId} onClick={event => {
         if (!hero.dbfId || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         event.preventDefault();
         onNavigate(href);
@@ -73,12 +76,14 @@ export function BattlegroundHeroRows({ sections, sortKey, sortDirection, onNavig
   if (sortKey !== 'tier') {
     return (
       <ol className="bg-hero-rows" aria-label="Герои">
-        {sortedHeroes(heroes, sortKey, sortDirection).map(hero => (
-          <HeroRow key={`${hero.tier}-${hero.dbfId || hero.name}`} hero={hero} band={band(hero.averagePlace)} onNavigate={onNavigate} />
+        {sortedHeroes(heroes, sortKey, sortDirection).map((hero, index) => (
+          <HeroRow key={`${hero.tier}-${hero.dbfId || hero.name}`} hero={hero} band={band(hero.averagePlace)} onNavigate={onNavigate}
+            tourId={index === 0 ? FIRST_ROW_TOUR : undefined} />
         ))}
       </ol>
     );
   }
+  const first = heroes.find(hero => sections.some(section => section.tier === hero.tier));
   return <>{sections.map(section => {
     const tierHeroes = heroes.filter(hero => hero.tier === section.tier);
     if (!tierHeroes.length) return null;
@@ -87,7 +92,8 @@ export function BattlegroundHeroRows({ sections, sortKey, sortDirection, onNavig
         <h3 className="bg-hero-rows-section__title"><TierBadge tier={section.tier} small /><span>{section.title || `Тир ${section.tier}`}</span></h3>
         <ol className="bg-hero-rows">
           {tierHeroes.map(hero => (
-            <HeroRow key={`${hero.tier}-${hero.dbfId || hero.name}`} hero={hero} band={band(hero.averagePlace)} onNavigate={onNavigate} />
+            <HeroRow key={`${hero.tier}-${hero.dbfId || hero.name}`} hero={hero} band={band(hero.averagePlace)} onNavigate={onNavigate}
+              tourId={hero === first ? FIRST_ROW_TOUR : undefined} />
           ))}
         </ol>
       </section>
