@@ -16,7 +16,8 @@ import { battlegroundBuildTitle } from '@/apps/public-web/lib/publicBattleground
 // the last good copy instead of an empty page.
 export const revalidate = 300;
 export const generateMetadata = seoStaticPageMetadata('/battlegrounds/tier-list', 'HearthPulse — тир-лист Полей сражений',
-  async () => battlegroundBuildsSeoValues(await loadPublicBattlegroundBuilds('compositions', false), Date.now()));
+  async () => battlegroundBuildsSeoValues(await loadPublicBattlegroundBuilds('strategies', false)
+    ?? await loadPublicBattlegroundBuilds('compositions', false), Date.now()));
 
 export default async function Page() {
   // Firestone's strategies are the default list (they carry the average place); HSReplay's compositions are the

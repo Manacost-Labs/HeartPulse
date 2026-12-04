@@ -730,10 +730,14 @@ const standardMetaLandingSource = readFileSync(new URL('../src/modules/searchLan
     build('A', 'Механизмы: APM-магнетизм'),
   ]), NOW)), {
     title: 'Сборки Полей сражений Hearthstone: тир-лист, ноябрь 2026',
-    description: 'Лучшие сборки Полей сражений Hearthstone (хс) на 20 ноября 2026: тир S — Нежить, Элементали. Ключевые существа, данные HSReplay.',
+    description: 'Лучшие сборки Полей сражений Hearthstone (хс) на 20 ноября 2026: тир S — Нежить, Элементали. Среднее место и ключевые существа.',
   });
+  // Firestone's list (printed first on the page) names its tribes in English: they read as the page writes them.
+  assert.equal(text('/battlegrounds/tier-list', battlegroundBuildsSeoValues({ ...builds([build('S', 'Undead Overflow'), build('S', 'Aberration Ooze')]),
+    list: 'strategies', source: 'Firestone' }, NOW)).description,
+  'Лучшие сборки Полей сражений Hearthstone (хс) на 20 ноября 2026: тир S — Нежить, Аберрации. Среднее место и ключевые существа.');
   assert.equal(text('/battlegrounds/tier-list', battlegroundBuildsSeoValues(builds([build('A', 'Механизмы: APM-магнетизм')]), NOW)).description,
-    'Лучшие сборки Полей сражений Hearthstone (хс) на 20 ноября 2026. Ключевые существа, данные HSReplay.');
+    'Лучшие сборки Полей сражений Hearthstone (хс) на 20 ноября 2026. Среднее место и ключевые существа.');
 
   // Limits: the longest month and real-size lists keep every text inside the meta limits.
   const SEPTEMBER = '2026-09-15T06:00:00.000Z';
@@ -754,7 +758,7 @@ const standardMetaLandingSource = readFileSync(new URL('../src/modules/searchLan
   // Five tribes in tier S (the production case of 20.11.2026): three are named, then «и другие», and it fits.
   assert.equal(text('/battlegrounds/tier-list', battlegroundBuildsSeoValues({ ...builds([build('S', 'Нежить: x'), build('S', 'Элементали: y'),
     build('S', 'Свинобразы: z'), build('S', 'Мурлоки: w'), build('S', 'Звери: v')]), updatedAt: SEPTEMBER }, september)).description,
-    'Лучшие сборки Полей сражений Hearthstone (хс) на 15 сентября 2026: тир S — Нежить, Элементали, Свинобразы и другие. Ключевые существа, данные HSReplay.');
+    'Лучшие сборки Полей сражений Hearthstone (хс) на 15 сентября 2026: тир S — Нежить, Элементали, Свинобразы и другие. Среднее место и ключевые существа.');
 }
 
 // ── Standard matchups and patch notes: date, size of the matrix, version and release date (#540) ──

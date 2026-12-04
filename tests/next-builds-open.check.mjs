@@ -20,7 +20,7 @@ import { buildSourcePayload, BUILD_COUNT, closedValues, OPEN_BUILDS, sourceOf } 
 const CLOSED = closedValues();
 const BROWSER_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 const ROBOT_UA = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
-const PAGES = [['/battlegrounds/tier-list/', 'compositions'], ['/battlegrounds/strategies/', 'strategies']];
+const PAGES = [['/battlegrounds/tier-list/', 'strategies'], ['/battlegrounds/strategies/', 'strategies']];
 const format = (value, digits) => value.toFixed(digits).replace('.', ',');
 
 function startLegacy(state) {
@@ -38,7 +38,7 @@ function startLegacy(state) {
       // More tier-S builds than a tier's first page (6): the tier list must still print every one of them.
       for (let index = 0; index < state.extraS; index += 1) {
         // The first one has a `#` in its key, which the projection accepts: it still gets an anchor and its JSON-LD entry.
-        payload.tiers.S.push({ ...payload.tiers.S[0], key: index === 0 ? 'fx-s-extra#0' : `fx-s-extra-${index}`, title: `Сборка 0 hsreplay: вариант ${index}` });
+        payload.tiers.S.push({ ...payload.tiers.S[0], key: index === 0 ? 'fx-s-extra#0' : `fx-s-extra-${index}`, title: `Сборка 0 ${sourceOf(list)}: вариант ${index}` });
       }
       return payload;
     },
@@ -69,6 +69,7 @@ function strategyCardsOf(html) {
         .matchAll(/<img src="([^"]+)" alt="([^"]+)"/g)].map(match => ({ src: match[1], alt: match[2] }));
       out.push({
         key: article[1], tier: section[1], title: body.match(/<h4>([^<]+)<\/h4>/)?.[1],
+        place: body.match(/class="bg-hero-row__place bg-tierlist-strategy__place"[^>]*><span class="sr-only">Среднее место <\/span>([^<]+)</)?.[1] ?? null,
         meta: body.match(/<p class="bg-tierlist-strategy__meta">([^<]+)<\/p>/)?.[1] ?? null,
         core: group('Ключевые'), extra: group('Дополнительные'),
       });
@@ -117,8 +118,8 @@ function checkStrategiesList(path, html, expected) {
 }
 
 /**
- * The tier list for a guest: the subscriber's view on the open builds. The strategies tab with the HSReplay source
- * is on, the other lists' tabs are locked in place (the closed part of the JSON-LD), every build is a strategy card
+ * The tier list for a guest: the subscriber's view on the open builds. The strategies tab with the Firestone source
+ * is on (its builds carry the average place, large beside the name), the other lists' tabs are locked in place (the closed part of the JSON-LD), every build is a strategy card
  * with its meta line and the framed key minions and example board, and the toolbar says how many, whence and when.
  */
 function checkTierList(html, expected) {
@@ -129,17 +130,17 @@ function checkTierList(html, expected) {
   const framed = name => ({ src: `/api/public-resource/db/uploads/framed/BG_SENT_${name.split(' ').at(-1)}.png?width=96&amp;quality=82&amp;format=webp`, alt: name });
   assert.deepEqual(cards, expected.map(item => ({
     key: item.key, tier: item.tier, title: item.title,
-    meta: [item.archetype, item.avgPlacement === null ? null : `ср. место ${format(item.avgPlacement, 2)}`, item.difficulty.toLowerCase()]
-      .filter(Boolean).join(' · '),
+    place: item.avgPlacement === null ? null : format(item.avgPlacement, 2),
+    meta: [item.archetype, item.difficulty.toLowerCase()].filter(Boolean).join(' · '),
     core: item.core.map(framed), extra: item.extra.map(framed),
   })), 'the open builds as strategy cards, by tier');
   assert.match(page, /<button type="button" aria-pressed="true"[^>]*data-tour-id="bg-tier-list-strategy"[^>]*>Стратегии<\/button>/, 'the strategies tab is on');
-  assert.match(page, /<button type="button" class="bg-tierlist-choice" aria-pressed="true">HSReplay<\/button>/, 'the HSReplay source is on');
+  assert.match(page, /<button type="button" class="bg-tierlist-choice" aria-pressed="true">Firestone<\/button>/, 'the Firestone source is on');
   const locked = [...page.matchAll(/<button ([^>]*class="bg-tierlist-tab--locked paywalled-builds"[^>]*)>((?:(?!<\/button>)[\s\S])*)<\/button>/g)]
     .map(([, attributes, body]) => ({ pressed: attributes.includes('aria-pressed="false"'), label: body.replace(/<svg[\s\S]*?<\/svg>/, '') }));
   assert.deepEqual(locked, ['Существа', 'Заклинания', 'Аксессуары'].map(label => ({ pressed: true, label: `${label}<span class="sr-only"> — по подписке</span>` })),
     'the other lists are locked in place');
-  assert.match(page, /<p class="bg-tierlist-toolbar__meta" role="status">5 · HSReplay · 19\.11, 09:00 МСК<\/p>/, 'count, source and date (Moscow time)');
+  assert.match(page, /<p class="bg-tierlist-toolbar__meta" role="status">5 · Firestone · 19\.11, 09:00 МСК<\/p>/, 'count, source and date (Moscow time)');
   const at = text => page.indexOf(text);
   assert.ok(at('<h1') > 0 && at('<h1') < at('class="bg-tierlist-tab--locked paywalled-builds"')
     && at('class="bg-tierlist-tab--locked paywalled-builds"') < at('class="bg-tierlist-strategy__cards"'),
@@ -224,8 +225,8 @@ test('the guest HTML of both builds pages carries every open build and nothing c
     state.extraS = 7;
     state.reset();
     const leaders = await regenerated('/battlegrounds/tier-list/', html => html.includes('вариант 6'), 'nine tier-S builds');
-    const tierS = [...OPEN_BUILDS('compositions').filter(item => item.tier === 'S').map(item => item.title),
-      ...Array.from({ length: 7 }, (_, index) => `Сборка 0 hsreplay: вариант ${index}`)];
+    const tierS = [...OPEN_BUILDS('strategies').filter(item => item.tier === 'S').map(item => item.title),
+      ...Array.from({ length: 7 }, (_, index) => `Сборка 0 firestone: вариант ${index}`)];
     for (const [agent, html] of [['browser', leaders], ['robot', await pageHtml(next.origin, '/battlegrounds/tier-list/', { 'User-Agent': ROBOT_UA })]]) {
       const printed = strategyCardsOf(html).filter(card => card.tier === 'S').map(card => card.title);
       assert.deepEqual(printed, tierS, `${agent}: every tier-S build is printed`);
