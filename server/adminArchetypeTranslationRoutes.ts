@@ -1,8 +1,15 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 // @ts-ignore: node:sqlite is available in the production Node 22 runtime.
 import type { DatabaseSync } from 'node:sqlite';
-import { autoLabelFields, matchArchetypeTranslation } from './modules/constructedArchetypes/public.js';
-import { duplicateLabelError, insertManualTranslation, listDuplicateLabels, loadTranslationMap, russianLabelOwner } from './adminArchetypeTranslationStore.js';
+import { insertManualTranslation, listDuplicateLabels } from './adminArchetypeTranslationStore.js';
+import {
+  analyzeArchetypeTranslationCoverage, type ObservedArchetype, type UntranslatedArchetype,
+} from './adminArchetypeTranslationCoverage.js';
+
+export { analyzeArchetypeTranslationCoverage } from './adminArchetypeTranslationCoverage.js';
+export type {
+  ArchetypeTranslationCoverage, ObservedArchetype, PartiallyTranslatedArchetype, UntranslatedArchetype,
+} from './adminArchetypeTranslationCoverage.js';
 
 const DEFAULT_PAGE_SIZE = 40;
 const MAX_PAGE_SIZE = 100;
@@ -31,25 +38,6 @@ export type BlizzcoreArchetype = {
   nameRu: string;
 };
 
-export type ObservedArchetype = {
-  nameEn: string;
-  rank: string;
-  deckCode?: string | null;
-  format?: 'standard' | 'wild';
-  rankKey?: 'all' | 'diamond_all' | 'diamond' | 'diamond_legend' | 'legend'
-    | 'top_5k' | 'top_500' | 'top_100' | 'top_legend';
-};
-
-export type UntranslatedArchetype = { nameEn: string; ranks: string[]; deckCode?: string; autoLabel?: string; autoComplete?: boolean };
-
-export type ArchetypeTranslationCoverage = {
-  items: UntranslatedArchetype[];
-  totalObserved: number;
-  translated: number;
-  missing: number;
-  coveragePercent: number;
-};
-
 export type AdminArchetypeTranslationRouterDependencies = {
   adminGuard: RequestHandler;
   adminAuth: (request: Request) => AdminIdentity | null;
@@ -60,6 +48,8 @@ export type AdminArchetypeTranslationRouterDependencies = {
     items: UntranslatedArchetype[],
     observed: ObservedArchetype[],
   ) => Promise<UntranslatedArchetype[]>;
+  /** A deck code already known for a name (local table only); fills the coverage where the sources gave none. */
+  lookupDeckCode?: (nameEn: string) => string | null;
   ensureSeeded?: () => Promise<void>;
   setPrivateNoStore: (response: Response) => void;
   invalidateTranslations: () => void;
@@ -191,44 +181,6 @@ export function syncBlizzcoreArchetypes(
   return { imported, updated, preservedManual };
 }
 
-export function analyzeArchetypeTranslationCoverage(
-  database: DatabaseSync,
-  observed: ObservedArchetype[],
-): ArchetypeTranslationCoverage {
-  const translations = loadTranslationMap(database);
-  const grouped = new Map<string, { nameEn: string; ranks: Set<string>; deckCode: string | null }>();
-  for (const item of observed) {
-    const nameEn = String(item?.nameEn || '').trim().replace(/\s+/g, ' ');
-    const rank = String(item?.rank || '').trim();
-    if (!nameEn || nameEn.length > MAX_NAME_LENGTH || CONTROL_CHARACTERS.test(nameEn)) continue;
-    const key = nameEn.toLocaleLowerCase('en-US');
-    const current = grouped.get(key) ?? { nameEn, ranks: new Set<string>(), deckCode: null };
-    if (rank) current.ranks.add(rank);
-    const deckCode = String(item?.deckCode || '').trim();
-    if (!current.deckCode && /^[A-Za-z0-9+/=]{40,}$/.test(deckCode)) current.deckCode = deckCode;
-    grouped.set(key, current);
-  }
-
-  const missing = [...grouped.entries()]
-    .filter(([, item]) => !matchArchetypeTranslation(item.nameEn, translations))
-    .map(([, item]) => ({
-      nameEn: item.nameEn,
-      ranks: [...item.ranks].sort((left, right) => left.localeCompare(right, 'ru')),
-      ...(item.deckCode ? { deckCode: item.deckCode } : {}),
-      ...autoLabelFields(item.nameEn),
-    }))
-    .sort((left, right) => left.nameEn.localeCompare(right.nameEn, 'en'));
-  const totalObserved = grouped.size;
-  const translated = totalObserved - missing.length;
-  return {
-    items: missing,
-    totalObserved,
-    translated,
-    missing: missing.length,
-    coveragePercent: totalObserved ? Math.round((translated / totalObserved) * 1_000) / 10 : 100,
-  };
-}
-
 function listTranslations(database: DatabaseSync, request: Request) {
   const query = String(request.query.q || '').trim().slice(0, MAX_NAME_LENGTH).toLocaleLowerCase('ru-RU');
   const source = request.query.source === 'manual' || request.query.source === 'blizzcore'
@@ -310,7 +262,7 @@ export function createAdminArchetypeTranslationRouter(
     try {
       await dependencies.ensureSeeded?.();
       const observed = await dependencies.loadObservedArchetypes();
-      const coverage = analyzeArchetypeTranslationCoverage(dependencies.getDatabase(), observed);
+      const coverage = analyzeArchetypeTranslationCoverage(dependencies.getDatabase(), observed, dependencies.lookupDeckCode);
       // Coverage is the primary result. Some observed rows already contain a
       // deck code, but missing codes must not trigger slow upstream lookups and
       // hold the entire admin page hostage.
@@ -329,8 +281,6 @@ export function createAdminArchetypeTranslationRouter(
     } catch (error) {
       return response.status(400).json({ error: error instanceof Error ? error.message : 'Некорректный перевод' });
     }
-    const owner = russianLabelOwner(dependencies.getDatabase(), translation.nameRuKey, translation.nameKey);
-    if (owner) return response.status(409).json(duplicateLabelError(owner));
     const timestamp = now().toISOString();
     try {
       const row = insertManualTranslation(dependencies.getDatabase(), translation, actor.id, timestamp);
@@ -359,8 +309,6 @@ export function createAdminArchetypeTranslationRouter(
     const database = dependencies.getDatabase();
     const previous = database.prepare('SELECT * FROM archetype_translations WHERE id = ?').get(id) as Record<string, unknown> | undefined;
     if (!previous) return response.status(404).json({ error: 'Перевод не найден' });
-    const owner = russianLabelOwner(database, translation.nameRuKey, translation.nameKey, id);
-    if (owner) return response.status(409).json(duplicateLabelError(owner));
     try {
       database.prepare(`
         UPDATE archetype_translations

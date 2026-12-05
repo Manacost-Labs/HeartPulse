@@ -2,13 +2,29 @@
   "schemaVersion": 1,
   "scope": "Authored Express route and middleware registrations under server/",
   "summary": {
-    "sourceFiles": 119,
-    "routeRegistrations": 323,
-    "middlewareRegistrations": 163,
-    "explicitGuardRouteRegistrations": 75,
+    "sourceFiles": 120,
+    "routeRegistrations": 324,
+    "middlewareRegistrations": 165,
+    "explicitGuardRouteRegistrations": 76,
     "unresolvedPaths": 0
   },
   "registrations": [
+    {
+      "kind": "route",
+      "method": "GET",
+      "path": "/admin/archetype-translations/deck-code",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [
+        "dependencies.adminGuard"
+      ],
+      "handler": "<inline-handler>",
+      "guardSignals": [
+        "dependencies.adminGuard"
+      ],
+      "source": "server/adminArchetypeDeckCodeRoutes.ts",
+      "sourceOrder": 0
+    },
     {
       "kind": "route",
       "method": "GET",
@@ -1044,6 +1060,21 @@
     {
       "kind": "middleware",
       "paths": [
+        "/api"
+      ],
+      "receiver": "app",
+      "handlers": [
+        "deckCodes(adminGuard)"
+      ],
+      "guardSignals": [
+        "deckCodes(adminGuard)"
+      ],
+      "source": "server/app/registerArchetypeTranslations.ts",
+      "sourceOrder": 1
+    },
+    {
+      "kind": "middleware",
+      "paths": [
         "/api/manacost"
       ],
       "receiver": "app",
@@ -1052,7 +1083,22 @@
       ],
       "guardSignals": [],
       "source": "server/app/registerArchetypeTranslations.ts",
-      "sourceOrder": 1
+      "sourceOrder": 2
+    },
+    {
+      "kind": "middleware",
+      "paths": [
+        "/api/manacost"
+      ],
+      "receiver": "app",
+      "handlers": [
+        "deckCodes(site.guard)"
+      ],
+      "guardSignals": [
+        "deckCodes(site.guard)"
+      ],
+      "source": "server/app/registerArchetypeTranslations.ts",
+      "sourceOrder": 3
     },
     {
       "kind": "middleware",

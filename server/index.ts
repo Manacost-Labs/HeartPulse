@@ -202,6 +202,7 @@ import { createDeckBuilderRouter, loadHsjsonAllCards, resolveDeckPayload } from 
 import { decodeDeckDefinition } from './deckBuilderResolve.js';
 import { registerSavedDecks } from './app/registerSavedDecks.js';
 import { registerArchetypeTranslations } from './app/registerArchetypeTranslations.js';
+import { createObservedArchetypesLoader } from './app/observedArchetypes.js';
 import {
   loadArchetypeDeckCandidates,
   resolveArchetypeDeckIdentity,
@@ -5634,90 +5635,22 @@ async function getStandardArchetypeTranslations(now = Date.now()): Promise<Stand
   return standardArchetypeTranslationsPromise;
 }
 
-async function loadObservedStandardArchetypes() {
-  // Start the shared deck index request alongside the HSGuru slices. The
-  // translation queue can then expose exact deck codes without one request per
-  // missing archetype.
-  const constructedRowsPromise = fetchViciousConstructedDeckRows().catch(() => []);
-  const matchupRanks = Object.entries(STANDARD_MATCHUPS_DATASET_BY_RANK) as Array<[
-    keyof typeof STANDARD_MATCHUPS_DATASET_BY_RANK,
-    string,
-  ]>;
-  const matchupPayloads = await Promise.all(matchupRanks.map(async ([rank, datasetId]) => ({
-    rank,
-    payload: await fetchDataset(datasetId).catch(() => null),
-  })));
-  const matchupArchetypes = matchupPayloads.flatMap(({ rank, payload }) => {
-    const table = payload?.data?.tables?.[0] ?? payload?.tables?.[0] ?? null;
-    const headers = Array.isArray(table?.headers) ? table.headers.slice(2) : [];
-    const rows = Array.isArray(table?.rows) ? table.rows.slice(1) : [];
-    const names = [
-      ...headers,
-      ...rows.map((row: unknown) => Array.isArray(row) ? row[1] : ''),
-    ];
-    const uniqueNames = new Map<string, string>();
-    for (const value of names) {
-      const nameEn = String(value ?? '').trim().replace(/\s+/g, ' ');
-      if (nameEn) uniqueNames.set(archetypeTranslationKey(nameEn), nameEn);
-    }
-    return [...uniqueNames.values()].map(nameEn => ({
-      nameEn,
-      rank: STANDARD_MATCHUPS_RANK_LABEL[rank],
-      format: 'standard' as const,
-      rankKey: 'legend' as const,
-    }));
-  });
-
-  const metaSources = (Object.entries(STANDARD_META_DATASET_BY_FORMAT_RANK) as Array<[
-    StandardMetaFormat,
-    Record<StandardMetaRank, string>,
-  ]>).flatMap(([format, ranks]) => (
-    (Object.entries(ranks) as Array<[StandardMetaRank, string]>).map(([rank, datasetId]) => ({ format, rank, datasetId }))
-  ));
-  const metaPayloads = await Promise.all(metaSources.map(async source => ({
-    ...source,
-    payload: await fetchDataset(source.datasetId).catch(() => null),
-  })));
-  const constructedRows = await constructedRowsPromise;
-  const exactDeckCodes = new Map<string, string | null>();
-  const findExactDeckCode = (
-    nameEn: string,
-    format: StandardMetaFormat,
-    rank: StandardMetaRank,
-  ): string | null => {
-    const cacheKey = `${format}:${archetypeTranslationKey(nameEn)}`;
-    if (exactDeckCodes.has(cacheKey)) return exactDeckCodes.get(cacheKey) ?? null;
-    const candidates = parseConstructedDecks({ data: constructedRows }, nameEn, nameEn, format, rank)
-      .sort((left, right) => right.quality - left.quality);
-    const deckCode = candidates[0]?.deckCode ?? null;
-    exactDeckCodes.set(cacheKey, deckCode);
-    return deckCode;
-  };
-  const metaArchetypes = metaPayloads.flatMap(({ format, rank, payload }) => {
-    const table = payload?.data?.tables?.[0] ?? payload?.tables?.[0] ?? null;
-    const rows = Array.isArray(table?.rows) ? table.rows : [];
-    const uniqueNames = new Map<string, string>();
-    for (const row of rows) {
-      const nameEn = String(Array.isArray(row) ? row[0] : '').trim().replace(/\s+/g, ' ');
-      if (nameEn) uniqueNames.set(archetypeTranslationKey(nameEn), nameEn);
-    }
-    return [...uniqueNames.values()].map(nameEn => ({
-      nameEn,
-      rank: `Мета · ${STANDARD_META_FORMAT_LABEL[format]} · ${STANDARD_META_RANK_LABEL[rank]}`,
-      deckCode: findExactDeckCode(nameEn, format, rank),
-      format,
-      rankKey: rank,
-    }));
-  });
-
-  return [
-    ...matchupArchetypes.map(item => ({
-      ...item,
-      deckCode: findExactDeckCode(item.nameEn, 'standard', 'legend'),
-    })),
-    ...metaArchetypes,
-  ];
-}
+// Every English archetype name the site shows (matchups, meta, archetype catalogs) for the translation queue.
+const loadObservedStandardArchetypes = createObservedArchetypesLoader({
+  fetchDataset: datasetId => fetchDataset(datasetId),
+  fetchConstructedRows: () => fetchViciousConstructedDeckRows(),
+  parseConstructedDecks: (payload, archetype, label, format, rank) => parseConstructedDecks(payload, archetype, label, format, rank),
+  loadCatalog: format => loadConstructedArchetypeCatalog(format),
+  matchupDatasets: [
+    { datasetId: STANDARD_MATCHUPS_DATASET_BY_RANK.legend, format: 'standard', label: 'Матчапы · Стандарт · Легенда' },
+    { datasetId: STANDARD_MATCHUPS_DATASET_BY_RANK.diamond, format: 'standard', label: 'Матчапы · Стандарт · Алмаз 4-1' },
+    { datasetId: STANDARD_MATCHUPS_DATASET_BY_FORMAT.wild, format: 'wild', label: 'Матчапы · Вольный · Легенда' },
+  ],
+  metaDatasets: (['standard', 'wild'] as const).flatMap(format => (['legend', 'diamond', 'top_5k', 'top_legend'] as const).map(rank => ({
+    datasetId: STANDARD_META_DATASET_BY_FORMAT_RANK[format][rank], format, rank,
+    label: `Мета · ${STANDARD_META_FORMAT_LABEL[format]} · ${STANDARD_META_RANK_LABEL[rank]}`,
+  }))),
+});
 
 function transformStandardMatchups(
   payload: any,
@@ -9273,6 +9206,8 @@ registerArchetypeTranslations({
   adminGuard: adminIdGuard,
   adminAuth,
   manacostSite: { ...MANACOST_SSO, resolveUser: findAuthUserById, isAdmin: isAdminUser },
+  lookupDeckCode: readCachedArchetypeDeckCode,
+  resolveDeckCode: nameEn => resolveExactArchetypeDeckCode(nameEn, []),
   getDatabase: db,
   loadUpstream: fetchBlizzcoreArchetypesPayload,
   loadObservedArchetypes: loadObservedStandardArchetypes,

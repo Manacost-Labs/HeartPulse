@@ -63,8 +63,10 @@ layering on every list: the meta slices, the archetype catalog, and through
 and the meta reports read from storage.
 Spellings of one archetype are not two archetypes: `archetypeIdentity` folds
 case, typographic apostrophes (`C’Thun`), word order (`Herald Blood` / `Blood
-Herald`) and the deck sites' words for a card (`Troublemaker` is HSGuru's
-`Two-Bit`, `Aya` its `AYAYA`). A card's decks also find the archetype page by it.
+Herald`), the class spellings (`DH` / `Demon Hunter` / `DemonHunter`, `DK` /
+`Death Knight` / `DeathKnight`) and the deck sites' words for a card
+(`Troublemaker` is HSGuru's `Two-Bit`, `Aya` its `AYAYA`). A card's decks also
+find the archetype page by it.
 
 Translations are layered by `layerArchetypeTranslations`: BlizzCore rows of
 `archetype_translations`, then the built-in dictionary (`fallbackTranslations.ts`,
@@ -73,8 +75,10 @@ admin's manual rows. A name none of them covers exactly gets
 `autoArchetypeLabel` («<карта или механика> <класс>», terms in
 `archetypeTerms.ts`); the client renders the server's labels
 ([contract](../../../docs/specs/archetype-labels.md)). The admin list reports
-`findDuplicateArchetypeLabels` and refuses a manual Russian name that another
-archetype already has. Verification: `npx tsx tests/standard-archetype-label.test.ts`,
+`findDuplicateArchetypeLabels`: one Russian name shared by different archetypes
+(spellings of one archetype may share it and are not reported). Since
+2026-12-05 the admin may save such a name; the lists keep the archetypes apart.
+Verification: `npx tsx tests/standard-archetype-label.test.ts`,
 `npx tsx tests/archetype-label-golden.test.ts` and
 `node --import=tsx --test tests/auto-archetype-label.test.ts`.
 

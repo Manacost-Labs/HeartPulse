@@ -105,4 +105,17 @@ assert.equal(matchArchetypeTranslation('   ', translations), null);
   assert.deepEqual(more.map(row => row.archetypeLabel), ['Смутьян Разбойник', 'Смутьян Разбойник', 'Смутьян Разбойник',
     'Разбойник на скрытности и возвещении', 'Разбойник на скрытности и возвещении']);
   assert.notEqual(archetypeIdentity('Void Demon Hunter'), archetypeIdentity('Void Soul Demon Hunter'));
+  // «DH» / «Demon Hunter» / «DemonHunter» and «DK» / «Death Knight» / «DeathKnight» spell one class.
+  assert.equal(archetypeIdentity("C'Thun DH"), archetypeIdentity('C’Thun Demon Hunter'));
+  assert.equal(archetypeIdentity('Unholy DK'), archetypeIdentity('Unholy  Death Knight'));
+  assert.equal(archetypeIdentity('Unholy DeathKnight'), archetypeIdentity('Unholy DK'));
+  assert.notEqual(archetypeIdentity('Demon DH'), archetypeIdentity("C'Thun DH"));
+  const cthunLabel = "К'тун Охотник на демонов";
+  const cthun = disambiguateArchetypeLabels(["C'Thun DH", "C'Thun Demon Hunter"].map(archetype => ({ archetype, archetypeLabel: cthunLabel })));
+  assert.deepEqual(cthun.map(row => row.archetypeLabel), [cthunLabel, cthunLabel]);
+  // One archetype under two spellings may share a label; a third archetype with it is reported, with every name.
+  const aliasRows = [{ nameEn: "C'Thun DH", nameRu: cthunLabel }, { nameEn: "C'Thun Demon Hunter", nameRu: cthunLabel }];
+  assert.deepEqual(findDuplicateArchetypeLabels(aliasRows), []);
+  assert.deepEqual(findDuplicateArchetypeLabels([...aliasRows, { nameEn: 'Void DH', nameRu: cthunLabel }]),
+    [{ nameRu: cthunLabel, namesEn: ["C'Thun Demon Hunter", "C'Thun DH", 'Void DH'] }]);
 }
