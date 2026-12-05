@@ -2154,11 +2154,11 @@ for (const [device, viewport] of [
     await page.waitForFunction(() => document.querySelectorAll('.admin-translation-table tbody tr').length === 3);
     await page.evaluate(() => {
       const button = [...document.querySelectorAll('.admin-operations-actions button')]
-        .find(element => element.textContent?.includes('Обновить из BlizzCore'));
-      if (!(button instanceof HTMLButtonElement)) throw new Error('BlizzCore sync action is missing');
+        .find(element => element.textContent?.includes('Синхронизировать с API'));
+      if (!(button instanceof HTMLButtonElement)) throw new Error('Translations API sync action is missing');
       button.click();
     });
-    await page.waitForFunction(() => document.querySelector('.admin-toast')?.textContent?.includes('BlizzCore синхронизирован'));
+    await page.waitForFunction(() => document.querySelector('.admin-toast')?.textContent?.includes('Справочник синхронизирован с API'));
     const translationLayout = await page.evaluate(() => ({
       rows: document.querySelectorAll('.admin-translation-table tbody tr').length,
       columns: getComputedStyle(document.querySelector('.admin-translation-layout')).gridTemplateColumns.split(/\s+/).length,
