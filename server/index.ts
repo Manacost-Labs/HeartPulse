@@ -276,6 +276,7 @@ import {
   normalizeHsReplayArenaClassRows,
 } from './modules/arena/public.js';
 import { DEFAULT_HS_DATA_API_ORIGIN, HS_DATA_API_TIMEOUT_MS, hsDataApiOrigin } from './hsDataApiOrigin.js';
+import { fetchKolodaArchetypeDictionary } from './kolodaArchetypeTranslationsClient.js';
 import { createContestRouter } from './contestRoutes.js';
 import { createSubscriptionRouter } from './subscriptionRoutes.js';
 import { createAccountSignInsRouter, createSqliteLinkedProviderReader } from './modules/accountSignIns/public.js';
@@ -531,12 +532,9 @@ const ADMIN_USER_IDS = new Set(
 const APP_URL = (process.env.APP_URL || 'https://hearthpulse.net').replace(/\/$/, '');
 const KOLODAHS_DB_ROOT = process.env.KOLODAHS_DB_ROOT || '/var/www/koloda/data/www/db.kolodahs.ru';
 const KOLODAHS_WIKI_CARD_INDEX_FILE = join(KOLODAHS_DB_ROOT, 'var/wiki-hs-cache/wiki-card-index-card.json');
-const DECKVIEW_ARCHETYPES_API_URL = (process.env.DECKVIEW_ARCHETYPES_API_URL || process.env.DECKVIEW_API_URL || '').trim();
-const DECKVIEW_ARCHETYPES_CSV_URL = process.env.DECKVIEW_ARCHETYPES_CSV_URL
-  || 'https://raw.githubusercontent.com/Zulut30/deckview-telegram-bot/main/%D0%90%D1%80%D1%85%D0%B5%D1%82%D0%B8%D0%BF%D1%8B.csv';
 const BLIZZCORE_ARCHETYPES_API_URL = process.env.BLIZZCORE_ARCHETYPES_API_URL
   || 'https://api.blizzcore.ru/archetypes?limit=500';
-const STANDARD_ARCHETYPE_TRANSLATION_CACHE_MS = Math.max(60_000, Number(process.env.STANDARD_ARCHETYPE_TRANSLATION_CACHE_MS || 6 * 60 * 60 * 1000));
+const STANDARD_ARCHETYPE_TRANSLATION_CACHE_MS = Math.max(10_000, Number(process.env.STANDARD_ARCHETYPE_TRANSLATION_CACHE_MS || 30_000));
 const KOLODAHS_RELATED_CARD_PAGES_DIR = join(KOLODAHS_DB_ROOT, 'var/wiki-hs-cache/related-card-pages');
 const AUTH_LEGACY_COOKIE_NAME = 'manacost_auth_token';
 const AUTH_COOKIE_NAME = APP_URL.startsWith('https://')
@@ -4345,7 +4343,7 @@ const STANDARD_META_PREVIEW_CACHE_MS = 30 * 24 * 60 * 60_000;
 const DECKVIEW_RENDER = deckviewPreviewConfigFromEnv();
 interface StandardArchetypeTranslations {
   map: Record<string, string>;
-  source: 'admin-db' | 'deckview-api' | 'deckview-csv' | 'fallback';
+  source: 'koloda-api' | 'admin-db' | 'fallback';
 }
 let standardArchetypeTranslationsCache: (StandardArchetypeTranslations & { expiresAt: number }) | null = null;
 let standardArchetypeTranslationsPromise: Promise<StandardArchetypeTranslations> | null = null;
@@ -5530,67 +5528,41 @@ async function ensureArchetypeTranslationsSeeded(): Promise<void> {
   return archetypeTranslationSeedPromise;
 }
 
-function parseDeckviewArchetypeCsv(text: string): Record<string, string> {
-  const translations: Record<string, string> = {};
-  for (const rawLine of text.split(/\r?\n/)) {
-    const line = rawLine.trim();
-    if (!line || line.startsWith(',,') || line.includes('Англ. названия')) continue;
-    const parts = line.split(',');
-    if (parts.length < 3) continue;
-    const eng = parts[1]?.trim().replace(/^"+|"+$/g, '');
-    const rus = parts[2]?.trim().replace(/^"+|"+$/g, '');
-    if (!eng || !rus) continue;
-    translations[archetypeTranslationKey(eng)] = rus.trim();
-  }
-  return translations;
-}
+let kolodaArchetypeEtag: string | null = null;
+let kolodaArchetypeMapCache: Record<string, string> | null = null;
+let standardArchetypeTranslationsGeneration = 0;
 
-function deckviewArchetypesEndpoint(): string {
-  if (!DECKVIEW_ARCHETYPES_API_URL) return '';
-  const base = DECKVIEW_ARCHETYPES_API_URL.replace(/\/$/, '');
-  return base.endsWith('/public/archetypes') ? base : `${base}/public/archetypes`;
-}
-
-function normalizeDeckviewArchetypesPayload(payload: any): Record<string, string> {
-  const source = Array.isArray(payload?.archetypes)
-    ? payload.archetypes
-    : Array.isArray(payload)
-      ? payload
-      : [];
-  const translations: Record<string, string> = {};
-  for (const item of source) {
-    const eng = Array.isArray(item) ? item[0] : item?.eng ?? item?.english ?? item?.name;
-    const rus = Array.isArray(item) ? item[1] : item?.rus ?? item?.russian ?? item?.label;
-    if (!eng || !rus) continue;
-    translations[archetypeTranslationKey(String(eng))] = String(rus).trim();
-  }
-  return translations;
-}
-
-async function fetchDeckviewApiArchetypes(): Promise<Record<string, string> | null> {
-  const endpoint = deckviewArchetypesEndpoint();
-  if (!endpoint) return null;
-  const response = await fetch(endpoint, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ManacostArena/1.0)' },
-    signal: AbortSignal.timeout(2500),
-  });
-  if (!response.ok) throw new Error(`Deckview archetypes API HTTP ${response.status}`);
-  const translations = normalizeDeckviewArchetypesPayload(await response.json());
-  return Object.keys(translations).length ? translations : null;
-}
-
-async function fetchDeckviewCsvArchetypes(): Promise<Record<string, string> | null> {
-  const response = await fetch(DECKVIEW_ARCHETYPES_CSV_URL, {
-    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ManacostArena/1.0)' },
-    signal: AbortSignal.timeout(5000),
-  });
-  if (!response.ok) throw new Error(`Deckview archetypes CSV HTTP ${response.status}`);
-  const translations = parseDeckviewArchetypeCsv(await response.text());
-  return Object.keys(translations).length ? translations : null;
-}
-
-async function loadStandardArchetypeTranslations(): Promise<StandardArchetypeTranslations> {
+async function loadStandardArchetypeTranslations(generation: number): Promise<StandardArchetypeTranslations> {
   const fallback = archetypeFallbackTranslations();
+  const prevEtag = kolodaArchetypeEtag;
+  const prevMap = kolodaArchetypeMapCache;
+  try {
+    const fetched = await fetchKolodaArchetypeDictionary({
+      origin: hsDataApiOrigin(),
+      etag: prevEtag,
+      timeoutMs: 5_000,
+    });
+    if (fetched.notModified && prevMap && Object.keys(prevMap).length) {
+      if (generation === standardArchetypeTranslationsGeneration) {
+        kolodaArchetypeEtag = fetched.etag;
+      }
+      return { map: prevMap, source: 'koloda-api' };
+    }
+    if ('dictionary' in fetched && Object.keys(fetched.dictionary.layeredMap).length) {
+      const merged = { ...fallback, ...fetched.dictionary.layeredMap };
+      if (generation === standardArchetypeTranslationsGeneration) {
+        kolodaArchetypeEtag = fetched.dictionary.etag;
+        kolodaArchetypeMapCache = merged;
+      }
+      return { map: merged, source: 'koloda-api' };
+    }
+  } catch (err: any) {
+    console.warn('[standard-matchups] Koloda archetype translations API unavailable:', err?.message ?? err);
+    if (prevMap && Object.keys(prevMap).length) {
+      return { map: prevMap, source: 'koloda-api' };
+    }
+  }
+
   try {
     await ensureArchetypeTranslationsSeeded();
     const localTranslations = loadAdminArchetypeTranslations();
@@ -5601,20 +5573,6 @@ async function loadStandardArchetypeTranslations(): Promise<StandardArchetypeTra
     console.warn('[standard-matchups] admin archetype translations unavailable:', err?.message ?? err);
   }
 
-  try {
-    const apiTranslations = await fetchDeckviewApiArchetypes();
-    if (apiTranslations) return { map: { ...fallback, ...apiTranslations }, source: 'deckview-api' };
-  } catch (err: any) {
-    console.warn('[standard-matchups] deckview archetypes API unavailable:', err?.message ?? err);
-  }
-
-  try {
-    const csvTranslations = await fetchDeckviewCsvArchetypes();
-    if (csvTranslations) return { map: { ...fallback, ...csvTranslations }, source: 'deckview-csv' };
-  } catch (err: any) {
-    console.warn('[standard-matchups] deckview archetypes CSV unavailable:', err?.message ?? err);
-  }
-
   return { map: fallback, source: 'fallback' };
 }
 
@@ -5623,14 +5581,20 @@ async function getStandardArchetypeTranslations(now = Date.now()): Promise<Stand
     return standardArchetypeTranslationsCache;
   }
   if (!standardArchetypeTranslationsPromise) {
-    standardArchetypeTranslationsPromise = loadStandardArchetypeTranslations()
+    const generation = standardArchetypeTranslationsGeneration;
+    const inflight = loadStandardArchetypeTranslations(generation)
       .then((result) => {
-        standardArchetypeTranslationsCache = { ...result, expiresAt: Date.now() + STANDARD_ARCHETYPE_TRANSLATION_CACHE_MS };
+        if (generation === standardArchetypeTranslationsGeneration) {
+          standardArchetypeTranslationsCache = { ...result, expiresAt: Date.now() + STANDARD_ARCHETYPE_TRANSLATION_CACHE_MS };
+        }
         return result;
       })
       .finally(() => {
-        standardArchetypeTranslationsPromise = null;
+        if (standardArchetypeTranslationsPromise === inflight) {
+          standardArchetypeTranslationsPromise = null;
+        }
       });
+    standardArchetypeTranslationsPromise = inflight;
   }
   return standardArchetypeTranslationsPromise;
 }
@@ -9209,14 +9173,22 @@ registerArchetypeTranslations({
   lookupDeckCode: readCachedArchetypeDeckCode,
   resolveDeckCode: nameEn => resolveExactArchetypeDeckCode(nameEn, []),
   getDatabase: db,
+  kolodaApi: {
+    origin: hsDataApiOrigin(),
+    adminKey: (process.env.HS_DATA_API_ADMIN_KEY || '').trim(),
+    timeoutMs: Math.max(1_000, Number(process.env.HS_DATA_API_ADMIN_TIMEOUT_MS || 15_000) || 15_000),
+  },
   loadUpstream: fetchBlizzcoreArchetypesPayload,
   loadObservedArchetypes: loadObservedStandardArchetypes,
   resolveMissingDeckCodes: resolveUntranslatedArchetypeDeckCodes,
   ensureSeeded: ensureArchetypeTranslationsSeeded,
   setPrivateNoStore,
   invalidateTranslations: () => {
+    standardArchetypeTranslationsGeneration += 1;
     standardArchetypeTranslationsCache = null;
     standardArchetypeTranslationsPromise = null;
+    kolodaArchetypeEtag = null;
+    kolodaArchetypeMapCache = null;
     invalidateDataCache();
   },
   recordAudit: (actor, action, entityId, details) => recordAdminAuditByActorId(actor.id, action, 'archetype-translation', entityId, details),

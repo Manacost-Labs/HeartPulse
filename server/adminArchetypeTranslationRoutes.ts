@@ -5,6 +5,15 @@ import { insertManualTranslation, listDuplicateLabels } from './adminArchetypeTr
 import {
   analyzeArchetypeTranslationCoverage, type ObservedArchetype, type UntranslatedArchetype,
 } from './adminArchetypeTranslationCoverage.js';
+import type { KolodaArchetypeApiConfig } from './kolodaArchetypeTranslationsClient.js';
+import {
+  handleKolodaCreate,
+  handleKolodaList,
+  handleKolodaSync,
+  handleKolodaUntranslated,
+  handleKolodaUpdate,
+  type KolodaAdminRouteContext,
+} from './kolodaArchetypeAdminHandlers.js';
 
 export { analyzeArchetypeTranslationCoverage } from './adminArchetypeTranslationCoverage.js';
 export type {
@@ -17,7 +26,7 @@ const MAX_UPSTREAM_ROWS = 1_000;
 const MAX_NAME_LENGTH = 180;
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 
-type AdminIdentity = { id: string };
+type AdminIdentity = { id: string; name?: string };
 type TranslationSource = 'blizzcore' | 'manual';
 
 export type ArchetypeTranslation = {
@@ -51,6 +60,8 @@ export type AdminArchetypeTranslationRouterDependencies = {
   /** A deck code already known for a name (local table only); fills the coverage where the sources gave none. */
   lookupDeckCode?: (nameEn: string) => string | null;
   ensureSeeded?: () => Promise<void>;
+  /** Unified archetype translations API (`api.kolodahearthstone.com/translate/archetype`). */
+  kolodaApi?: KolodaArchetypeApiConfig;
   setPrivateNoStore: (response: Response) => void;
   invalidateTranslations: () => void;
   recordAudit?: (actor: AdminIdentity, action: string, entityId: string, details?: Record<string, unknown>) => void;
@@ -234,6 +245,16 @@ function isUniqueConstraint(error: unknown): boolean {
   return String(error instanceof Error ? error.message : error).includes('UNIQUE constraint failed');
 }
 
+function kolodaContext(dependencies: AdminArchetypeTranslationRouterDependencies): KolodaAdminRouteContext | null {
+  if (!dependencies.kolodaApi?.origin) return null;
+  return {
+    kolodaApi: dependencies.kolodaApi,
+    getDatabase: dependencies.getDatabase,
+    invalidateTranslations: dependencies.invalidateTranslations,
+    recordAudit: dependencies.recordAudit,
+  };
+}
+
 export function createAdminArchetypeTranslationRouter(
   dependencies: AdminArchetypeTranslationRouterDependencies,
 ): Router {
@@ -246,6 +267,8 @@ export function createAdminArchetypeTranslationRouter(
 
   router.get('/admin/archetype-translations', dependencies.adminGuard, async (request, response) => {
     if (!authorize(request, response)) return response.status(401).json({ error: 'Требуется вход' });
+    const koloda = kolodaContext(dependencies);
+    if (koloda) return handleKolodaList(koloda, request, response);
     try {
       await dependencies.ensureSeeded?.();
       return response.json(listTranslations(dependencies.getDatabase(), request));
@@ -256,23 +279,19 @@ export function createAdminArchetypeTranslationRouter(
 
   router.get('/admin/archetype-translations/untranslated', dependencies.adminGuard, async (request, response) => {
     if (!authorize(request, response)) return response.status(401).json({ error: 'Требуется вход' });
-    if (!dependencies.loadObservedArchetypes) {
-      return response.status(503).json({ error: 'Проверка покрытия переводов не настроена' });
-    }
+    const koloda = kolodaContext(dependencies);
+    if (koloda) return handleKolodaUntranslated(koloda, response);
+    if (!dependencies.loadObservedArchetypes) return response.status(503).json({ error: 'Проверка покрытия переводов не настроена' });
     try {
       await dependencies.ensureSeeded?.();
       const observed = await dependencies.loadObservedArchetypes();
-      const coverage = analyzeArchetypeTranslationCoverage(dependencies.getDatabase(), observed, dependencies.lookupDeckCode);
-      // Coverage is the primary result. Some observed rows already contain a
-      // deck code, but missing codes must not trigger slow upstream lookups and
-      // hold the entire admin page hostage.
-      return response.json(coverage);
+      return response.json(analyzeArchetypeTranslationCoverage(dependencies.getDatabase(), observed, dependencies.lookupDeckCode));
     } catch {
       return response.status(502).json({ error: 'Не удалось проверить актуальные архетипы' });
     }
   });
 
-  router.post('/admin/archetype-translations', dependencies.adminGuard, (request, response) => {
+  router.post('/admin/archetype-translations', dependencies.adminGuard, async (request, response) => {
     const actor = authorize(request, response);
     if (!actor) return response.status(401).json({ error: 'Требуется вход' });
     let translation: ReturnType<typeof normalizeArchetypeTranslation>;
@@ -281,13 +300,12 @@ export function createAdminArchetypeTranslationRouter(
     } catch (error) {
       return response.status(400).json({ error: error instanceof Error ? error.message : 'Некорректный перевод' });
     }
-    const timestamp = now().toISOString();
+    const koloda = kolodaContext(dependencies);
+    if (koloda) return handleKolodaCreate(koloda, actor, { nameEn: translation.nameEn, nameRu: translation.nameRu }, response);
     try {
-      const row = insertManualTranslation(dependencies.getDatabase(), translation, actor.id, timestamp);
+      const row = insertManualTranslation(dependencies.getDatabase(), translation, actor.id, now().toISOString());
       dependencies.invalidateTranslations();
-      dependencies.recordAudit?.(actor, 'archetype-translation.created', String(row.id), {
-        nameEn: translation.nameEn,
-      });
+      dependencies.recordAudit?.(actor, 'archetype-translation.created', String(row.id), { nameEn: translation.nameEn });
       return response.status(201).json({ success: true, translation: fromRow(row) });
     } catch (error) {
       if (isUniqueConstraint(error)) return response.status(409).json({ error: 'Перевод для этого архетипа уже существует' });
@@ -295,7 +313,7 @@ export function createAdminArchetypeTranslationRouter(
     }
   });
 
-  router.patch('/admin/archetype-translations/:id', dependencies.adminGuard, (request, response) => {
+  router.patch('/admin/archetype-translations/:id', dependencies.adminGuard, async (request, response) => {
     const actor = authorize(request, response);
     if (!actor) return response.status(401).json({ error: 'Требуется вход' });
     const id = Number(request.params.id);
@@ -306,6 +324,8 @@ export function createAdminArchetypeTranslationRouter(
     } catch (error) {
       return response.status(400).json({ error: error instanceof Error ? error.message : 'Некорректный перевод' });
     }
+    const koloda = kolodaContext(dependencies);
+    if (koloda) return handleKolodaUpdate(koloda, actor, id, { nameEn: translation.nameEn, nameRu: translation.nameRu }, response);
     const database = dependencies.getDatabase();
     const previous = database.prepare('SELECT * FROM archetype_translations WHERE id = ?').get(id) as Record<string, unknown> | undefined;
     if (!previous) return response.status(404).json({ error: 'Перевод не найден' });
@@ -331,13 +351,15 @@ export function createAdminArchetypeTranslationRouter(
   router.post('/admin/archetype-translations/sync', dependencies.adminGuard, async (request, response) => {
     const actor = authorize(request, response);
     if (!actor) return response.status(401).json({ error: 'Требуется вход' });
+    const timestamp = now().toISOString();
+    const koloda = kolodaContext(dependencies);
+    if (koloda) return handleKolodaSync(koloda, actor, timestamp, response);
     let rows: BlizzcoreArchetype[];
     try {
       rows = normalizeBlizzcoreArchetypes(await dependencies.loadUpstream());
     } catch {
       return response.status(502).json({ error: 'Не удалось получить корректную таблицу переводов из BlizzCore' });
     }
-    const timestamp = now().toISOString();
     try {
       const result = syncBlizzcoreArchetypes(dependencies.getDatabase(), rows, actor.id, timestamp);
       dependencies.invalidateTranslations();

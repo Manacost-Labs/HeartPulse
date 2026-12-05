@@ -1,0 +1,2 @@
+Переводы архетипов HearthPulse переведены на единый API `api.kolodahearthstone.com/translate/archetype` с коротким кэшем словаря по `ETag` (30 с) и резервным локальным зеркалом SQLite.
+Административные маршруты переводов (`GET/POST/PATCH /api/admin/archetype-translations`, `/untranslated`, `/sync`) работают напрямую через `api.kolodahearthstone.com/translate/archetype`, а в разделе переводов добавлена ссылка на расширенный инструмент `archetype.manacost.app` с массовыми заменами, историей и откатом.
