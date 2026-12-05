@@ -44,7 +44,8 @@ manacost.app (Cover values in parentheses):
 A site may call a HearthPulse admin API through its own Nginx instead of the
 browser calling hearthpulse.net. Today one route set does this:
 archetype.manacost.app (archetype translations) →
-`/api/manacost/admin/archetype-translations[/untranslated|/sync|/:id]`, the same
+`/api/manacost/admin/archetype-translations` (and its `/untranslated`,
+`/deck-code`, `/sync` and `/:id` paths), the same
 router, data, cache invalidation and audit log as
 `/api/admin/archetype-translations` in the HearthPulse admin.
 

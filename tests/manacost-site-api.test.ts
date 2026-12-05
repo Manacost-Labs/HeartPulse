@@ -64,7 +64,16 @@ registerArchetypeTranslations({
   setPrivateNoStore: noStore,
   invalidateTranslations: () => {},
   recordAudit: (actor, action) => { audit.push(`${actor.id}:${action}`); },
+  // Deck codes: one is known, one lookup is slow (still running when the request gives up), one fails.
+  resolveDeckCode: async nameEn => {
+    deckLookups.push(nameEn);
+    if (nameEn === 'Slow Mage') return new Promise(resolve => setTimeout(() => resolve('AAECAf0ECs'), 200));
+    if (nameEn === 'Broken Mage') throw new Error('upstream down');
+    return nameEn === 'Tempo Mage' ? 'AAECAf0EBO0F7AeVrwSitgUN' : null;
+  },
+  deckCodeWaitMs: 50,
 });
+const deckLookups: string[] = [];
 
 const server = app.listen(0, '127.0.0.1');
 await new Promise<void>(resolve => server.once('listening', resolve));
@@ -169,6 +178,25 @@ try {
   const hearthpulse = await fetch(`${base}/admin/archetype-translations`, { headers: { 'X-Test-Admin': '1' } });
   assert.equal((await hearthpulse.json()).items[0].nameRu, 'Контроль-воин');
   assert.equal((await fetch(`${base}/admin/archetype-translations`, { headers: { ...key, Cookie: adminSession } })).status, 401);
+
+  // A likely deck code for any name, through either door; the zone door needs the zone session.
+  const deckCode = (name: string, headers: Record<string, string>, prefix = '/manacost') => fetch(
+    `${base}${prefix}/admin/archetype-translations/deck-code?name=${encodeURIComponent(name)}`, { headers },
+  );
+  const viaSite = await deckCode('Tempo  Mage', { ...key, Cookie: adminSession });
+  assert.equal(viaSite.status, 200);
+  assert.equal(viaSite.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(await viaSite.json(), { nameEn: 'Tempo Mage', deckCode: 'AAECAf0EBO0F7AeVrwSitgUN' });
+  assert.deepEqual(await (await deckCode('Unknown Mage', { 'X-Test-Admin': '1' }, '')).json(), { nameEn: 'Unknown Mage', deckCode: null });
+  assert.deepEqual(await (await deckCode('Slow Mage', { ...key, Cookie: adminSession })).json(), { nameEn: 'Slow Mage', deckCode: null, pending: true });
+  assert.equal((await deckCode('Broken Mage', { ...key, Cookie: adminSession })).status, 502);
+  for (const invalid of ['', 'Воин', 'x'.repeat(181)]) {
+    assert.equal((await deckCode(invalid, { ...key, Cookie: adminSession })).status, 400, `name «${invalid.slice(0, 10)}»`);
+  }
+  assert.equal((await deckCode('Tempo Mage', { Cookie: adminSession })).status, 404);
+  assert.equal((await deckCode('Tempo Mage', key)).status, 401);
+  assert.equal((await deckCode('Tempo Mage', { ...key, Cookie: memberSession })).status, 403);
+  assert.deepEqual(deckLookups, ['Tempo Mage', 'Unknown Mage', 'Slow Mage', 'Broken Mage']);
 
   // Losing the role or being blocked closes the API at once, before the session expires.
   users.get('admin-1')!.blocked = true;

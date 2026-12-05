@@ -220,6 +220,7 @@
         "tests/kolodahs-admin-sso.test.ts",
         "tests/manacost-admin-sso.test.ts",
         "tests/manacost-site-api.test.ts",
+        "tests/observed-archetypes.test.ts",
         "tests/deck-art-images.test.ts",
         "tests/deck-builder-resolve.test.ts",
         "tests/deck-card-data.test.ts",

@@ -96,15 +96,22 @@ export function layerArchetypeTranslations(rows: readonly ArchetypeTranslationRo
  * Other words for an HSGuru archetype word: «Troublemaker» is the card HSGuru calls «Two-Bit» (and
  * sometimes cuts to «Two»), «Stealth» is its «Sneaky».
  */
-const ARCHETYPE_WORD_ALIASES: Readonly<Record<string, string>> = { troublemaker: 'two-bit', two: 'two-bit', aya: 'ayaya', stealth: 'sneaky' };
+const ARCHETYPE_WORD_ALIASES: Readonly<Record<string, string>> = {
+  troublemaker: 'two-bit', two: 'two-bit', aya: 'ayaya', stealth: 'sneaky', demonhunter: 'dh', deathknight: 'dk',
+};
+/** HSGuru writes «C'Thun DH», other sources «C'Thun Demon Hunter»: one class, one word. */
+const CLASS_PHRASES: ReadonlyArray<[RegExp, string]> = [[/\bdemon hunter\b/g, 'dh'], [/\bdeath knight\b/g, 'dk']];
 
 /**
  * One key for the spellings of one archetype across sources: case, typographic apostrophes
  * (`C’Thun`), word order (`Herald Blood` / `Blood Herald`) and the deck sites' words for a card.
  */
 export function archetypeIdentity(name: string): string {
-  return name.replace(/[’`]/g, "'").toLocaleLowerCase('en-US').split(/\s+/).filter(Boolean)
-    .map(word => ARCHETYPE_WORD_ALIASES[word] ?? word).sort().join(' ');
+  const text = CLASS_PHRASES.reduce(
+    (value, [phrase, short]) => value.replace(phrase, short),
+    name.replace(/[’`]/g, "'").toLocaleLowerCase('en-US').replace(/\s+/g, ' '),
+  );
+  return text.split(' ').filter(Boolean).map(word => ARCHETYPE_WORD_ALIASES[word] ?? word).sort().join(' ');
 }
 
 /** Whether `longer` keeps every word of `label` (case aside): it says what the label says, and more. */
@@ -157,9 +164,10 @@ export function distinctArchetypeLabels(names: readonly string[], translate: (ar
 }
 
 /**
- * Russian labels shared by different English names, case-insensitively.
- * The admin shows these so a translator can tell the archetypes apart; an
- * alias pair (Harold DH / Herald DH) appears here too and is resolved there.
+ * Russian labels shared by different archetypes, case-insensitively. Spellings
+ * of one archetype (`archetypeIdentity`: C'Thun DH / C'Thun Demon Hunter) may
+ * share a label and are not reported; an alias pair the identity does not know
+ * (Harold DH / Herald DH) still appears, for the admin to judge.
  */
 export function findDuplicateArchetypeLabels(
   translations: ReadonlyArray<{ nameEn: string; nameRu: string }>,
@@ -175,7 +183,7 @@ export function findDuplicateArchetypeLabels(
     groups.set(labelKey, group);
   }
   return [...groups.values()]
-    .filter(group => group.namesEn.size > 1)
+    .filter(group => new Set([...group.namesEn.values()].map(archetypeIdentity)).size > 1)
     .map(group => ({
       nameRu: group.nameRu,
       namesEn: [...group.namesEn.values()].sort((left, right) => left.localeCompare(right, 'en')),

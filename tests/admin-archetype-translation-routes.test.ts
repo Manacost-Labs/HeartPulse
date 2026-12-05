@@ -71,6 +71,7 @@ app.use('/api', createAdminArchetypeTranslationRouter({
       { nameEn: 'New Priest', rank: 'Легенда', deckCode: 'AAECAa0GCJbUBM/GBc/2BdiBBqmVBsekBq+oBtfSBgvLoAS7xAX7+AWi6QXt9wX7gAbGnAbCtgaAuAamnQavqAYAAA==' },
       { nameEn: 'New Priest', rank: 'Алмаз 4-1' },
       { nameEn: 'New Rogue', rank: 'Легенда', format: 'standard', rankKey: 'legend' },
+      { nameEn: 'Zzyzx Control Warrior', rank: 'Каталог архетипов · Вольный', format: 'wild', source: 'catalog' },
     ];
   },
   resolveMissingDeckCodes: async items => {
@@ -80,6 +81,8 @@ app.use('/api', createAdminArchetypeTranslationRouter({
       ? { ...item, deckCode: 'AAECAaIHBqH0BcekBoqoBq+oBr2+BqrqBgyRnwT3nwT2nwTawwXfwwW/9wXIlAbungbZogbJqAa2tQYAAA==' }
       : item);
   },
+  // The local deck-code table answers for names the sources gave no code.
+  lookupDeckCode: nameEn => (nameEn === 'New Rogue' ? 'AAECAaIHBqH0BcekBoqoBq+oBr2+BqrqBgyRnwT3nwT2nwTawwXfwwW/9wXIlAbungbZogbJqAa2tQYAAA==' : null),
   ensureSeeded: async () => {
     const count = Number((database.prepare('SELECT COUNT(*) AS total FROM archetype_translations').get() as any).total);
     if (count) return;
@@ -139,20 +142,31 @@ try {
       // The label the site shows meanwhile; «New» has no term, so it is incomplete.
       autoLabel: 'New Жрец',
       autoComplete: false,
+      siteLabel: 'New Жрец',
     }, {
       nameEn: 'New Rogue',
       ranks: ['Легенда'],
+      deckCode: 'AAECAaIHBqH0BcekBoqoBq+oBr2+BqrqBgyRnwT3nwT2nwTawwXfwwW/9wXIlAbungbZogbJqAa2tQYAAA==',
       autoLabel: 'New Разбойник',
       autoComplete: false,
+      siteLabel: 'New Разбойник',
     }],
-    totalObserved: 4,
-    translated: 2,
+    // Covered only through the translation of a name it contains: the site adds the rest in brackets.
+    partial: [{
+      nameEn: 'Zzyzx Control Warrior',
+      ranks: ['Каталог архетипов · Вольный'],
+      siteLabel: 'Контроль Воин (Zzyzx)',
+      borrowedFrom: 'Control Warrior',
+    }],
+    totalObserved: 5,
+    translated: 3,
+    exact: 2,
     missing: 2,
-    coveragePercent: 50,
+    coveragePercent: 60,
   });
   assert.equal(deckCodeResolutionRuns, 0, 'coverage must not trigger slow per-archetype upstream lookups');
   assert.deepEqual(analyzeArchetypeTranslationCoverage(database, []), {
-    items: [], totalObserved: 0, translated: 0, missing: 0, coveragePercent: 100,
+    items: [], partial: [], totalObserved: 0, translated: 0, exact: 0, missing: 0, coveragePercent: 100,
   });
 
   observedFails = true;
@@ -188,29 +202,24 @@ try {
   assert.equal(edited.response.status, 200);
   assert.equal(edited.body.translation.source, 'manual');
   assert.equal(edited.body.translation.nameRu, 'Контрольный Воин');
-  // A Russian name another archetype already has is refused, so two
-  // archetypes never share a label (Summoner Mage / Manastorm Mage case).
+  // One Russian name may serve several English names (spellings of one
+  // archetype: C'Thun DH / C'Thun Demon Hunter). The table lists the shared
+  // names, and the site's lists keep different archetypes apart.
   const sameLabel = await request('/admin/archetype-translations', {
     method: 'POST', headers: adminHeaders,
     body: JSON.stringify({ translation: { nameEn: 'Summoner Mage', nameRu: 'радужный маг' } }),
   });
-  assert.equal(sameLabel.response.status, 409);
-  assert.match(sameLabel.body.error, /Rainbow Mage/);
+  assert.equal(sameLabel.response.status, 201);
   const sameLabelEdit = await request(`/admin/archetype-translations/${remoteId}`, {
     method: 'PATCH', headers: adminHeaders,
     body: JSON.stringify({ translation: { nameEn: 'Control Warrior', nameRu: 'Радужный Маг' } }),
   });
-  assert.equal(sameLabelEdit.response.status, 409);
+  assert.equal(sameLabelEdit.response.status, 200);
   const renamedKeepingLabel = await request(`/admin/archetype-translations/${remoteId}`, {
     method: 'PATCH', headers: adminHeaders,
     body: JSON.stringify({ translation: { nameEn: 'Control  Warrior', nameRu: 'Контрольный Воин' } }),
   });
   assert.equal(renamedKeepingLabel.response.status, 200);
-  // Rows that arrived with one label anyway (BlizzCore sync) are listed.
-  database.prepare(`
-    INSERT INTO archetype_translations (blizzcore_id, name_en, name_en_key, name_ru, name_ru_key, source, created_at, updated_at, synced_at, updated_by)
-    VALUES (NULL, 'Summoner Mage', 'summoner mage', 'Радужный Маг', 'радужный маг', 'blizzcore', ?, ?, ?, 'test')
-  `).run(timestamp, timestamp, timestamp);
   const withDuplicate = await request('/admin/archetype-translations?pageSize=1', { headers: adminHeaders });
   assert.deepEqual(withDuplicate.body.duplicates, [{ nameRu: 'Радужный Маг', namesEn: ['Rainbow Mage', 'Summoner Mage'] }]);
   database.prepare("DELETE FROM archetype_translations WHERE name_en_key = 'summoner mage'").run();
@@ -249,8 +258,10 @@ try {
   });
   assert.equal(invalidSync.response.status, 502);
   assert.equal(Number((database.prepare('SELECT COUNT(*) AS total FROM archetype_translations').get() as any).total), 4);
-  assert.equal(invalidations, 4);
+  assert.equal(invalidations, 6);
   assert.deepEqual(audit, [
+    'archetype-translation.created',
+    'archetype-translation.updated',
     'archetype-translation.created',
     'archetype-translation.updated',
     'archetype-translation.updated',
