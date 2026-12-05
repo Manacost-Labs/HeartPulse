@@ -42,7 +42,7 @@ import {
   type PatreonAuthorization,
 } from './patreonOAuth.js';
 import { createBrowserSessionCookieHandlers, legacyArenaCookieDomain, requestViewerSession, requestViewerTag } from './modules/browserSessionCookies/public.js';
-import { createCoverAdminSsoRouter, createKolodahsAdminSsoRouter, createMailAdminSsoRouter, createManacostAdminSsoRouter, isKeyedAdminSsoAuthorize, kolodahsAdminSsoConfigFromEnv, mailAdminSsoConfigFromEnv, manacostAdminSsoConfigFromEnv } from './modules/coverAdminSso/public.js';
+import { createCoverAdminSsoRouter, createKolodahsAdminSsoRouter, createMailAdminSsoRouter, createManacostAdminSsoRouter, isKeyedAdminSsoAuthorize, isKeyedManacostSiteApi, kolodahsAdminSsoConfigFromEnv, mailAdminSsoConfigFromEnv, manacostAdminSsoConfigFromEnv } from './modules/coverAdminSso/public.js';
 import { csrfRequestAllowed, requestTargetPath } from './csrf.js';
 import { configureLoopbackProxyTrust, corsOriginAllowed, getTrustedClientIp } from './networkBoundary.js';
 import { isPublicMediaApiRequest, rateLimitClientKey } from './apiRateLimitPolicy.js';
@@ -192,7 +192,6 @@ import {
 import { downloadFallbackCardImage } from './cardImageRemote.js';
 import { createAdminClassPositionRouter, writeClassPositionsFile } from './adminClassPositionRoutes.js';
 import {
-  createAdminArchetypeTranslationRouter,
   normalizeBlizzcoreArchetypes,
   syncBlizzcoreArchetypes,
   type ObservedArchetype,
@@ -202,6 +201,7 @@ import { createAdminArchetypesRouter } from './adminArchetypesRoutes.js';
 import { createDeckBuilderRouter, loadHsjsonAllCards, resolveDeckPayload } from './deckBuilderRoutes.js';
 import { decodeDeckDefinition } from './deckBuilderResolve.js';
 import { registerSavedDecks } from './app/registerSavedDecks.js';
+import { registerArchetypeTranslations } from './app/registerArchetypeTranslations.js';
 import {
   loadArchetypeDeckCandidates,
   resolveArchetypeDeckIdentity,
@@ -6994,6 +6994,7 @@ const apiLimiter = rateLimit({
       && safeEqualString(req.headers['x-cover-sso-key'], COVER_SSO_PROXY_KEY))
     // Web mail, kolodahs.ru and manacost.app sites run the same keyed auth_request for every request they serve.
     || isKeyedAdminSsoAuthorize(req, { mail: MAIL_SSO.proxyKey, kolodahs: KOLODAHS_SSO.proxyKey, manacost: MANACOST_SSO.proxyKey })
+    || isKeyedManacostSiteApi(req, MANACOST_SSO) // archetype.manacost.app: its router still checks session and role
     || req.ip === '127.0.0.1'
     || req.ip === '::1'
     // A cross-site cookie mutation is refused by the CSRF rule below without
@@ -9268,9 +9269,11 @@ app.use('/api', createAdminClassPositionRouter({
   setPrivateNoStore,
 }));
 
-app.use('/api', createAdminArchetypeTranslationRouter({
+registerArchetypeTranslations({
+  app,
   adminGuard: adminIdGuard,
   adminAuth,
+  manacostSite: { ...MANACOST_SSO, resolveUser: findAuthUserById, isAdmin: isAdminUser },
   getDatabase: db,
   loadUpstream: fetchBlizzcoreArchetypesPayload,
   loadObservedArchetypes: loadObservedStandardArchetypes,
@@ -9282,14 +9285,8 @@ app.use('/api', createAdminArchetypeTranslationRouter({
     standardArchetypeTranslationsPromise = null;
     invalidateDataCache();
   },
-  recordAudit: (actor, action, entityId, details) => recordAdminAuditByActorId(
-    actor.id,
-    action,
-    'archetype-translation',
-    entityId,
-    details,
-  ),
-}));
+  recordAudit: (actor, action, entityId, details) => recordAdminAuditByActorId(actor.id, action, 'archetype-translation', entityId, details),
+});
 
 app.use('/api', createAdminArchetypesRouter({
   adminGuard: adminIdGuard,

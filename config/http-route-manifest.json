@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "scope": "Authored Express route and middleware registrations under server/",
   "summary": {
-    "sourceFiles": 118,
+    "sourceFiles": 119,
     "routeRegistrations": 323,
-    "middlewareRegistrations": 162,
+    "middlewareRegistrations": 163,
     "explicitGuardRouteRegistrations": 75,
     "unresolvedPaths": 0
   },
@@ -1026,6 +1026,32 @@
       ],
       "guardSignals": [],
       "source": "server/app/registerAppUsage.ts",
+      "sourceOrder": 1
+    },
+    {
+      "kind": "middleware",
+      "paths": [
+        "/api"
+      ],
+      "receiver": "app",
+      "handlers": [
+        "createAdminArchetypeTranslationRouter(...)"
+      ],
+      "guardSignals": [],
+      "source": "server/app/registerArchetypeTranslations.ts",
+      "sourceOrder": 0
+    },
+    {
+      "kind": "middleware",
+      "paths": [
+        "/api/manacost"
+      ],
+      "receiver": "app",
+      "handlers": [
+        "createAdminArchetypeTranslationRouter(...)"
+      ],
+      "guardSignals": [],
+      "source": "server/app/registerArchetypeTranslations.ts",
       "sourceOrder": 1
     },
     {
@@ -4094,7 +4120,7 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createAdminArchetypeTranslationRouter(...)"
+        "createAdminArchetypesRouter(...)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
@@ -4107,7 +4133,7 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createAdminArchetypesRouter(...)"
+        "createDeckBuilderRouter(deckBuilderDependencies)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
@@ -4120,7 +4146,7 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createDeckBuilderRouter(deckBuilderDependencies)"
+        "createAdminMechanicTranslationRouter(...)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
@@ -4133,7 +4159,7 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createAdminMechanicTranslationRouter(...)"
+        "createAdminStandardOperationsRouter(...)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
@@ -4146,7 +4172,7 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createAdminStandardOperationsRouter(...)"
+        "createPublicFunDecksRouter(...)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
@@ -4159,7 +4185,7 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createPublicFunDecksRouter(...)"
+        "createAdminFunDecksRouter(...)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
@@ -4172,7 +4198,7 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createAdminFunDecksRouter(...)"
+        "createAdminArenaSynergyServiceRouter(...)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
@@ -4185,7 +4211,7 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createAdminArenaSynergyServiceRouter(...)"
+        "createAdminParserControlRouter(...)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
@@ -4198,24 +4224,11 @@
       ],
       "receiver": "app",
       "handlers": [
-        "createAdminParserControlRouter(...)"
-      ],
-      "guardSignals": [],
-      "source": "server/index.ts",
-      "sourceOrder": 108
-    },
-    {
-      "kind": "middleware",
-      "paths": [
-        "/api"
-      ],
-      "receiver": "app",
-      "handlers": [
         "createAdminImageGenerationRouter(...)"
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 109
+      "sourceOrder": 108
     },
     {
       "kind": "middleware",
@@ -4228,7 +4241,7 @@
       ],
       "guardSignals": [],
       "source": "server/index.ts",
-      "sourceOrder": 110
+      "sourceOrder": 109
     },
     {
       "kind": "route",

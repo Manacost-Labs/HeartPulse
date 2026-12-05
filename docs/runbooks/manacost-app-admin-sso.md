@@ -39,6 +39,30 @@ manacost.app (Cover values in parentheses):
   which also replaces any value the browser sent. It keys its accounts on the
   id only: the name is a changeable, non-unique display name.
 
+## Admin tools on manacost.app sites
+
+A site may call a HearthPulse admin API through its own Nginx instead of the
+browser calling hearthpulse.net. Today one route set does this:
+archetype.manacost.app (archetype translations) →
+`/api/manacost/admin/archetype-translations[/untranslated|/sync|/:id]`, the same
+router, data, cache invalidation and audit log as
+`/api/admin/archetype-translations` in the HearthPulse admin.
+
+- The site's Nginx adds `X-Manacost-Sso-Key` and forwards only the
+  `manacost_admin_session` cookie (`Cookie: manacost_admin_session=$cookie_manacost_admin_session`).
+  The site's `auth_request` has already checked the per-site grant.
+- HearthPulse (`createManacostSiteApiAuth`, `server/modules/coverAdminSso/siteApi.ts`)
+  checks the key (404 without it), verifies the signed zone session (401), and
+  asks for the current administrator role on every request (403). No identity
+  header is trusted; the audit log records the real administrator id.
+- `POST`/`PATCH` also need `X-CSRF-Request: 1`: sibling manacost.app pages are
+  same-site for the Lax cookie, but cannot send the header cross-origin.
+- Correctly keyed `/api/manacost/*` requests skip the public API rate budget.
+
+Check from the server (no session, so 401 proves the route and the key):
+`curl -s -o /dev/null -w '%{http_code}' -H "X-Manacost-Sso-Key: $KEY" http://127.0.0.1:3101/api/manacost/admin/archetype-translations`
+answers 401, and 404 without the header.
+
 ## Verify
 
 1. An anonymous request to a site redirects to
