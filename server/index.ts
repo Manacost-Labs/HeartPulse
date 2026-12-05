@@ -192,7 +192,6 @@ import {
 import { downloadFallbackCardImage } from './cardImageRemote.js';
 import { createAdminClassPositionRouter, writeClassPositionsFile } from './adminClassPositionRoutes.js';
 import {
-  createAdminArchetypeTranslationRouter,
   normalizeBlizzcoreArchetypes,
   syncBlizzcoreArchetypes,
   type ObservedArchetype,
@@ -202,6 +201,7 @@ import { createAdminArchetypesRouter } from './adminArchetypesRoutes.js';
 import { createDeckBuilderRouter, loadHsjsonAllCards, resolveDeckPayload } from './deckBuilderRoutes.js';
 import { decodeDeckDefinition } from './deckBuilderResolve.js';
 import { registerSavedDecks } from './app/registerSavedDecks.js';
+import { registerArchetypeTranslations } from './app/registerArchetypeTranslations.js';
 import {
   loadArchetypeDeckCandidates,
   resolveArchetypeDeckIdentity,
@@ -9268,9 +9268,11 @@ app.use('/api', createAdminClassPositionRouter({
   setPrivateNoStore,
 }));
 
-app.use('/api', createAdminArchetypeTranslationRouter({
+registerArchetypeTranslations({
+  app,
   adminGuard: adminIdGuard,
   adminAuth,
+  manacostSite: { ...MANACOST_SSO, resolveUser: findAuthUserById, isAdmin: isAdminUser },
   getDatabase: db,
   loadUpstream: fetchBlizzcoreArchetypesPayload,
   loadObservedArchetypes: loadObservedStandardArchetypes,
@@ -9282,14 +9284,8 @@ app.use('/api', createAdminArchetypeTranslationRouter({
     standardArchetypeTranslationsPromise = null;
     invalidateDataCache();
   },
-  recordAudit: (actor, action, entityId, details) => recordAdminAuditByActorId(
-    actor.id,
-    action,
-    'archetype-translation',
-    entityId,
-    details,
-  ),
-}));
+  recordAudit: (actor, action, entityId, details) => recordAdminAuditByActorId(actor.id, action, 'archetype-translation', entityId, details),
+});
 
 app.use('/api', createAdminArchetypesRouter({
   adminGuard: adminIdGuard,

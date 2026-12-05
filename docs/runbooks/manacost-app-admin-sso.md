@@ -39,6 +39,52 @@ manacost.app (Cover values in parentheses):
   which also replaces any value the browser sent. It keys its accounts on the
   id only: the name is a changeable, non-unique display name.
 
+## Admin tools on manacost.app sites
+
+A site may call a HearthPulse admin API through its own Nginx instead of the
+browser calling hearthpulse.net. Today one route set does this:
+archetype.manacost.app (archetype translations) →
+`/api/manacost/admin/archetype-translations[/untranslated|/sync|/:id]`, the same
+router, data, cache invalidation and audit log as
+`/api/admin/archetype-translations` in the HearthPulse admin.
+
+- The site's Nginx adds `X-Manacost-Sso-Key` and forwards only the
+  `manacost_admin_session` cookie (`Cookie: manacost_admin_session=$cookie_manacost_admin_session`).
+  The site's `auth_request` has already checked the per-site grant.
+- HearthPulse (`createManacostSiteApiAuth`, `server/modules/coverAdminSso/siteApi.ts`)
+  checks the key (404 without it), verifies the signed zone session (401), and
+  asks for the current administrator role on every request (403). No identity
+  header is trusted; the audit log records the real administrator id.
+- `POST`/`PATCH` also need `X-CSRF-Request: 1`: sibling manacost.app pages are
+  same-site for the Lax cookie, but cannot send the header cross-origin.
+- The usual public API budget (120 requests a minute per client IP) applies,
+  as in the HearthPulse admin.
+- HearthPulse does not know the per-site grants: only the site's
+  `auth_request` limits the tool to the admins switched on at
+  manacost.app/access. The emergency fallback (pointing
+  `/_hearthpulse_authorize` straight at HearthPulse) therefore opens the tool
+  to every HearthPulse admin, and the key snippet must only ever be included
+  in the archetype.manacost.app API location.
+- The key lives in two root-only files: the zone snippet and
+  `/etc/nginx/snippets/manacost-app-hearthpulse-api.conf`. After rotating
+  `MANACOST_SSO_PROXY_KEY` (keep it hex, as `openssl rand -hex 32` makes it:
+  the installer only copies a hex key), rerun the site's `deploy/install-nginx.sh`
+  (it rewrites the second file from the first); until then the tool answers
+  404, failing closed.
+
+Check from the server: without the header the route answers 404; with the key
+and no session it answers 401. Keep the key off the command line:
+
+```sh
+sudo bash -c 'umask 077; f=$(mktemp)
+  grep -oP "X-Manacost-Sso-Key \"\K[^\"]+" \
+    /etc/nginx/snippets/manacost-app-hearthpulse-api.conf \
+    | sed "s/^/X-Manacost-Sso-Key: /" > "$f"
+  curl -s -o /dev/null -w "%{http_code}\n" -H @"$f" \
+    http://127.0.0.1:3101/api/manacost/admin/archetype-translations
+  rm -f "$f"'
+```
+
 ## Verify
 
 1. An anonymous request to a site redirects to
