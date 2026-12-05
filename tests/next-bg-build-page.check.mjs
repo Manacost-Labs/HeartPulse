@@ -8,8 +8,8 @@ import { startNextServer } from '../scripts/lib/next-server.mjs';
 import { createBattlegroundBuildsRouter } from '../server/battlegroundBuildsPublicRoutes.ts';
 
 // The built /battlegrounds/builds/<name>/ against an Express that serves the open Firestone builds with their cards'
-// tavern tiers and a community tip: the page prints the build's figures, its cards by tavern tier with the key ones
-// marked, the tip with its author, its JSON-LD; a name no build has is a 404.
+// tavern tiers and a community tip: the page prints the build's figures and types, its key minions large, its cards by
+// tavern tier with the key ones marked, the tip with its author, the related builds, its JSON-LD; a name no build has is a 404.
 
 const card = (id, name, tavernTier, races) => ({ id: `BG_${id}`, dbfId: id, ruName: name, tavernTier, races,
   card: `https://api.kolodahearthstone.com/uploads/cards/BG_${id}.png` });
@@ -49,8 +49,15 @@ test('a Firestone build has a page of its own: figures, cards by tavern tier, th
     // The cards by the tavern tier they are bought at, the key ones marked.
     const tiers = [...html.matchAll(/<h3>(?:<img[^>]*>)?Таверна (\d)<\/h3>/g)].map(match => Number(match[1]));
     assert.deepEqual(tiers, [1, 4, 5]);
-    assert.match(html, /bg-build-page__card--core[^>]*>[\s\S]*?<span>Заклинатель гнева<\/span><small>ключевое<\/small>/);
-    assert.match(html, /<span>Бранн Бронзобород<\/span><\/li>/, 'an additional card is not marked');
+    assert.match(html, /<li class="bg-build-page__card bg-build-page__card--core"><img [^>]*alt="Заклинатель гнева"[^>]*><small>ключевое<\/small><\/li>/);
+    assert.match(html, /<li class="bg-build-page__card"><img [^>]*alt="Бранн Бронзобород"[^>]*><\/li>/, 'an additional card is not marked');
+    // The key minions large, as the game draws them, each with the tier it is bought at.
+    const core = html.match(/<ul class="bg-build-page__core">([\s\S]*?)<\/ul>/)?.[1] ?? '';
+    assert.deepEqual([...core.matchAll(/alt="([^"]+)"[^>]*><span>Таверна (\d)<\/span>/g)].map(match => `${match[1]} ${match[2]}`),
+      ['Заклинатель гнева 1', 'Пепельный осквернитель 4']);
+    // The types the build needs, on the banner; the other build among the related ones.
+    assert.match(html, /<li class="bg-build-page__chip"><img src="\/bg-legacy\/assset\/[^"]+" alt=""[^>]*>Демоны<\/li>/);
+    assert.match(html, /<section class="bg-build-page__section" aria-labelledby="bg-build-related">[\s\S]*?href="\/battlegrounds\/builds\/beast-goldrinn\/"/);
     // The tip: when to commit, the text in English, the author and the date.
     assert.match(html, /<b>Когда переходить:<\/b> <span lang="en">Wrath Weaver \+ Eredar Escapist<\/span>/);
     assert.match(html, /<blockquote lang="en">Cycle Demons with Eredar Escapist\.<\/blockquote><figcaption>— slyders, 2026-10-17<\/figcaption>/);
