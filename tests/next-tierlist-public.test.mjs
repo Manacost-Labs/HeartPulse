@@ -259,7 +259,7 @@ test('the post-deploy warm-up revalidates again until /tierlist/ carries its sli
     // The first call finds every source down: nothing is marked stale. Once Express is back, the route regenerates exactly the
     // pages that render data (the literal list is the contract between DATA_PAGES and the route).
     assert.deepEqual(stand.revalidations[0], [], 'a page whose source is down is not marked stale');
-    assert.deepEqual([...stand.revalidations.at(-1)].sort(), ['/articles', '/battlegrounds/tier-list', '/classes', '/heroes', '/legendaries', '/library', ...['anomalies', 'dark-gifts', 'darkmoon-prizes', 'minions', 'quests',
+    assert.deepEqual([...stand.revalidations.at(-1)].sort(), ['/articles', '/battlegrounds/lobby', '/battlegrounds/tier-list', '/classes', '/heroes', '/legendaries', '/library', ...['anomalies', 'dark-gifts', 'darkmoon-prizes', 'minions', 'quests',
       'rewards', 'spells', 'timewarped', 'trinkets'].map(kind => `/library/${kind}`), '/standard/matchups', '/standard/meta', '/standard/meta/wild', '/tierlist',
       // The stand serves no Wild catalog, so the probe of the Wild hub keeps its copy.
       '/arena', '/battlegrounds', '/standard'].sort(),
@@ -392,9 +392,9 @@ test('/tierlist/ in a browser: cards without JS, the subscriber view with locks 
   }
 });
 
-// /legendaries/, /heroes/ and /battlegrounds/tier-list/ are ISR pages whose build copy has no data. The real revalidate route must regenerate
+// /legendaries/, /heroes/, /battlegrounds/tier-list/ and /battlegrounds/lobby/ are ISR pages whose build copy has no data. The real revalidate route must regenerate
 // them, so that right after a deploy a visitor gets the open layer and not «temporarily unavailable».
-test('the post-deploy warm-up regenerates /legendaries/, /heroes/, /standard/matchups/ and /battlegrounds/tier-list/ through the revalidate route', async () => {
+test('the post-deploy warm-up regenerates /legendaries/, /heroes/, /standard/matchups/, the builds tier list and the lobby through the revalidate route', async () => {
   const stand = await warmStand({});
   try {
     const pages = [
@@ -402,6 +402,7 @@ test('the post-deploy warm-up regenerates /legendaries/, /heroes/, /standard/mat
       { path: '/heroes/', data: 'bg-hero-row', copy: 'Рейтинг героев временно недоступен' },
       { path: '/standard/matchups/', data: 'ui-matchup-matrix__grid', copy: 'Сводка появится после загрузки' },
       { path: '/battlegrounds/tier-list/', data: 'bg-tierlist-strategy__cards', copy: 'Сборки временно недоступны' },
+      { path: '/battlegrounds/lobby/', data: 'bg-build-row', copy: 'Сборки временно недоступны' },
     ];
     for (const { path, data, copy } of pages) {
       const response = await fetch(`${stand.next.origin}${path}`);
@@ -411,11 +412,11 @@ test('the post-deploy warm-up regenerates /legendaries/, /heroes/, /standard/mat
       assert.equal(html.includes(data), false, `the build copy of ${path} has no data`);
       assert.ok(html.includes(copy), `the build copy of ${path} says it is unavailable`);
     }
-    const { code, output } = await stand.warm({ WARM_ONLY: '/legendaries/,/heroes/,/standard/matchups/,/battlegrounds/tier-list/', WARM_TOTAL_MS: '30000' });
+    const { code, output } = await stand.warm({ WARM_ONLY: '/legendaries/,/heroes/,/standard/matchups/,/battlegrounds/tier-list/,/battlegrounds/lobby/', WARM_TOTAL_MS: '30000' });
     assert.equal(code, 0, output);
     assert.ok(stand.revalidations.length >= 1, `the warm-up asked the route to regenerate: ${output}`);
-    for (const path of ['/legendaries', '/heroes', '/standard/matchups', '/battlegrounds/tier-list']) assert.ok(stand.revalidations[0].includes(path), `the route regenerates ${path}`);
-    for (const path of ['/legendaries/', '/heroes/', '/standard/matchups/', '/battlegrounds/tier-list/']) assert.match(output, new RegExp(`\\[warm\\] ${path}: with data`), output);
+    for (const path of ['/legendaries', '/heroes', '/standard/matchups', '/battlegrounds/tier-list', '/battlegrounds/lobby']) assert.ok(stand.revalidations[0].includes(path), `the route regenerates ${path}`);
+    for (const path of ['/legendaries/', '/heroes/', '/standard/matchups/', '/battlegrounds/tier-list/', '/battlegrounds/lobby/']) assert.match(output, new RegExp(`\\[warm\\] ${path}: with data`), output);
     // What a visitor gets right after the warm-up, with no clock shifted: the data and not the message.
     for (const { path, data, copy } of pages) {
       const html = (await (await fetch(`${stand.next.origin}${path}`)).text()).replaceAll('<!-- -->', '');
@@ -433,11 +434,11 @@ test('the post-deploy warm-up regenerates /legendaries/, /heroes/, /standard/mat
 
 // The warm-up table lists exactly the ISR pages the real revalidate route regenerates (that literal is asserted against the
 // real route by the warm-up test above).
-test('DATA_PAGES marked isr are the 25 pages of the revalidate route', () => {
-  const expected = ['/articles', '/battlegrounds/tier-list', '/classes', '/heroes', '/legendaries', '/library', ...['anomalies', 'dark-gifts', 'darkmoon-prizes', 'minions', 'quests',
+test('DATA_PAGES marked isr are the 26 pages of the revalidate route', () => {
+  const expected = ['/articles', '/battlegrounds/lobby', '/battlegrounds/tier-list', '/classes', '/heroes', '/legendaries', '/library', ...['anomalies', 'dark-gifts', 'darkmoon-prizes', 'minions', 'quests',
     'rewards', 'spells', 'timewarped', 'trinkets'].map(kind => `/library/${kind}`), '/standard/matchups', '/standard/meta', '/standard/meta/wild', '/standard/vicious-gold', '/tierlist',
     '/arena', '/battlegrounds', '/standard', '/wild', '/guides-archive'];
-  assert.equal(expected.length, 25);
+  assert.equal(expected.length, 26);
   assert.deepEqual(DATA_PAGES.filter(page => page.isr).map(page => page.path.replace(/\/$/, '')).sort(), [...expected].sort());
   assert.equal(DATA_PAGES.find(page => page.path === '/library/').marker, 'bg-library-public__size', 'the hub marker is not on the copy without sizes');
 });

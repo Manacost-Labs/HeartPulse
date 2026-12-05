@@ -29,6 +29,8 @@ export const DATA_PAGES = [
   // The open frame of the Vicious Gold report (#656): the archetype rows exist only with data; words not measured.
   { path: '/standard/vicious-gold/', isr: true, marker: 'vsgold-deck-row', copyWords: 0, dataWords: 0 },
   { path: '/battlegrounds/tier-list/', isr: true, marker: 'bg-tierlist-strategy__cards', copyWords: 95, dataWords: 1500 },
+  // The lobby picker: a build row only in the copy with the builds (the build copy says they are unavailable).
+  { path: '/battlegrounds/lobby/', isr: true, marker: 'bg-build-row', copyWords: 0, dataWords: 0 },
   { path: '/library/', isr: true, marker: 'bg-library-public__size', copyWords: 0, dataWords: 0 },
   { path: '/library/minions/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
   { path: '/library/spells/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
