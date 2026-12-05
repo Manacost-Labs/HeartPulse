@@ -67,7 +67,8 @@ router, data, cache invalidation and audit log as
   in the archetype.manacost.app API location.
 - The key lives in two root-only files: the zone snippet and
   `/etc/nginx/snippets/manacost-app-hearthpulse-api.conf`. After rotating
-  `MANACOST_SSO_PROXY_KEY`, rerun the site's `deploy/install-nginx.sh`
+  `MANACOST_SSO_PROXY_KEY` (keep it hex, as `openssl rand -hex 32` makes it:
+  the installer only copies a hex key), rerun the site's `deploy/install-nginx.sh`
   (it rewrites the second file from the first); until then the tool answers
   404, failing closed.
 

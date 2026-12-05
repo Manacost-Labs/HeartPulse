@@ -175,6 +175,25 @@ try {
   assert.equal((await fetch(api, { headers: { ...key, Cookie: adminSession } })).status, 403);
   users.get('admin-1')!.blocked = false;
 
+  // Secrets below the minimum length switch the API off (404), even when the key and session match them.
+  for (const config of [{ signingSecret: signingSecret.slice(0, 31), proxyKey }, { signingSecret, proxyKey: 'short' }]) {
+    const weak = express();
+    const weakAuth = createManacostSiteApiAuth({ ...common, ...config });
+    weak.get('/probe', weakAuth.guard, (_request, response) => { response.status(200).end(); });
+    const weakServer = weak.listen(0, '127.0.0.1');
+    await new Promise<void>(resolve => weakServer.once('listening', resolve));
+    const weakAddress = weakServer.address();
+    assert.ok(weakAddress && typeof weakAddress === 'object');
+    try {
+      const probe = await fetch(`http://127.0.0.1:${weakAddress.port}/probe`, {
+        headers: { 'X-Manacost-Sso-Key': config.proxyKey, Cookie: adminSession },
+      });
+      assert.equal(probe.status, 404, `weak ${config.proxyKey === 'short' ? 'proxy key' : 'signing secret'}`);
+    } finally {
+      await new Promise<void>((resolve, reject) => weakServer.close(error => (error ? reject(error) : resolve())));
+    }
+  }
+
   // An expired zone session needs a new login.
   clock += 9 * 60 * 60_000;
   assert.equal((await fetch(api, { headers: { ...key, Cookie: adminSession } })).status, 401);
