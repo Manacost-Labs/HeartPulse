@@ -190,7 +190,7 @@ try {
   assert.deepEqual(await (await deckCode('Unknown Mage', { 'X-Test-Admin': '1' }, '')).json(), { nameEn: 'Unknown Mage', deckCode: null });
   assert.deepEqual(await (await deckCode('Slow Mage', { ...key, Cookie: adminSession })).json(), { nameEn: 'Slow Mage', deckCode: null, pending: true });
   assert.equal((await deckCode('Broken Mage', { ...key, Cookie: adminSession })).status, 502);
-  for (const invalid of ['', 'Воин', 'x'.repeat(181)]) {
+  for (const invalid of ['', 'Воин', 'x'.repeat(121)]) {
     assert.equal((await deckCode(invalid, { ...key, Cookie: adminSession })).status, 400, `name «${invalid.slice(0, 10)}»`);
   }
   assert.equal((await deckCode('Tempo Mage', { Cookie: adminSession })).status, 404);

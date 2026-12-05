@@ -9,6 +9,7 @@ import {
   normalizeBlizzcoreArchetypes,
   syncBlizzcoreArchetypes,
 } from '../server/adminArchetypeTranslationRoutes.js';
+import { archetypeFallbackTranslations, autoLabelFields } from '../server/modules/constructedArchetypes/public.js';
 
 assert.deepEqual(normalizeArchetypeTranslation({ nameEn: '  Control   Warrior ', nameRu: ' Контроль Воин ' }), {
   nameEn: 'Control Warrior',
@@ -165,7 +166,17 @@ try {
     coveragePercent: 60,
   });
   assert.equal(deckCodeResolutionRuns, 0, 'coverage must not trigger slow per-archetype upstream lookups');
-  assert.deepEqual(analyzeArchetypeTranslationCoverage(database, []), {
+  // `siteLabel` is what the site shows: the built-in dictionary covers a name the table does not.
+  const tableKeys = (database.prepare('SELECT name_en_key FROM archetype_translations').all() as Array<{ name_en_key: string }>).map(row => row.name_en_key);
+  const builtIn = Object.entries(archetypeFallbackTranslations()).find(([key, label]) => (
+    autoLabelFields(key).autoLabel !== label && !tableKeys.some(tableKey => key.includes(tableKey))
+  ));
+  assert.ok(builtIn, 'the built-in dictionary has a label the automatic one would not give');
+  const [builtInKey, builtInLabel] = builtIn;
+  const fallbackCoverage = analyzeArchetypeTranslationCoverage(database, [{ nameEn: builtInKey, rank: 'Легенда' }]);
+  assert.equal(fallbackCoverage.items[0]?.siteLabel, builtInLabel);
+  assert.notEqual(fallbackCoverage.items[0]?.siteLabel, fallbackCoverage.items[0]?.autoLabel);
+    assert.deepEqual(analyzeArchetypeTranslationCoverage(database, []), {
     items: [], partial: [], totalObserved: 0, translated: 0, exact: 0, missing: 0, coveragePercent: 100,
   });
 

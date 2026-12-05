@@ -1,6 +1,7 @@
 import { Router, type RequestHandler, type Response } from 'express';
 
-const MAX_NAME_LENGTH = 180;
+// hs-data-api accepts archetype names up to 120 characters.
+const MAX_NAME_LENGTH = 120;
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
 const PENDING = Symbol('pending');
 
@@ -33,9 +34,8 @@ export function createArchetypeDeckCodeRouter(dependencies: ArchetypeDeckCodeRou
     dependencies.setPrivateNoStore(response);
     const nameEn = archetypeName(request.query.name);
     if (!nameEn) return response.status(400).json({ error: 'Нужно английское название архетипа' });
+    // The lookup outlives a timed-out request; Promise.race keeps its later failure handled.
     const lookup = dependencies.resolveDeckCode(nameEn);
-    // The lookup outlives a timed-out request; its failure must not become an unhandled rejection.
-    lookup.catch(() => {});
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const result = await Promise.race([
