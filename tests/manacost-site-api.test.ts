@@ -3,7 +3,7 @@ import express from 'express';
 // @ts-ignore: node:sqlite is available in the production Node 22 runtime.
 import { DatabaseSync } from 'node:sqlite';
 import { registerArchetypeTranslations } from '../server/app/registerArchetypeTranslations.js';
-import { createManacostAdminSsoRouter, createManacostSiteApiAuth, isKeyedManacostSiteApi } from '../server/modules/coverAdminSso/public.js';
+import { createManacostAdminSsoRouter, createManacostSiteApiAuth } from '../server/modules/coverAdminSso/public.js';
 
 // archetype.manacost.app reaches the archetype translation API only through its
 // Nginx: zone gateway key + zone session cookie + a current administrator.
@@ -110,6 +110,13 @@ try {
   assert.equal((await fetch(api, { headers: key })).status, 401);
   const forged = adminSession.replace(/\.[^.]+$/, '.AAAA');
   assert.equal((await fetch(api, { headers: { ...key, Cookie: forged } })).status, 401);
+  // A hand-off ticket (purpose «handoff») is not a session, even correctly signed.
+  activeUser = users.get('admin-1')!;
+  const ticketStart = await fetch(`${base}/auth/manacost/start?site=archetype.manacost.app`, { redirect: 'manual' });
+  activeUser = null;
+  const ticket = new URL(String(ticketStart.headers.get('location'))).searchParams.get('ticket')!;
+  const asCookie = `manacost_admin_session=${encodeURIComponent(ticket)}`;
+  assert.equal((await fetch(api, { headers: { ...key, Cookie: asCookie } })).status, 401);
   // An identity header is never trusted.
   assert.equal((await fetch(api, { headers: { ...key, 'X-HearthPulse-User-Id': 'admin-1' } })).status, 401);
 
@@ -132,12 +139,23 @@ try {
   assert.deepEqual(await noCsrf.json(), { error: 'Запрос отклонён: обновите страницу' });
   assert.equal(database.prepare('SELECT COUNT(*) AS n FROM archetype_translations').get().n, 0);
 
+  const syncNoCsrf = await fetch(`${api}/sync`, { method: 'POST', headers: { ...key, Cookie: adminSession } });
+  assert.equal(syncNoCsrf.status, 403);
+
   const created = await create(admin);
   assert.equal(created.status, 201);
   const row = (await created.json()).translation;
   assert.equal(row.nameEn, 'Control Warrior');
   assert.equal(row.updatedBy, 'admin-1');
   assert.deepEqual(audit, ['admin-1:archetype-translation.created']);
+
+  const patchNoCsrf = await fetch(`${api}/${row.id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...key, Cookie: adminSession },
+    body: JSON.stringify({ translation: { nameEn: 'Control Warrior', nameRu: 'Подмена' } }),
+  });
+  assert.equal(patchNoCsrf.status, 403);
+  assert.equal(database.prepare('SELECT name_ru FROM archetype_translations WHERE id = ?').get(row.id).name_ru, 'Control Warrior по-русски');
 
   const patched = await fetch(`${api}/${row.id}`, {
     method: 'PATCH',
@@ -164,19 +182,11 @@ try {
   await new Promise<void>((resolve, reject) => server.close(error => (error ? reject(error) : resolve())));
 }
 
-// Only keyed /api/manacost/* requests may skip the public API budget; without configured secrets nothing is keyed.
-const asRequest = (path: string, headers: Record<string, string>) => ({ path, headers, method: 'POST' }) as unknown as express.Request;
-const sso = { signingSecret, proxyKey };
-const keyHeader = { 'x-manacost-sso-key': proxyKey };
-assert.equal(isKeyedManacostSiteApi(asRequest('/manacost/admin/archetype-translations', keyHeader), sso), true);
-assert.equal(isKeyedManacostSiteApi(asRequest('/admin/archetype-translations', keyHeader), sso), false);
-assert.equal(isKeyedManacostSiteApi(asRequest('/manacost/admin/archetype-translations', { 'x-manacost-sso-key': `${proxyKey}x` }), sso), false);
-assert.equal(isKeyedManacostSiteApi(asRequest('/manacost/admin/archetype-translations', {}), sso), false);
+// Without both secrets configured nothing authenticates, even with the configured key.
+const asRequest = (headers: Record<string, string>) => ({ path: '/x', headers, method: 'GET' }) as unknown as express.Request;
 for (const config of [{ signingSecret: '', proxyKey }, { signingSecret, proxyKey: 'short' }]) {
-  const headers = { 'x-manacost-sso-key': config.proxyKey };
-  assert.equal(isKeyedManacostSiteApi(asRequest('/manacost/x', headers), config), false);
   const unconfigured = createManacostSiteApiAuth({ ...common, ...config });
-  assert.equal(unconfigured.authenticate(asRequest('/manacost/x', headers)), null);
+  assert.equal(unconfigured.authenticate(asRequest({ 'x-manacost-sso-key': config.proxyKey })), null);
 }
 
 console.log('manacost.app site API contract tests passed');

@@ -42,7 +42,7 @@ import {
   type PatreonAuthorization,
 } from './patreonOAuth.js';
 import { createBrowserSessionCookieHandlers, legacyArenaCookieDomain, requestViewerSession, requestViewerTag } from './modules/browserSessionCookies/public.js';
-import { createCoverAdminSsoRouter, createKolodahsAdminSsoRouter, createMailAdminSsoRouter, createManacostAdminSsoRouter, isKeyedAdminSsoAuthorize, isKeyedManacostSiteApi, kolodahsAdminSsoConfigFromEnv, mailAdminSsoConfigFromEnv, manacostAdminSsoConfigFromEnv } from './modules/coverAdminSso/public.js';
+import { createCoverAdminSsoRouter, createKolodahsAdminSsoRouter, createMailAdminSsoRouter, createManacostAdminSsoRouter, isKeyedAdminSsoAuthorize, kolodahsAdminSsoConfigFromEnv, mailAdminSsoConfigFromEnv, manacostAdminSsoConfigFromEnv } from './modules/coverAdminSso/public.js';
 import { csrfRequestAllowed, requestTargetPath } from './csrf.js';
 import { configureLoopbackProxyTrust, corsOriginAllowed, getTrustedClientIp } from './networkBoundary.js';
 import { isPublicMediaApiRequest, rateLimitClientKey } from './apiRateLimitPolicy.js';
@@ -6994,7 +6994,6 @@ const apiLimiter = rateLimit({
       && safeEqualString(req.headers['x-cover-sso-key'], COVER_SSO_PROXY_KEY))
     // Web mail, kolodahs.ru and manacost.app sites run the same keyed auth_request for every request they serve.
     || isKeyedAdminSsoAuthorize(req, { mail: MAIL_SSO.proxyKey, kolodahs: KOLODAHS_SSO.proxyKey, manacost: MANACOST_SSO.proxyKey })
-    || isKeyedManacostSiteApi(req, MANACOST_SSO) // archetype.manacost.app: its router still checks session and role
     || req.ip === '127.0.0.1'
     || req.ip === '::1'
     // A cross-site cookie mutation is refused by the CSRF rule below without

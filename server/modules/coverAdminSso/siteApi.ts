@@ -69,12 +69,3 @@ export function createManacostSiteApiAuth<User extends AdminSsoUser>(
 
   return { authenticate, guard };
 }
-
-/**
- * True for a `/api/manacost/*` request (path relative to `/api`) that carries
- * the zone gateway key: it may skip the public API rate budget, and its
- * router's guard still checks the session and the role.
- */
-export function isKeyedManacostSiteApi(request: Request, sso: { signingSecret: string; proxyKey: string }): boolean {
-  return request.path.startsWith('/manacost/') && keyed(request, sso.signingSecret, sso.proxyKey);
-}
