@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync } from 'node:fs';
 
 const ZONE_SUFFIX = '.manacost.app';
 const PORTAL_HOST = 'manacost.app';
@@ -113,11 +113,13 @@ export function createManacostGateSnapshotReader(
 
   const current = (): ParsedSnapshot => {
     if (!path) return EMPTY_SNAPSHOT;
+    let fd: number | null = null;
     try {
-      const meta = statSync(path);
+      fd = openSync(path, 'r');
+      const meta = fstatSync(fd);
       const nextStamp = `${meta.mtimeMs}:${meta.size}:${meta.ino}`;
       if (nextStamp === stamp) return snapshot;
-      const next = parseSnapshot(readFileSync(path, 'utf8'));
+      const next = parseSnapshot(readFileSync(fd, 'utf8'));
       if (next) {
         snapshot = next;
         lastErrorKey = '';
@@ -135,6 +137,14 @@ export function createManacostGateSnapshotReader(
       if (errKey !== lastErrorKey) {
         lastErrorKey = errKey;
         warn(`[manacost-sso] cannot read gate snapshot ${path} (${code}); keeping last valid snapshot`);
+      }
+    } finally {
+      if (fd !== null) {
+        try {
+          closeSync(fd);
+        } catch {
+          // Ignore close failures on already-closed descriptors.
+        }
       }
     }
     return snapshot;
