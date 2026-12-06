@@ -42,7 +42,7 @@ import {
   type PatreonAuthorization,
 } from './patreonOAuth.js';
 import { createBrowserSessionCookieHandlers, legacyArenaCookieDomain, requestViewerSession, requestViewerTag } from './modules/browserSessionCookies/public.js';
-import { createCoverAdminSsoRouter, createKolodahsAdminSsoRouter, createMailAdminSsoRouter, createManacostAdminSsoRouter, isKeyedAdminSsoAuthorize, kolodahsAdminSsoConfigFromEnv, mailAdminSsoConfigFromEnv, manacostAdminSsoConfigFromEnv } from './modules/coverAdminSso/public.js';
+import { createCoverAdminSsoRouter, createKolodahsAdminSsoRouter, createMailAdminSsoRouter, createManacostAdminSsoRouter, createManacostGateSnapshotReader, isKeyedAdminSsoAuthorize, kolodahsAdminSsoConfigFromEnv, mailAdminSsoConfigFromEnv, manacostAdminSsoConfigFromEnv, manacostGateSnapshotFileFromEnv } from './modules/coverAdminSso/public.js';
 import { csrfRequestAllowed, requestTargetPath } from './csrf.js';
 import { configureLoopbackProxyTrust, corsOriginAllowed, getTrustedClientIp } from './networkBoundary.js';
 import { isPublicMediaApiRequest, rateLimitClientKey } from './apiRateLimitPolicy.js';
@@ -547,6 +547,7 @@ const COVER_SSO_ORIGIN = (process.env.COVER_SSO_ORIGIN || 'https://cover.hs-mana
 const MAIL_SSO = mailAdminSsoConfigFromEnv(process.env);
 const KOLODAHS_SSO = kolodahsAdminSsoConfigFromEnv(process.env);
 const MANACOST_SSO = manacostAdminSsoConfigFromEnv(process.env);
+const MANACOST_GATE_SNAPSHOT = createManacostGateSnapshotReader(manacostGateSnapshotFileFromEnv(process.env));
 const AUTH_FROM = process.env.AUTH_FROM || 'noreply@hs-manacost.ru';
 const NEWSLETTER_FROM = process.env.NEWSLETTER_FROM || AUTH_FROM;
 const NEWSLETTER_FROM_NAME = (process.env.NEWSLETTER_FROM_NAME || 'Manacost').trim();
@@ -8518,7 +8519,14 @@ const adminSsoDependencies = { authenticate: userAuth, resolveUser: findAuthUser
 app.use('/api', createCoverAdminSsoRouter({ ...adminSsoDependencies, signingSecret: COVER_SSO_SIGNING_SECRET, proxyKey: COVER_SSO_PROXY_KEY, coverOrigin: COVER_SSO_ORIGIN }));
 app.use('/api', createMailAdminSsoRouter({ ...adminSsoDependencies, ...MAIL_SSO }));
 app.use('/api', createKolodahsAdminSsoRouter({ ...adminSsoDependencies, ...KOLODAHS_SSO }));
-app.use('/api', createManacostAdminSsoRouter({ ...adminSsoDependencies, ...MANACOST_SSO }));
+app.use('/api', createManacostAdminSsoRouter({
+  ...adminSsoDependencies,
+  ...MANACOST_SSO,
+  isActiveUser: user => Boolean(user && !user.blockedAt),
+  isGrantedMember: (userId, host) => (host === undefined
+    ? MANACOST_GATE_SNAPSHOT.isMemberWithGrants(userId)
+    : MANACOST_GATE_SNAPSHOT.canMemberAccessHost(userId, host)),
+}));
 app.use('/api', createAuthVerificationRouter({
   normalizeEmail,
   isRealEmail,

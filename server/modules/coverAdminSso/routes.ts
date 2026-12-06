@@ -1,11 +1,17 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
+import { normalizeManacostHost } from './gateSnapshot.js';
 import {
   COVER_APP, KOLODAHS_APP, MAIL_APP, MANACOST_APP, MANACOST_UNKNOWN_SITE_ERROR, HANDOFF_TTL_MS, MIN_SHARED_SECRET_LENGTH, SESSION_TTL_MS,
   cookieValue, decodePayload, encodePayload, manacostSiteOrigin, normalizeOrigin, proxyAuthorized, setSession,
   type AdminSsoApp, type AdminSsoCommon, type AdminSsoPayload, type AdminSsoPurpose, type AdminSsoUser,
   type CoverAdminSsoDependencies, type KolodahsAdminSsoDependencies, type MailAdminSsoDependencies, type ManacostAdminSsoDependencies,
 } from './shared.js';
+
+type MemberAccess<User extends AdminSsoUser> = {
+  isActiveUser?: (user: User) => boolean;
+  isGrantedMember?: (userId: string, host?: string) => boolean;
+};
 
 type AdminSsoHandlers = { start: RequestHandler; callback: RequestHandler; authorize: RequestHandler };
 
@@ -37,11 +43,26 @@ const manacostSiteTarget: HandoffTarget = {
   unknownSiteError: MANACOST_UNKNOWN_SITE_ERROR,
 };
 
+/** Resolves whether a user may access this app: always admins, plus granted active members for manacost.app. */
+function resolveAccessRole<User extends AdminSsoUser>(
+  user: User | null,
+  isAdmin: (user: User) => boolean,
+  memberAccess?: MemberAccess<User>,
+  hostToCheck?: string,
+): 'admin' | 'user' | null {
+  if (!user) return null;
+  if (isAdmin(user)) return 'admin';
+  if (!memberAccess?.isGrantedMember) return null;
+  if (memberAccess.isActiveUser && !memberAccess.isActiveUser(user)) return null;
+  return memberAccess.isGrantedMember(user.id, hostToCheck) ? 'user' : null;
+}
+
 /** Handlers shared by every protected app; they never receive a HearthPulse session token. */
 function createHandlers<User extends AdminSsoUser>(
   app: AdminSsoApp,
   target: HandoffTarget,
   dependencies: AdminSsoCommon<User>,
+  memberAccess?: MemberAccess<User>,
 ): AdminSsoHandlers {
   const now = dependencies.now ?? Date.now;
   const random = dependencies.random ?? randomBytes;
@@ -72,7 +93,9 @@ function createHandlers<User extends AdminSsoUser>(
       if (!origin) return response.status(400).json({ error: target.unknownSiteError });
       const user = dependencies.authenticate(request);
       if (!user) return response.redirect(303, target.loginRedirectFor(request));
-      if (!dependencies.isAdmin(user)) return response.status(403).json({ error: app.forbiddenStartError });
+      if (!resolveAccessRole(user, dependencies.isAdmin, memberAccess)) {
+        return response.status(403).json({ error: app.forbiddenStartError });
+      }
 
       const ticket = encodePayload(newPayload(user.id, 'handoff', HANDOFF_TTL_MS), dependencies.signingSecret);
       const callback = new URL('/_hearthpulse/callback', origin);
@@ -89,7 +112,9 @@ function createHandlers<User extends AdminSsoUser>(
       const ticketHash = createHash('sha256').update(ticket).digest('hex');
       if (!dependencies.redeemHandoff(ticketHash, handoff.expiresAt)) return response.status(400).json({ error: app.usedTicketError });
       const user = dependencies.resolveUser(handoff.userId);
-      if (!user || !dependencies.isAdmin(user)) return response.status(403).json({ error: app.revokedError });
+      if (!user || !resolveAccessRole(user, dependencies.isAdmin, memberAccess)) {
+        return response.status(403).json({ error: app.revokedError });
+      }
 
       setSession(response, app, encodePayload(newPayload(user.id, 'session', SESSION_TTL_MS), dependencies.signingSecret));
       response.set('Referrer-Policy', 'no-referrer');
@@ -102,11 +127,20 @@ function createHandlers<User extends AdminSsoUser>(
       const session = decodePayload(cookieValue(request, app.cookie), dependencies.signingSecret, app.host, 'session', now());
       if (!session) return response.status(401).end();
       const user = dependencies.resolveUser(session.userId);
-      if (!user || !dependencies.isAdmin(user)) return response.status(403).end();
+      if (!user) return response.status(403).end();
+      const host = normalizeManacostHost(request.headers.host);
+      const role = resolveAccessRole(user, dependencies.isAdmin, memberAccess, host);
+      if (!role) {
+        if (resolveAccessRole(user, dependencies.isAdmin, memberAccess) === 'user') {
+          response.set('X-Manacost-Denied', 'service');
+        }
+        return response.status(403).end();
+      }
       if (app.identityHeaders) {
         // Header values must be Latin-1; the gateway forwards the name for the protected site to decode.
         response.set('X-HearthPulse-User-Id', user.id);
         response.set('X-HearthPulse-User-Name', encodeURIComponent(user.name ?? ''));
+        response.set('X-HearthPulse-User-Role', role);
       }
       return response.status(204).end();
     },
@@ -180,7 +214,10 @@ export function createManacostAdminSsoRouter<User extends AdminSsoUser>(
   dependencies: ManacostAdminSsoDependencies<User>,
 ): Router {
   const router = Router();
-  const handlers = createHandlers(MANACOST_APP, manacostSiteTarget, dependencies);
+  const handlers = createHandlers(MANACOST_APP, manacostSiteTarget, dependencies, {
+    isActiveUser: dependencies.isActiveUser,
+    isGrantedMember: dependencies.isGrantedMember,
+  });
   router.get('/auth/manacost/start', handlers.start);
   router.get('/auth/manacost/callback', handlers.callback);
   router.get('/auth/manacost/authorize', handlers.authorize);

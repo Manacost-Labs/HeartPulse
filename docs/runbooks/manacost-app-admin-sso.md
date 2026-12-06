@@ -1,7 +1,8 @@
 # manacost.app administrator SSO runbook
 
-Every site of the `manacost.app` zone is open only to HearthPulse
-administrators, through the same hand-off as Cover
+Every site of the `manacost.app` zone is open to HearthPulse administrators and
+to non-admin HearthPulse accounts explicitly granted access on
+`https://manacost.app/access`, through the same hand-off as Cover
 (`docs/specs/cover-admin-sso.md`) with its own secrets, audience, cookie and
 proxy header. A new site needs no HearthPulse change: it only includes the
 gateway snippet.
@@ -12,13 +13,16 @@ manacost.app (Cover values in parentheses):
   (`/api/auth/cover/...`); `start` takes `?site=<host>`.
 - Audience: `manacost.app` (`cover.hs-manacost.ru`). Allowed sites: the apex
   and one label below it, matching the zone's wildcard certificate.
-- Env: `MANACOST_SSO_SIGNING_SECRET`, `MANACOST_SSO_PROXY_KEY`; no origin
-  variable (`COVER_SSO_*`).
+- Env: `MANACOST_SSO_SIGNING_SECRET`, `MANACOST_SSO_PROXY_KEY`, and optional
+  `MANACOST_GATE_SNAPSHOT_FILE` (path to `manacost-portal`'s `gate.json` for
+  non-admin member grants; when unset, only HearthPulse admins are allowed).
 - Cookie: `manacost_admin_session`, `Domain=manacost.app`, Secure, HttpOnly,
   SameSite=Lax, 8 hours (host-only `cover_admin_session`).
 - Proxy header: `X-Manacost-Sso-Key` (`X-Cover-Sso-Key`).
 - Identity for the site: `X-HearthPulse-User-Id`, `X-HearthPulse-User-Name`
-  (URI-encoded) on a 204 `authorize` (none for Cover).
+  (URI-encoded), and `X-HearthPulse-User-Role` (`admin` | `user`) on a 204
+  `authorize` (none for Cover). HearthPulse admin site APIs
+  (`createManacostSiteApiAuth`) still require `role === 'admin'`.
 
 ## Preconditions
 
