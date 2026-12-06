@@ -72,7 +72,7 @@ export const MANACOST_APP: AdminSsoApp = {
   proxyHeader: 'x-manacost-sso-key',
   identityHeaders: true,
   unavailableError: 'manacost.app SSO is not configured',
-  forbiddenStartError: 'Доступ к сайтам manacost.app разрешён только администраторам HearthPulse',
+  forbiddenStartError: 'Доступ к сайтам manacost.app не открыт для этого аккаунта HearthPulse',
   invalidTicketError: 'Недействительный или устаревший вход на manacost.app',
   usedTicketError: 'Вход на manacost.app уже использован',
   revokedError: 'Доступ к сайтам manacost.app больше не разрешён',
@@ -118,7 +118,12 @@ export type AdminSsoCommon<User extends AdminSsoUser> = {
 export type CoverAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & { coverOrigin: string };
 export type MailAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & { mailOrigin: string };
 export type KolodahsAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & { kolodahsOrigin: string };
-export type ManacostAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User>;
+export type ManacostAdminSsoDependencies<User extends AdminSsoUser> = AdminSsoCommon<User> & {
+  /** Non-admin users must still be active (not blocked) to use manacost.app grants. */
+  isActiveUser?: (user: User) => boolean;
+  /** True when a non-admin user has explicit manacost.app grants (optionally scoped to a host). */
+  isGrantedMember?: (userId: string, host?: string) => boolean;
+};
 
 export function fixedTimeEquals(left: string, right: string): boolean {
   const leftBuffer = Buffer.from(left);

@@ -1,4 +1,9 @@
 export {
+  createManacostGateSnapshotReader,
+  manacostGateSnapshotFileFromEnv,
+} from './gateSnapshot.js';
+export type { ManacostGateSnapshotReader } from './gateSnapshot.js';
+export {
   createCoverAdminSsoRouter,
   createKolodahsAdminSsoRouter,
   createMailAdminSsoRouter,

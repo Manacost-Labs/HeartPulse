@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import express from 'express';
 import {
-  createCoverAdminSsoRouter, createKolodahsAdminSsoRouter, createManacostAdminSsoRouter, isKeyedAdminSsoAuthorize, manacostAdminSsoConfigFromEnv,
+  createCoverAdminSsoRouter, createKolodahsAdminSsoRouter, createManacostAdminSsoRouter, createManacostGateSnapshotReader, createManacostSiteApiAuth, isKeyedAdminSsoAuthorize, manacostAdminSsoConfigFromEnv, manacostGateSnapshotFileFromEnv,
 } from '../server/modules/coverAdminSso/public.js';
 
 type User = { id: string; name: string; role: 'admin' | 'user' };
@@ -67,7 +71,7 @@ try {
   const member = await start('photoshop.manacost.app');
   assert.equal(member.status, 403);
   assert.equal(member.headers.get('set-cookie'), null);
-  assert.deepEqual(await member.json(), { error: 'Доступ к сайтам manacost.app разрешён только администраторам HearthPulse' });
+  assert.deepEqual(await member.json(), { error: 'Доступ к сайтам manacost.app не открыт для этого аккаунта HearthPulse' });
 
   activeUser = users.get('admin-1')!;
   const apex = new URL(String((await start('manacost.app')).headers.get('location')));
@@ -112,6 +116,7 @@ try {
   assert.equal(authorized.status, 204);
   assert.equal(authorized.headers.get('x-hearthpulse-user-id'), 'admin-1');
   assert.equal(decodeURIComponent(String(authorized.headers.get('x-hearthpulse-user-name'))), 'Мана Кост');
+  assert.equal(authorized.headers.get('x-hearthpulse-user-role'), 'admin');
 
   // Existing apps keep their identity private and do not accept the manacost.app session.
   const coverSession = cookieOf(await fetch(`${base}/cover/callback?ticket=${encodeURIComponent(coverTicket)}`, { headers: coverHeaders, redirect: 'manual' }));
@@ -151,6 +156,167 @@ for (const config of [
 }
 
 assert.deepEqual(manacostAdminSsoConfigFromEnv({}), { signingSecret: '', proxyKey: '' });
+assert.equal(manacostGateSnapshotFileFromEnv({}), '');
+assert.equal(manacostGateSnapshotFileFromEnv({ MANACOST_GATE_SNAPSHOT_FILE: ' /var/lib/manacost-portal/gate/gate.json ' }), '/var/lib/manacost-portal/gate/gate.json');
+
+// Granted non-admin HearthPulse members (via gate.json) can sign in to manacost.app sites
+// while Cover/Mail/Kolodahs and HearthPulse admin site APIs remain strictly admin-only.
+const snapshotDir = mkdtempSync(join(tmpdir(), 'hp-manacost-gate-'));
+const snapshotFile = join(snapshotDir, 'gate.json');
+try {
+  type RichUser = { id: string; name: string; role: 'admin' | 'user'; blockedAt?: string | null };
+  const richUsers = new Map<string, RichUser>([
+    ['admin-1', { id: 'admin-1', name: 'Admin', role: 'admin', blockedAt: null }],
+    ['member-1', { id: 'member-1', name: 'Иван', role: 'user', blockedAt: null }],
+    ['stranger-1', { id: 'stranger-1', name: 'Гость', role: 'user', blockedAt: null }],
+  ]);
+  let activeRich: RichUser | null = null;
+  const redeemedRich = new Set<string>();
+  const reader = createManacostGateSnapshotReader(snapshotFile, () => {});
+
+  // Missing snapshot fails closed for non-admins.
+  assert.equal(reader.isMemberWithGrants('member-1'), false);
+  assert.equal(reader.canMemberAccessHost('member-1', 'infographics.manacost.app'), false);
+
+  const validSnapshot = JSON.stringify({
+    version: 1,
+    services: [
+      { key: 'infographics', host: 'infographics.manacost.app' },
+      { key: 'mail', host: 'mail.manacost.app' },
+    ],
+    members: ['member-1'],
+    grants: { 'member-1': ['infographics'], 'admin-1': ['mail'] },
+  });
+  writeFileSync(snapshotFile, validSnapshot);
+  assert.equal(reader.isMemberWithGrants('member-1'), true);
+  assert.equal(reader.isMemberWithGrants('stranger-1'), false);
+  assert.equal(reader.canMemberAccessHost('member-1', 'manacost.app'), true);
+  assert.equal(reader.canMemberAccessHost('member-1', 'infographics.manacost.app:443'), true);
+  assert.equal(reader.canMemberAccessHost('member-1', 'mail.manacost.app'), false);
+
+  const memberApp = express();
+  const memberCommon = {
+    authenticate: () => activeRich,
+    resolveUser: (id: string) => richUsers.get(id) ?? null,
+    isAdmin: (u: RichUser) => !u.blockedAt && u.role === 'admin',
+    redeemHandoff: (hash: string) => (redeemedRich.has(hash) ? false : Boolean(redeemedRich.add(hash))),
+    setPrivateNoStore: (response: express.Response) => { response.set('Cache-Control', 'private, no-store'); },
+    now: () => clock,
+  };
+  memberApp.use('/api', createManacostAdminSsoRouter({
+    ...memberCommon,
+    signingSecret: sharedSecret,
+    proxyKey: manacostKey,
+    isActiveUser: u => !u.blockedAt,
+    isGrantedMember: (userId, host) => (host === undefined ? reader.isMemberWithGrants(userId) : reader.canMemberAccessHost(userId, host)),
+  }));
+  const siteApi = createManacostSiteApiAuth({
+    signingSecret: sharedSecret,
+    proxyKey: manacostKey,
+    resolveUser: memberCommon.resolveUser,
+    isAdmin: memberCommon.isAdmin,
+    setPrivateNoStore: memberCommon.setPrivateNoStore,
+    now: () => clock,
+  });
+  memberApp.get('/api/manacost/admin/test', siteApi.guard, (_req, res) => res.json({ ok: true }));
+
+  const getWithHost = (urlStr: string, headers: Record<string, string>) => new Promise<{
+    status: number;
+    headers: Record<string, string | string[] | undefined>;
+  }>((resolve, reject) => {
+    const url = new URL(urlStr);
+    const req = httpRequest({
+      hostname: url.hostname,
+      port: Number(url.port),
+      path: `${url.pathname}${url.search}`,
+      method: 'GET',
+      headers,
+    }, res => {
+      res.resume();
+      res.once('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers }));
+    });
+    req.once('error', reject);
+    req.end();
+  });
+
+  const { server: ms, base: mb } = await listen(memberApp);
+  try {
+    // Un-granted user is refused immediately at start.
+    activeRich = richUsers.get('stranger-1')!;
+    assert.equal((await fetch(`${mb}/manacost/start?site=infographics.manacost.app`, { redirect: 'manual' })).status, 403);
+
+    // Granted non-admin completes SSO handoff and gets role=user.
+    activeRich = richUsers.get('member-1')!;
+    const handoff = await fetch(`${mb}/manacost/start?site=infographics.manacost.app`, { redirect: 'manual' });
+    assert.equal(handoff.status, 303);
+    const memberTicket = ticketOf(handoff);
+    const cb = await fetch(`${mb}/manacost/callback?ticket=${encodeURIComponent(memberTicket)}`, { headers: manacostHeaders, redirect: 'manual' });
+    assert.equal(cb.status, 303);
+    const memberCookie = cookieOf(cb);
+
+    // Authorize always enforces per-host grants strictly from Host (never X-Manacost-Gate or X-Forwarded-Host).
+    const allowedService = await getWithHost(`${mb}/manacost/authorize`, {
+      ...manacostHeaders, Host: 'infographics.manacost.app', Cookie: memberCookie,
+    });
+    assert.equal(allowedService.status, 204);
+    assert.equal(allowedService.headers['x-hearthpulse-user-id'], 'member-1');
+    assert.equal(allowedService.headers['x-hearthpulse-user-role'], 'user');
+
+    const allowedPortal = await getWithHost(`${mb}/manacost/authorize`, {
+      ...manacostHeaders, Host: 'manacost.app', Cookie: memberCookie,
+    });
+    assert.equal(allowedPortal.status, 204);
+    assert.equal(allowedPortal.headers['x-hearthpulse-user-role'], 'user');
+
+    // Spoofed X-Manacost-Gate or X-Forwarded-Host cannot bypass Host enforcement; denied with X-Manacost-Denied: service.
+    const deniedService = await getWithHost(`${mb}/manacost/authorize`, {
+      ...manacostHeaders,
+      Host: 'mail.manacost.app',
+      'X-Manacost-Gate': '1',
+      'X-Forwarded-Host': 'infographics.manacost.app',
+      Cookie: memberCookie,
+    });
+    assert.equal(deniedService.status, 403);
+    assert.equal(deniedService.headers['x-manacost-denied'], 'service');
+    assert.equal(deniedService.headers['x-hearthpulse-user-id'], undefined);
+
+    // HearthPulse admin site APIs STILL refuse granted non-admin members.
+    const adminApiRes = await fetch(`${mb.replace('/auth', '')}/manacost/admin/test`, {
+      headers: { ...manacostHeaders, Cookie: memberCookie },
+    });
+    assert.equal(adminApiRes.status, 403);
+
+    // Blocking a granted non-admin user in HearthPulse closes access immediately (and omits service hint).
+    richUsers.get('member-1')!.blockedAt = '2026-12-06T00:00:00Z';
+    const blockedAuth = await getWithHost(`${mb}/manacost/authorize`, {
+      ...manacostHeaders, Host: 'infographics.manacost.app', Cookie: memberCookie,
+    });
+    assert.equal(blockedAuth.status, 403);
+    assert.equal(blockedAuth.headers['x-manacost-denied'], undefined);
+    assert.equal((await fetch(`${mb}/manacost/start?site=infographics.manacost.app`, { redirect: 'manual' })).status, 403);
+    richUsers.get('member-1')!.blockedAt = null;
+
+    // A corrupt snapshot keeps the last good grants; removing the member revokes access.
+    writeFileSync(snapshotFile, '{broken');
+    assert.equal(reader.isMemberWithGrants('member-1'), true);
+    writeFileSync(snapshotFile, JSON.stringify({
+      version: 1,
+      services: [{ key: 'infographics', host: 'infographics.manacost.app' }],
+      members: [],
+      grants: {},
+    }));
+    assert.equal(reader.isMemberWithGrants('member-1'), false);
+    const revokedMember = await getWithHost(`${mb}/manacost/authorize`, {
+      ...manacostHeaders, Host: 'infographics.manacost.app', Cookie: memberCookie,
+    });
+    assert.equal(revokedMember.status, 403);
+    assert.equal(revokedMember.headers['x-manacost-denied'], undefined);
+  } finally {
+    await new Promise<void>((resolve, reject) => ms.close(error => (error ? reject(error) : resolve())));
+  }
+} finally {
+  rmSync(snapshotDir, { recursive: true, force: true });
+}
 
 // Only a correctly keyed internal authorize GET skips the public API rate budget.
 const mailKey = 'mail-proxy-key-'.repeat(3);
