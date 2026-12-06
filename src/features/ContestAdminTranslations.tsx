@@ -152,6 +152,19 @@ type TranslationWorkspaceViewProps = {
   russianInputRef: React.RefObject<HTMLInputElement | null>;
 };
 
+function TranslationHeaderActions({ syncing, onSync }: { syncing: boolean; onSync: () => void }) {
+  return (
+    <>
+      <a className="contest-primary-button" href="https://archetype.manacost.app" target="_blank" rel="noreferrer">
+        Открыть archetype.manacost.app
+      </a>
+      <button type="button" className="contest-secondary-button" onClick={onSync} disabled={syncing}>
+        {syncing ? 'Синхронизация…' : 'Синхронизировать с API'}
+      </button>
+    </>
+  );
+}
+
 function TranslationWorkspaceView({
   data,
   loading,
@@ -183,20 +196,16 @@ function TranslationWorkspaceView({
   return (
     <div className="admin-translation-workspace">
       <AdminOperationsHeader
-        description="Закройте пробелы в названиях архетипов и синхронизируйте справочник без потери ручных правок."
-        status={syncing ? 'Синхронизируем BlizzCore' : coverageLoading ? (coverageLoaded ? 'Обновляем покрытие' : 'Проверяем покрытие') : coverage.missing ? `${coverage.missing} требуют перевода` : 'Все актуальные названия переведены'}
+        description="Единый справочник переводов на api.kolodahearthstone.com/translate/archetype. Массовые замены, импорт и история с откатом доступны в archetype.manacost.app."
+        status={syncing ? 'Синхронизируем справочник' : coverageLoading ? (coverageLoaded ? 'Обновляем покрытие' : 'Проверяем покрытие') : coverage.missing ? `${coverage.missing} требуют перевода` : 'Все актуальные названия переведены'}
         statusTone={syncing || coverageLoading ? 'working' : coverage.missing ? 'attention' : 'ready'}
         metrics={[
           { label: 'Покрытие', value: coverageLoading && !coverageLoaded ? '…' : `${coverage.coveragePercent}%`, detail: `${coverage.translated} из ${coverage.totalObserved}` },
           { label: 'В очереди', value: coverageLoading && !coverageLoaded ? '…' : coverage.missing, detail: coverage.missing ? 'на сайте с автопереводом' : 'очередь пуста' },
           { label: 'В справочнике', value: data.stats.total, detail: `${data.stats.manual} ручных` },
-          { label: 'Синхронизация', value: data.stats.lastSyncedAt ? new Date(data.stats.lastSyncedAt).toLocaleDateString('ru-RU') : 'не было', detail: 'api.blizzcore.ru' },
+          { label: 'Источник', value: data.stats.lastSyncedAt ? new Date(data.stats.lastSyncedAt).toLocaleDateString('ru-RU') : 'единый API', detail: 'api.kolodahearthstone.com' },
         ]}
-        actions={(
-          <button type="button" className="contest-secondary-button" onClick={onSync} disabled={syncing}>
-            {syncing ? 'Синхронизация…' : 'Обновить из BlizzCore'}
-          </button>
-        )}
+        actions={<TranslationHeaderActions syncing={syncing} onSync={onSync} />}
       />
       <form className="contest-admin-card admin-translation-form admin-translation-editor" onSubmit={onSubmit}>
         <div className="admin-card-heading">
@@ -473,12 +482,12 @@ export function ContestAdminTranslations({ onMessage }: { onMessage: MessageHand
     setSyncing(true);
     try {
       const response = await fetchWithDeadline('/api/admin/archetype-translations/sync', {
-        // The sync downloads the BlizzCore catalogue before it answers.
+        // Refreshes the local offline SQLite mirror from api.kolodahearthstone.com/translate/archetype.
         method: 'POST', headers: requestHeaders(), credentials: 'same-origin', body: '{}', deadlineMs: 90_000,
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'Не удалось синхронизировать переводы');
-      onMessage({ type: 'ok', text: `BlizzCore синхронизирован: ${payload.rows} строк, новых — ${payload.imported}.` });
+      onMessage({ type: 'ok', text: `Справочник синхронизирован с API: ${payload.rows} строк, новых — ${payload.imported}.` });
       await Promise.all([load(), loadCoverage()]);
     } catch (error) {
       onMessage({ type: 'err', text: error instanceof Error ? error.message : 'Не удалось синхронизировать переводы' });

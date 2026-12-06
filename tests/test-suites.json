@@ -357,6 +357,7 @@
       "files": [
         "tests/account-blocking-integration.test.mjs",
         "tests/admin-archetype-translation-routes.test.ts",
+        "tests/koloda-archetype-translations-client.test.ts",
         "tests/admin-archetypes-routes.test.ts",
         "tests/admin-arena-draft-advice-routes.test.ts",
         "tests/admin-arena-draft-refresh-routes.test.ts",
