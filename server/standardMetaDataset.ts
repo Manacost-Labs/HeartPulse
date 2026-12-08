@@ -3,7 +3,6 @@ import {
   DATASET_ENVELOPE_SCHEMA_VERSION,
   DatasetContractError,
   canonicalDatasetJson,
-  deriveDatasetFreshness,
   parseDatasetEnvelope,
   type DatasetMode,
 } from '../shared/datasetEnvelope.js';
@@ -14,12 +13,7 @@ import {
   type StandardMetaEnvelope,
 } from '../shared/standardMetaContract.js';
 
-// HSGuru is scheduled every six hours. A small grace period prevents a normal
-// timer run from looking old; three missed runs make the response stale.
-export const STANDARD_META_FRESHNESS_POLICY = {
-  freshForMs: 7 * 60 * 60 * 1000,
-  agingForMs: 19 * 60 * 60 * 1000,
-} as const;
+import { standardMetaFreshness } from './standardMetaSourceFreshness.js';
 
 type PublishedStandardMetaCandidate = Record<string, unknown> & {
   publicationMode?: unknown;
@@ -214,7 +208,7 @@ export function createStandardMetaEnvelope(value: unknown, now = Date.now()): St
     generatedAt: new Date(now).toISOString(),
     sourceUpdatedAt: data.updatedAt,
     publishedAt,
-    freshness: deriveDatasetFreshness(data.updatedAt, now, STANDARD_META_FRESHNESS_POLICY),
+    freshness: standardMetaFreshness(candidate.sourceFreshness, data.updatedAt, now),
     partial: assessment.partial,
     quality: assessment.quality,
     data,

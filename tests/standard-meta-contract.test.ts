@@ -11,6 +11,7 @@ import {
   resolveStandardMetaPublication,
   selectStandardMetaCandidate,
 } from '../server/standardMetaDataset.js';
+import { readStandardMetaMatrixSource } from '../server/standardMetaSourceFreshness.js';
 
 const sourceUpdatedAt = '2026-07-21T05:05:30.230Z';
 const now = Date.parse('2026-07-21T10:00:00.000Z');
@@ -92,6 +93,58 @@ assert.equal(envelope.quality.status, 'pass');
 assert.equal(envelope.quality.sampleSize, 4_000);
 assert.match(envelope.datasetVersion, /^sm1-[a-f0-9]{20}$/);
 assert.deepEqual(parseStandardMetaEnvelope(envelope, now), envelope);
+
+const hour = 3_600_000;
+const atAge = (hours: number) => Date.parse(sourceUpdatedAt) + hours * hour;
+const daily = candidate({
+  ...readStandardMetaMatrixSource({
+    fetched_at: sourceUpdatedAt, expected_refresh_hours: 24, stale_after_hours: 28, stale: false,
+  }),
+});
+const dailyEnvelope = createStandardMetaEnvelope(daily, atAge(25));
+assert.equal(dailyEnvelope.freshness, 'fresh', 'a daily slice is not stale within the source margin');
+assert.equal(dailyEnvelope.sourceUpdatedAt, sourceUpdatedAt);
+assert.equal(dailyEnvelope.data.updatedAt, sourceUpdatedAt);
+assert.equal(dailyEnvelope.datasetVersion, envelope.datasetVersion, 'freshness does not change the rows version');
+assert.deepEqual(dailyEnvelope.data, envelope.data, 'upstream policy is not part of the projected data');
+
+const slowShortSlice = candidate({
+  rank: 'top_legend', rankLabel: 'Топ легенды', period: 'past_3_hours',
+  availablePeriods: ['past_3_hours', 'past_day'], currentPatchPeriod: null, coin: 'on_coin', items: [],
+  ...readStandardMetaMatrixSource({
+    fetched_at: sourceUpdatedAt, expected_refresh_hours: 72, stale_after_hours: 76, stale: false,
+  }),
+});
+assert.equal(createStandardMetaEnvelope(slowShortSlice, atAge(76)).freshness, 'fresh');
+const overdue = createStandardMetaEnvelope(slowShortSlice, atAge(77));
+assert.equal(overdue.freshness, 'stale', 'a cached upstream false does not outlive its own cutoff');
+assert.equal(overdue.data.period, 'past_3_hours');
+assert.equal(overdue.data.rank, 'top_legend');
+assert.equal(overdue.data.coin, 'on_coin');
+assert.deepEqual(overdue.data.items, [], 'an empty short rank/coin slice is still available');
+
+for (const sourceFreshness of [
+  undefined,
+  { stale: 'true', expected_refresh_hours: '24', stale_after_hours: 28 },
+  { expected_refresh_hours: 24 },
+  { expected_refresh_hours: 72, stale_after_hours: 24 },
+  { expected_refresh_hours: 12, stale_after_hours: Infinity },
+]) {
+  const legacy = candidate({ sourceFreshness });
+  assert.equal(createStandardMetaEnvelope(legacy, atAge(7)).freshness, 'fresh');
+  assert.equal(createStandardMetaEnvelope(legacy, atAge(8)).freshness, 'aging');
+  assert.equal(createStandardMetaEnvelope(legacy, atAge(19)).freshness, 'aging');
+  assert.equal(createStandardMetaEnvelope(legacy, atAge(20)).freshness, 'stale');
+}
+for (const fetched_at of [undefined, 'not a date', 2026]) {
+  assert.throws(() => readStandardMetaMatrixSource({ fetched_at, stale: false }), /timestamp is invalid/);
+}
+assert.equal(createStandardMetaEnvelope(candidate({
+  sourceFreshness: { expected_refresh_hours: 12, stale_after_hours: 16, stale: true },
+}), atAge(1)).freshness, 'stale', 'an explicit stale flag cannot be cleared by local age');
+assert.deepEqual(parseStandardMetaEnvelope(JSON.parse(JSON.stringify(envelope)), atAge(25)), envelope,
+  'an older serialized v1 envelope remains readable as the snapshot it was');
+
 assert.deepEqual(readStandardMetaPublication({
   fetched_at: sourceUpdatedAt,
   publication: {
