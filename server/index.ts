@@ -127,6 +127,7 @@ import {
   selectStandardMetaCandidate,
   type StandardMetaPublication,
 } from './standardMetaDataset.js';
+import { readStandardMetaMatrixSource } from './standardMetaSourceFreshness.js';
 import {
   deckviewPreviewCacheKey,
   deckviewPreviewConfigFromEnv,
@@ -5755,10 +5756,7 @@ async function readStandardMetaSlice(
     fetchDataset(`v1/hsguru/meta?${query}`, 20_000),
     getStandardArchetypeTranslations(now),
   ]);
-  const sourceUpdatedAt = payload?.meta?.fetched_at ?? null;
-  if (!sourceUpdatedAt || !Number.isFinite(Date.parse(sourceUpdatedAt))) {
-    throw new Error('HSGuru matrix timestamp is invalid');
-  }
+  const source = readStandardMetaMatrixSource(payload?.meta);
   const rows = Array.isArray(payload?.data?.items) ? payload.data.items : [];
   const availablePeriods = (Array.isArray(payload?.meta?.available_periods)
     ? payload.meta.available_periods
@@ -5772,7 +5770,7 @@ async function readStandardMetaSlice(
     : currentPatchPeriod;
   const data = {
     publicationMode: 'stable' as const,
-    publishedAt: sourceUpdatedAt,
+    publishedAt: source.updatedAt,
     format,
     formatLabel: STANDARD_META_FORMAT_LABEL[format],
     rank,
@@ -5787,7 +5785,7 @@ async function readStandardMetaSlice(
     sourceId: 'hsguru_meta_matrix',
     sourceUrl: String(payload?.data?.source_url ?? ''),
     translationSource: translations.source,
-    updatedAt: sourceUpdatedAt,
+    ...source,
     items: disambiguateArchetypeLabels(rows.flatMap((row: any) => {
       const archetype = String(row?.archetype ?? '').trim().replace(/\s+/g, ' ');
       if (!archetype) return [];
