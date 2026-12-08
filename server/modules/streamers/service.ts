@@ -3,7 +3,7 @@ import { createLadderLookup, ladderMode } from './ladder.js';
 import {
   metaCount, parseLiveStream, parseProfile, parseRows, parseSummary, parseDeck, record, type ArchetypeNamer,
 } from './parsing.js';
-import type { StreamerDeck, StreamerFilters, StreamerPage, StreamerSummary, StreamersFilters, StreamersPage, StreamerWeek } from './types.js';
+import type { StreamerDeck, StreamerFilters, StreamerLive, StreamerPage, StreamerSummary, StreamersFilters, StreamersPage, StreamerWeek } from './types.js';
 import { streamerWeek } from './week.js';
 
 export const STREAMERS_PAGE_SIZE = 24;
@@ -60,8 +60,16 @@ function withoutLiveDeck(deck: StreamerDeck): StreamerDeck {
   return deck.onStream ? { ...deck, onStream: false } : deck;
 }
 
-function withoutLive<T extends StreamerSummary>(streamer: T): T {
-  return { ...streamer, live: null, recentDecks: streamer.recentDecks.map(withoutLiveDeck) };
+function sameBroadcast(previous: StreamerLive | null, current: StreamerLive | null): boolean {
+  return previous?.startedAt != null && current?.startedAt != null
+    && current.startedAt === previous.startedAt && current.streamUrl === previous.streamUrl;
+}
+
+function observedStreamer<T extends StreamerSummary>(streamer: T, live: StreamerLive | null): T {
+  return {
+    ...streamer, live,
+    recentDecks: sameBroadcast(streamer.live, live) ? streamer.recentDecks : streamer.recentDecks.map(withoutLiveDeck),
+  };
 }
 
 function createLiveReader(
@@ -80,7 +88,10 @@ function createLiveReader(
       if (data.length === 0 && meta.stale !== false) return null;
       const streams = data.map(row => parseLiveStream(row, name)).filter(row => row !== null);
       if (data.length && !streams.length) return null;
-      return { streams, verifiedEmpty: meta.stale === false && data.length === 0, expiresAt: now() + ttlMs };
+      return {
+        streams, bySlug: new Map(streams.map(stream => [stream.slug ?? stream.login, stream.live])),
+        expiresAt: now() + ttlMs,
+      };
     } catch (error) {
       onError?.(LIVE_PATH, error);
       return null;
@@ -92,7 +103,7 @@ function createLiveReader(
   });
   return async () => {
     const live = await observation.load(LIVE_PATH, readLive).catch(() => null);
-    return live && live.expiresAt >= now() ? live : null;
+    return live && live.expiresAt > now() ? live : null;
   };
 }
 
@@ -181,12 +192,16 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
       const catalog = filters.query ? searches.load(`${key}|${filters.query.toLowerCase()}`, () => readList(filters, at))
         : lists.load(key, () => readList(filters, at));
       const [page, observation] = await Promise.all([catalog, loadLive()]);
+      const streamers = page.streamers.map(row => observedStreamer(row, observation?.bySlug.get(row.slug) ?? null));
+      const verifiedEmpty = observation?.streams.length === 0;
+      const liveFilterUnverified = filters.live && !verifiedEmpty && streamers.some(row => row.live === null);
       return {
         ...page,
         live: at === 0 ? observation?.streams ?? [] : [],
-        liveStatus: observation ? 'fresh' : 'unavailable',
+        liveStatus: observation && !liveFilterUnverified ? 'fresh' : 'unavailable',
         liveExpiresAt: observation?.expiresAt ?? null,
-        streamers: !observation || observation.verifiedEmpty ? page.streamers.map(withoutLive) : page.streamers,
+        streamers: filters.live && verifiedEmpty ? [] : streamers,
+        total: filters.live && verifiedEmpty ? 0 : page.total,
       };
     },
     async loadStreamer(slug: string, filters: StreamerFilters, offset = 0): Promise<StreamerPage> {
@@ -195,9 +210,12 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
         pages.load(`${slug}|${filters.format ?? '*'}|${filters.classKey ?? '*'}|${at}`, () => readStreamer(slug, filters, at)),
         loadLive(),
       ]);
-      return !observation || observation.verifiedEmpty
-        ? { ...page, liveExpiresAt: observation?.expiresAt ?? null, streamer: withoutLive(page.streamer), decks: page.decks.map(withoutLiveDeck) }
-        : { ...page, liveExpiresAt: observation.expiresAt };
+      const live = observation?.bySlug.get(page.streamer.slug) ?? null;
+      return {
+        ...page, liveExpiresAt: observation?.expiresAt ?? null,
+        streamer: observedStreamer(page.streamer, live),
+        decks: sameBroadcast(page.streamer.live, live) ? page.decks : page.decks.map(withoutLiveDeck),
+      };
     },
   };
 }

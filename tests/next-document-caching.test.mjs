@@ -43,6 +43,11 @@ test('cookie-dependent, account, API and prerendered documents keep their own ca
   }
 });
 
+test('live streamer documents and their RSC responses never opt in to anonymous edge caching', () => {
+  assert.equal(cached('/streamers/'), false);
+  assert.equal(cached('/streamers/nohandsgamer/'), false);
+});
+
 test('the home page is public, its login query is the account page', () => {
   assert.equal(isPublicHomeDocument('/', new URLSearchParams('')), true);
   assert.equal(isPublicHomeDocument('/', new URLSearchParams('utm_source=x')), true);

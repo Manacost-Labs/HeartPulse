@@ -122,7 +122,7 @@ test('the service reads the catalog with live streams once and caches each slice
   assert.deepEqual(next.live, [], 'the next portion does not repeat the live strip');
   assert.equal(calls.filter(call => call.includes('/streaming-now')).length, 1, 'slices share one live observation');
   time = 61_000;
-  assert.equal((await service.loadList(wildMage)).streamers, page.streamers, 'an expired catalog slice is served at once');
+  assert.deepEqual((await service.loadList(wildMage)).streamers, page.streamers, 'an expired catalog slice is served at once');
   assert.equal(calls.filter(call => call.includes('format=wild')).length, 2, 'while one background read refreshes it');
   await service.loadList({ ...ALL, language: 'ru', live: true, query: 'Jostik', sort: 'rank' });
   assert.ok(calls.includes('/v1/hsguru/streamers?days=30&limit=24&offset=0&decks=8&sort=rank&language=ru&live=true&q=Jostik'));
@@ -174,7 +174,8 @@ test('a successful empty observation is fresh, and a legacy payload still return
   const legacy = upstream({ '/v1/hsguru/streaming-now': { data: FIXTURE.streamingNow.data } });
   const legacyPage = await createStreamersService({ baseUrl: 'https://hs.test', fetchJson: legacy.fetchJson }).loadList(ALL);
   assert.equal(legacyPage.live.length, 4);
-  assert.equal(legacyPage.streamers[0].live?.streamUrl, 'https://www.twitch.tv/moquaitv');
+  assert.equal(legacyPage.streamers.find(streamer => streamer.slug === 'ramses')?.live?.streamUrl, 'https://www.twitch.tv/ramses');
+  assert.equal(legacyPage.streamers.find(streamer => streamer.slug === 'moquaitv')?.live, null);
 });
 
 test('an empty response without freshness metadata does not confirm that nobody is live', async () => {
@@ -212,6 +213,57 @@ test('a saved page past the live deadline keeps profiles, decks and VODs only', 
   assert.equal(savedProfile.streamer.name, profile.streamer.name);
   assert.equal(savedProfile.streamer.live, null);
   assert.equal(savedProfile.decks[0].vodUrl, profile.decks[0].vodUrl);
+});
+
+test('a saved legacy copy cannot present live flags without a replay deadline', async () => {
+  const { withUnexpiredLiveData } = await import('../src/modules/streamers/model/streamersView.js');
+  const { fetchJson } = upstream();
+  const service = createStreamersService({ baseUrl: 'https://hs.test', fetchJson, now: () => 10_000 });
+  const legacy = await service.loadList(ALL);
+  delete legacy.liveExpiresAt;
+  delete legacy.liveStatus;
+  const page = withUnexpiredLiveData(legacy, 300_000);
+  assert.equal(page.liveStatus, 'unavailable');
+  assert.deepEqual(page.live, []);
+  assert.ok(page.streamers.every(streamer => streamer.live === null));
+  assert.equal(page.streamers[0].recentDecks[0].archetype, 'Thief Priest');
+});
+
+test('one newly confirmed channel cannot renew cached flags of other channels', async () => {
+  let time = 0;
+  const former = [
+    { ...FIXTURE.streamers.data[0].live, display_name: 'MoquaiTV', login: 'moquaitv', streamer: { slug: 'moquaitv' } },
+    { ...FIXTURE.streamers.data[0].live, display_name: 'NoHandsGamer', login: 'nohandsgamer',
+      stream_url: 'https://www.twitch.tv/nohandsgamer', streamer: { slug: 'nohandsgamer' } },
+  ];
+  const { fetchJson } = upstream({
+    '/v1/hsguru/streamers/nohandsgamer': {
+      ...FIXTURE.streamer, data: { ...FIXTURE.streamer.data, live: former[1], last_deck: { ...FIXTURE.streamerDecks.data[0], on_current_stream: true } },
+    },
+  });
+  const service = createStreamersService({
+    baseUrl: 'https://hs.test', now: () => time, fetchJson: async url => {
+      const path = new URL(url).pathname;
+      if (path === '/v1/hsguru/streaming-now') {
+        return { ...FIXTURE.streamingNow, data: time === 0 ? former : FIXTURE.streamingNow.data.slice(0, 1) };
+      }
+      if (time > 0 && path.startsWith('/v1/hsguru/streamers')) throw new Error('catalog refresh failed');
+      return fetchJson(url);
+    },
+  });
+  const warm = await service.loadList(ALL);
+  const warmProfile = await service.loadStreamer('nohandsgamer', ALL);
+  assert.equal(warm.streamers[0].live?.streamUrl, former[0].stream_url);
+  assert.equal(warmProfile.streamer.live?.streamUrl, former[1].stream_url);
+  time = 61_000;
+  const list = await service.loadList(ALL);
+  const profile = await service.loadStreamer('nohandsgamer', ALL);
+  assert.deepEqual(list.live.map(stream => stream.login), ['reqvam']);
+  assert.equal(list.streamers[0].live, null);
+  assert.equal(list.streamers[0].recentDecks[0].onStream, false);
+  assert.equal(profile.streamer.live, null);
+  assert.equal(profile.streamer.recentDecks[0].onStream, false);
+  assert.equal(profile.decks[0].vodUrl, warmProfile.decks[0].vodUrl);
 });
 
 test('an unverified live flag on a known profile does not hide decks or VODs', async () => {
