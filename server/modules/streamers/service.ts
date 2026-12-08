@@ -1,9 +1,9 @@
 import { createMetaSliceCache } from '../constructedArchetypes/public.js';
 import { createLadderLookup, ladderMode } from './ladder.js';
 import {
-  metaCount, parseLiveStream, parseProfile, parseRows, parseSummary, parseDeck, type ArchetypeNamer,
+  metaCount, parseLiveStream, parseProfile, parseRows, parseSummary, parseDeck, record, type ArchetypeNamer,
 } from './parsing.js';
-import type { StreamerFilters, StreamerPage, StreamersFilters, StreamersPage, StreamerWeek } from './types.js';
+import type { StreamerDeck, StreamerFilters, StreamerPage, StreamerSummary, StreamersFilters, StreamersPage, StreamerWeek } from './types.js';
 import { streamerWeek } from './week.js';
 
 export const STREAMERS_PAGE_SIZE = 24;
@@ -11,6 +11,7 @@ export const STREAMER_DECKS_PAGE_SIZE = 30;
 /** Стримеры, игравшие за этот срок; остальные — только на своих страницах. */
 const ACTIVE_DAYS = 30;
 const LIVE_LIMIT = 60;
+const LIVE_PATH = '/v1/hsguru/streaming-now';
 const MAX_OFFSET = 5_000;
 const WEEK_DAYS = 7;
 const WEEK_DECKS = 200;
@@ -55,6 +56,45 @@ function filterQuery(filters: StreamerFilters, query: URLSearchParams): URLSearc
   return query;
 }
 
+function withoutLiveDeck(deck: StreamerDeck): StreamerDeck {
+  return deck.onStream ? { ...deck, onStream: false } : deck;
+}
+
+function withoutLive<T extends StreamerSummary>(streamer: T): T {
+  return { ...streamer, live: null, recentDecks: streamer.recentDecks.map(withoutLiveDeck) };
+}
+
+function createLiveReader(
+  base: string,
+  fetchJson: NonNullable<StreamersServiceDependencies['fetchJson']>,
+  namer: () => Promise<ArchetypeNamer>,
+  { ttlMs = 60_000, now = Date.now, onError }: StreamersServiceDependencies,
+) {
+  async function readLive() {
+    try {
+      const [name, payload] = await Promise.all([namer(), fetchJson(`${base}${LIVE_PATH}?limit=${LIVE_LIMIT}`)]);
+      const { data, meta: rawMeta } = record(payload);
+      const meta = record(rawMeta);
+      if ((meta.stale !== undefined && meta.stale !== false) || meta.observed_at === null) return null;
+      if (!Array.isArray(data)) throw new Error('streamers: live response without data');
+      const streams = data.map(row => parseLiveStream(row, name)).filter(row => row !== null);
+      if (data.length && !streams.length) return null;
+      return { streams, verifiedEmpty: meta.stale === false && data.length === 0, expiresAt: now() + ttlMs };
+    } catch (error) {
+      onError?.(LIVE_PATH, error);
+      return null;
+    }
+  }
+  // Unlike catalog slices, a live observation cannot fall back to an expired value.
+  const observation = createMetaSliceCache<Awaited<ReturnType<typeof readLive>>>({
+    ttlMs, staleMs: 0, timeoutMs: 15_000, now, onRefreshError: onError,
+  });
+  return async () => {
+    const live = await observation.load(LIVE_PATH, readLive).catch(() => null);
+    return live && live.expiresAt >= now() ? live : null;
+  };
+}
+
 /**
  * Страницы «Стримеры» и «Стример» из hs-data-api. hs-data-api обновляет
  * эфиры каждые пять минут, поэтому срез живёт минуту; истёкший срез
@@ -74,27 +114,24 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
     ttlMs: dependencies.ttlMs ?? 60_000, staleMs: 10 * 60_000, retryMs: 30_000, timeoutMs: 15_000,
     now: dependencies.now, onRefreshError: dependencies.onError,
   });
-  const lists = cache<StreamersPage>();
-  const searches = cache<StreamersPage>();
+  type CatalogSlice = Omit<StreamersPage, 'live' | 'liveStatus'>;
+  const lists = cache<CatalogSlice>();
+  const searches = cache<CatalogSlice>();
   const pages = cache<StreamerPage>();
   const ladders = createLadderLookup({ base, fetchJson, now: dependencies.now, onError: dependencies.onError });
+  const loadLive = createLiveReader(base, fetchJson, namer, dependencies);
 
-  async function readList(filters: StreamersFilters, offset: number): Promise<StreamersPage> {
+  async function readList(filters: StreamersFilters, offset: number): Promise<CatalogSlice> {
     const query = filterQuery(filters, new URLSearchParams({
       days: String(ACTIVE_DAYS), limit: String(STREAMERS_PAGE_SIZE), offset: String(offset), decks: '8', sort: filters.sort,
     }));
     if (filters.language) query.set('language', filters.language);
     if (filters.live) query.set('live', 'true');
     if (filters.query) query.set('q', filters.query);
-    const [name, list, live] = await Promise.all([
-      namer(),
-      fetchJson(`${base}/v1/hsguru/streamers?${query}`),
-      offset === 0 ? fetchJson(`${base}/v1/hsguru/streaming-now?limit=${LIVE_LIMIT}`) : null,
-    ]);
+    const [name, list] = await Promise.all([namer(), fetchJson(`${base}/v1/hsguru/streamers?${query}`)]);
     const streamers = parseRows(list, row => parseSummary(row, name));
     const places = await ladders.current(streamers.map(streamer => streamer.name), ladderMode(filters.format), LADDER_BUDGET_MS);
     return {
-      live: live ? parseRows(live, row => parseLiveStream(row, name)) : [],
       streamers: streamers.map(streamer => ({ ...streamer, ladder: places.get(streamer.name.toLowerCase()) ?? null })),
       total: metaCount(list), offset, filters,
     };
@@ -135,17 +172,30 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
   }
 
   return {
-    loadList(filters: StreamersFilters, offset = 0): Promise<StreamersPage> {
+    async loadList(filters: StreamersFilters, offset = 0): Promise<StreamersPage> {
       const at = Math.min(Math.max(0, offset), MAX_OFFSET);
       const key = [filters.format ?? '*', filters.classKey ?? '*', filters.language ?? '*', filters.live ? 'live' : '*', filters.sort, at].join('|');
-      if (!filters.query) return lists.load(key, () => readList(filters, at));
       // Поиск — свободный текст: его срезы не копятся без предела.
-      if (searches.stats().entries >= MAX_SEARCH_SLICES) searches.clear();
-      return searches.load(`${key}|${filters.query.toLowerCase()}`, () => readList(filters, at));
+      if (filters.query && searches.stats().entries >= MAX_SEARCH_SLICES) searches.clear();
+      const catalog = filters.query ? searches.load(`${key}|${filters.query.toLowerCase()}`, () => readList(filters, at))
+        : lists.load(key, () => readList(filters, at));
+      const [page, observation] = await Promise.all([catalog, loadLive()]);
+      return {
+        ...page,
+        live: at === 0 ? observation?.streams ?? [] : [],
+        liveStatus: observation ? 'fresh' : 'unavailable',
+        streamers: !observation || observation.verifiedEmpty ? page.streamers.map(withoutLive) : page.streamers,
+      };
     },
-    loadStreamer(slug: string, filters: StreamerFilters, offset = 0): Promise<StreamerPage> {
+    async loadStreamer(slug: string, filters: StreamerFilters, offset = 0): Promise<StreamerPage> {
       const at = Math.min(Math.max(0, offset), MAX_OFFSET);
-      return pages.load(`${slug}|${filters.format ?? '*'}|${filters.classKey ?? '*'}|${at}`, () => readStreamer(slug, filters, at));
+      const [page, observation] = await Promise.all([
+        pages.load(`${slug}|${filters.format ?? '*'}|${filters.classKey ?? '*'}|${at}`, () => readStreamer(slug, filters, at)),
+        loadLive(),
+      ]);
+      return !observation || observation.verifiedEmpty
+        ? { ...page, streamer: withoutLive(page.streamer), decks: page.decks.map(withoutLiveDeck) }
+        : page;
     },
   };
 }

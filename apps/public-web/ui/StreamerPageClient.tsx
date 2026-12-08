@@ -9,7 +9,8 @@ import { navigate } from './navigation';
 import { useStreamersData } from './useStreamersData';
 
 const merge = (shown: StreamerPage, next: StreamerPage): StreamerPage => ({
-  ...shown, week: shown.week ?? next.week, decks: [...shown.decks, ...next.decks.filter(deck => !shown.decks.some(row => row.deckId === deck.deckId && row.format === deck.format))],
+  ...shown, streamer: next.streamer, week: shown.week ?? next.week,
+  decks: [...shown.decks, ...next.decks.filter(deck => !shown.decks.some(row => row.deckId === deck.deckId && row.format === deck.format))],
   total: next.total,
 });
 const shown = (page: StreamerPage) => page.decks.length;

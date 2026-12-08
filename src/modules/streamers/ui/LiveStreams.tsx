@@ -33,7 +33,7 @@ function LiveStreamRow({ stream, eager }: { stream: LiveStream; eager: boolean }
  * Кто сейчас стримит Hearthstone, по числу зрителей; колода — та, что сыграна
  * в этом эфире. Язык выбирают в фильтрах каталога: один выбор на страницу.
  */
-export function LiveStreams({ streams, russianOnly }: { streams: LiveStream[]; russianOnly: boolean }) {
+export function LiveStreams({ streams, russianOnly, unavailable }: { streams: LiveStream[]; russianOnly: boolean; unavailable: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const visible = useMemo(() => visibleLiveStreams(streams, russianOnly), [streams, russianOnly]);
   const shown = expanded ? visible : visible.slice(0, LIVE_PREVIEW_COUNT);
@@ -41,11 +41,13 @@ export function LiveStreams({ streams, russianOnly }: { streams: LiveStream[]; r
   return <section className="streamers-section streamers-section--live" aria-labelledby="streamers-live-title">
     <header className="streamers-section__heading streamers-section__heading--row">
       <h2 id="streamers-live-title">Сейчас в эфире</h2>
-      {visible.length > shown.length
+      {!unavailable && visible.length > shown.length
         ? <button type="button" className="streamers-chip streamers-live__all" onClick={() => setExpanded(true)}>Показать все {visible.length}</button>
         : null}
     </header>
-    {shown.length
+    {unavailable
+      ? <p className="streamers-empty" role="status">Не удалось проверить, кто сейчас в эфире.</p>
+      : shown.length
       ? <ul className="streamers-live" aria-label="Трансляции Hearthstone по числу зрителей">
         {shown.map((stream, index) => <LiveStreamRow key={stream.login} stream={stream} eager={index < 4} />)}
       </ul>

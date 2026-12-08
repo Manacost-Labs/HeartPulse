@@ -10,7 +10,10 @@ import { navigate } from './navigation';
 import { useStreamersData } from './useStreamersData';
 
 const merge = (shown: StreamersPage, next: StreamersPage): StreamersPage => ({
-  ...shown, streamers: [...shown.streamers, ...next.streamers.filter(item => !shown.streamers.some(row => row.slug === item.slug))], total: next.total,
+  ...shown,
+  ...(next.liveStatus === 'unavailable' ? { liveStatus: next.liveStatus, live: [] } : {}),
+  streamers: [...shown.streamers, ...next.streamers.filter(item => !shown.streamers.some(row => row.slug === item.slug))],
+  total: next.total,
 });
 const shown = (page: StreamersPage) => page.streamers.length;
 
