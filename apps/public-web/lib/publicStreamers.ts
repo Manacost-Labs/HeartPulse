@@ -1,6 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
-import { isStreamerPage, isStreamersPage, type StreamerPage, type StreamersPage } from '@/src/modules/streamers/public';
+import { isStreamerPage, isStreamersPage, withUnexpiredLiveData, type StreamerPage, type StreamersPage } from '@/src/modules/streamers/public';
 import { readPublicJson, type PublicPayloadCheck } from './firstPaintStore';
 import { STREAMERS_PATH, streamerPath } from './publicDataPaths';
 import { isPublicDataMissing } from './publicCatalogCache';
@@ -31,13 +31,13 @@ async function readStatus(path: string, check: PublicPayloadCheck): Promise<{ va
 /** Каталог стримеров, прочитанный анонимно один раз на запрос (метаданные и страница). */
 export const loadPublicStreamers = cache(async (): Promise<PublicStreamers> => {
   const { value, status } = await readStatus(STREAMERS_PATH, isStreamersPage);
-  const page = isStreamersPage(value) ? value : null;
+  const page = isStreamersPage(value) ? withUnexpiredLiveData(value) : null;
   return { page, unavailable: !page && status >= 500 };
 });
 
 /** Страница стримера; `missing` — у HSGuru нет такого стримера (404). */
 export const loadPublicStreamer = cache(async (slug: string): Promise<PublicStreamer> => {
   const { value, status } = await readStatus(streamerPath(slug), isStreamerPage);
-  const page = isStreamerPage(value) ? value : null;
+  const page = isStreamerPage(value) ? withUnexpiredLiveData(value) : null;
   return { page, missing: status === 404, unavailable: !page && status >= 500 };
 });

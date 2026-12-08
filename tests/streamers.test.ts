@@ -177,6 +177,43 @@ test('a successful empty observation is fresh, and a legacy payload still return
   assert.equal(legacyPage.streamers[0].live?.streamUrl, 'https://www.twitch.tv/moquaitv');
 });
 
+test('an empty response without freshness metadata does not confirm that nobody is live', async () => {
+  const { fetchJson } = upstream({ '/v1/hsguru/streaming-now': { data: [] } });
+  const page = await createStreamersService({ baseUrl: 'https://hs.test', fetchJson }).loadList(ALL);
+  assert.equal(page.liveStatus, 'unavailable');
+  assert.equal(page.streamers[0].live, null);
+});
+
+test('catalog and profile publish the same deadline for replaying a live observation', async () => {
+  const { fetchJson } = upstream();
+  const service = createStreamersService({ baseUrl: 'https://hs.test', fetchJson, now: () => 10_000 });
+  const catalog = await service.loadList(ALL);
+  const profile = await service.loadStreamer('nohandsgamer', ALL);
+  assert.equal(catalog.liveExpiresAt, 70_000);
+  assert.equal(profile.liveExpiresAt, 70_000);
+});
+
+test('a saved page past the live deadline keeps profiles, decks and VODs only', async () => {
+  const { withUnexpiredLiveData } = await import('../src/modules/streamers/model/streamersView.js');
+  assert.equal(typeof withUnexpiredLiveData, 'function');
+  const { fetchJson } = upstream();
+  const service = createStreamersService({ baseUrl: 'https://hs.test', fetchJson, now: () => 10_000 });
+  const catalog = await service.loadList(ALL);
+  const profile = await service.loadStreamer('nohandsgamer', ALL);
+  assert.equal(withUnexpiredLiveData(catalog, 69_000), catalog);
+  const savedCatalog = withUnexpiredLiveData(catalog, 70_000);
+  assert.equal(savedCatalog.liveStatus, 'unavailable');
+  assert.deepEqual(savedCatalog.live, []);
+  assert.ok(catalog.live.length > 0, 'the saved original is not mutated');
+  assert.equal(savedCatalog.streamers[0].live, null);
+  assert.equal(savedCatalog.streamers[0].recentDecks[0].onStream, false);
+  assert.equal(savedCatalog.streamers[0].slug, catalog.streamers[0].slug);
+  const savedProfile = withUnexpiredLiveData(profile, 70_000);
+  assert.equal(savedProfile.streamer.name, profile.streamer.name);
+  assert.equal(savedProfile.streamer.live, null);
+  assert.equal(savedProfile.decks[0].vodUrl, profile.decks[0].vodUrl);
+});
+
 test('an unverified live flag on a known profile does not hide decks or VODs', async () => {
   const rawDeck = { ...FIXTURE.streamerDecks.data[0], on_current_stream: true };
   const { fetchJson } = upstream({
@@ -213,7 +250,7 @@ test('the router validates filters and maps upstream outcomes to statuses', asyn
   try {
     const list = await fetch(`${base}/streamers?format=standard`);
     assert.equal(list.status, 200);
-    assert.match(list.headers.get('cache-control') ?? '', /max-age=60/);
+    assert.equal(list.headers.get('cache-control'), 'no-store');
     const body = await list.json() as StreamersPage;
     assert.ok(isStreamersPage(body));
     assert.equal((await fetch(`${base}/streamers?format=battlegrounds`)).status, 400);

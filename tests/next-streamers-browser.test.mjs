@@ -40,7 +40,7 @@ test('the streamers pages render live streams, streamer cards and one streamer w
   try {
     const api = await fetch(`${pilot.origin}/api/streamers`);
     assert.equal(api.status, 200);
-    assert.match(api.headers.get('cache-control') ?? '', /max-age=60/);
+    assert.equal(api.headers.get('cache-control'), 'no-store');
     assert.equal((await fetch(`${pilot.origin}/api/streamers/nobody`)).status, 404);
 
     await (await fetch(`${pilot.origin}/streamers/`)).text();

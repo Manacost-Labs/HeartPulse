@@ -77,6 +77,7 @@ function createLiveReader(
       const meta = record(rawMeta);
       if ((meta.stale !== undefined && meta.stale !== false) || meta.observed_at === null) return null;
       if (!Array.isArray(data)) throw new Error('streamers: live response without data');
+      if (data.length === 0 && meta.stale !== false) return null;
       const streams = data.map(row => parseLiveStream(row, name)).filter(row => row !== null);
       if (data.length && !streams.length) return null;
       return { streams, verifiedEmpty: meta.stale === false && data.length === 0, expiresAt: now() + ttlMs };
@@ -114,7 +115,7 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
     ttlMs: dependencies.ttlMs ?? 60_000, staleMs: 10 * 60_000, retryMs: 30_000, timeoutMs: 15_000,
     now: dependencies.now, onRefreshError: dependencies.onError,
   });
-  type CatalogSlice = Omit<StreamersPage, 'live' | 'liveStatus'>;
+  type CatalogSlice = Omit<StreamersPage, 'live' | 'liveStatus' | 'liveExpiresAt'>;
   const lists = cache<CatalogSlice>();
   const searches = cache<CatalogSlice>();
   const pages = cache<StreamerPage>();
@@ -184,6 +185,7 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
         ...page,
         live: at === 0 ? observation?.streams ?? [] : [],
         liveStatus: observation ? 'fresh' : 'unavailable',
+        liveExpiresAt: observation?.expiresAt ?? null,
         streamers: !observation || observation.verifiedEmpty ? page.streamers.map(withoutLive) : page.streamers,
       };
     },
@@ -194,8 +196,8 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
         loadLive(),
       ]);
       return !observation || observation.verifiedEmpty
-        ? { ...page, streamer: withoutLive(page.streamer), decks: page.decks.map(withoutLiveDeck) }
-        : page;
+        ? { ...page, liveExpiresAt: observation?.expiresAt ?? null, streamer: withoutLive(page.streamer), decks: page.decks.map(withoutLiveDeck) }
+        : { ...page, liveExpiresAt: observation.expiresAt };
     },
   };
 }

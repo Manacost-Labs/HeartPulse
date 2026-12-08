@@ -5,8 +5,8 @@ import type { StreamerFilters, StreamersFilters } from './types.js';
 
 export type StreamersRouterDependencies = Pick<ReturnType<typeof createStreamersService>, 'loadList' | 'loadStreamer'>;
 
-// Эфиры меняются каждые пять минут: минута в браузере и на краю, ещё две — устаревшее.
-const PUBLIC_CACHE = 'public, max-age=60, stale-while-revalidate=120';
+// The internal catalog cache can retain decks, but an edge must not replay live flags.
+const PUBLIC_CACHE = 'no-store';
 
 function filters(request: Request): StreamerFilters | null {
   const { format, class: classKey } = request.query;

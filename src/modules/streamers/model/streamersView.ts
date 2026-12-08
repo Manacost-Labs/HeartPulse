@@ -1,5 +1,5 @@
 import type {
-  LiveStream, StreamerDeck, StreamerFacet, StreamerFilters, StreamerFormat, StreamerLadder, StreamerPage, StreamersFilters, StreamersPage,
+  LiveStream, StreamerDeck, StreamerFacet, StreamerFilters, StreamerFormat, StreamerLadder, StreamerPage, StreamersFilters, StreamersPage, StreamerSummary,
 } from './types';
 
 export const STREAMER_CLASS_LABELS: Readonly<Record<string, string>> = {
@@ -205,4 +205,18 @@ export function isStreamersPage(value: unknown): value is StreamersPage {
 export function isStreamerPage(value: unknown): value is StreamerPage {
   return isObject(value) && isObject(value.streamer) && typeof value.streamer.slug === 'string'
     && Array.isArray(value.decks) && typeof value.total === 'number' && isObject(value.filters);
+}
+
+/** Strip expired observation data without changing the saved catalog or VODs. */
+export function withUnexpiredLiveData<T extends StreamersPage | StreamerPage>(page: T, now = Date.now()): T {
+  const deadline = page.liveExpiresAt;
+  if (deadline === undefined || (typeof deadline === 'number' && Number.isFinite(deadline) && deadline > now)) return page;
+  const deckWithoutLive = (deck: StreamerDeck) => deck.onStream ? { ...deck, onStream: false } : deck;
+  const streamerWithoutLive = <S extends StreamerSummary>(streamer: S): S => ({
+    ...streamer, live: null, recentDecks: streamer.recentDecks.map(deckWithoutLive),
+  });
+  if ('streamer' in page) {
+    return { ...page, streamer: streamerWithoutLive(page.streamer), decks: page.decks.map(deckWithoutLive) };
+  }
+  return { ...page, live: [], liveStatus: 'unavailable', streamers: page.streamers.map(streamerWithoutLive) };
 }
