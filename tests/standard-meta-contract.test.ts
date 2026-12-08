@@ -128,6 +128,7 @@ for (const sourceFreshness of [
   { stale: 'true', expected_refresh_hours: '24', stale_after_hours: 28 },
   { expected_refresh_hours: 24 },
   { expected_refresh_hours: 72, stale_after_hours: 24 },
+  { expected_refresh_hours: 12, stale_after_hours: 76 },
   { expected_refresh_hours: 12, stale_after_hours: Infinity },
 ]) {
   const legacy = candidate({ sourceFreshness });

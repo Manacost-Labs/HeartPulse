@@ -33,7 +33,7 @@ export function standardMetaFreshness(source: unknown, updatedAt: string, now: n
   const cadence = meta?.expected_refresh_hours;
   const cutoff = meta?.stale_after_hours;
   if ((cadence === 12 || cadence === 24 || cadence === 72)
-    && typeof cutoff === 'number' && cutoff >= cadence && cutoff <= Number.MAX_SAFE_INTEGER / HOUR_MS) {
+    && cutoff === cadence + 4) {
     // The provider includes its operational margin in the freshness window.
     return now - Date.parse(updatedAt) > cutoff * HOUR_MS ? 'stale' : 'fresh';
   }
