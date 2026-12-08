@@ -444,8 +444,8 @@ const DATA_PAGES = [
   { path: '/cosmetics/', minWords: 270, text: 'Облик героя номер 0' },
   { path: '/cosmetics/heroes/', minWords: 270, text: 'Облик героя номер 0' },
   { path: '/cosmetics/coins/', minWords: 180, text: 'Coin 23' },
-  { path: '/streamers/', minWords: 250, text: 'reqvam' },
-  { path: '/streamers/nohandsgamer/', minWords: 300, text: 'NoHandsGamer' },
+  { path: '/streamers/', minWords: 250, text: 'reqvam', edgeCache: null },
+  { path: '/streamers/nohandsgamer/', minWords: 300, text: 'NoHandsGamer', edgeCache: null },
   { path: '/standard/archetypes/', minWords: 700, text: 'Архетип fixture-0' },
   { path: '/standard/fun-decks/', minWords: 330, text: 'Колода FREE_DECK_A' },
 ];
@@ -479,7 +479,13 @@ test('a data page is served with its data while Express is slow, down, and after
     for (const page of DATA_PAGES) {
       const answer = await timed(`${next.origin}${page.path}`);
       expectPage(answer, page, 'with an Express that answers in 3 s');
-      if (page.path !== '/') assert.equal(answer.response.headers.get('x-hearthpulse-edge-cache'), 'anonymous', `${page.path} is a full page`);
+      if (page.path !== '/') {
+        const expectedEdgeCache = page.edgeCache === null ? null : 'anonymous';
+        assert.equal(answer.response.headers.get('x-hearthpulse-edge-cache'), expectedEdgeCache, `${page.path} edge cache`);
+        if (expectedEdgeCache === null) {
+          assert.match(answer.response.headers.get('cache-control') ?? '', /\bno-store\b/, `${page.path} live labels must not enter shared caches`);
+        }
+      }
     }
 
     stand.express.setDelay(0);
