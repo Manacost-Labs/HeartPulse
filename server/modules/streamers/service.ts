@@ -101,10 +101,7 @@ function createLiveReader(
   const observation = createMetaSliceCache<Awaited<ReturnType<typeof readLive>>>({
     ttlMs, staleMs: 0, timeoutMs: 15_000, now, onRefreshError: onError,
   });
-  return async () => {
-    const live = await observation.load(LIVE_PATH, readLive).catch(() => null);
-    return live && live.expiresAt > now() ? live : null;
-  };
+  return () => observation.load(LIVE_PATH, readLive).catch(() => null);
 }
 
 /**
@@ -132,6 +129,12 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
   const pages = cache<StreamerPage>();
   const ladders = createLadderLookup({ base, fetchJson, now: dependencies.now, onError: dependencies.onError });
   const loadLive = createLiveReader(base, fetchJson, namer, dependencies);
+  const now = dependencies.now ?? Date.now;
+  async function joinCurrentObservation<T>(catalog: Promise<T>) {
+    const [page, observation] = await Promise.all([catalog, loadLive()]);
+    // The catalog or ladder can be slower than the independent live cache.
+    return [page, observation && observation.expiresAt > now() ? observation : null] as const;
+  }
 
   async function readList(filters: StreamersFilters, offset: number): Promise<CatalogSlice> {
     const query = filterQuery(filters, new URLSearchParams({
@@ -191,7 +194,7 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
       if (filters.query && searches.stats().entries >= MAX_SEARCH_SLICES) searches.clear();
       const catalog = filters.query ? searches.load(`${key}|${filters.query.toLowerCase()}`, () => readList(filters, at))
         : lists.load(key, () => readList(filters, at));
-      const [page, observation] = await Promise.all([catalog, loadLive()]);
+      const [page, observation] = await joinCurrentObservation(catalog);
       const streamers = page.streamers.map(row => observedStreamer(row, observation?.bySlug.get(row.slug) ?? null));
       const verifiedEmpty = observation?.streams.length === 0;
       const liveFilterUnverified = filters.live && !verifiedEmpty && streamers.some(row => row.live === null);
@@ -206,10 +209,9 @@ export function createStreamersService(dependencies: StreamersServiceDependencie
     },
     async loadStreamer(slug: string, filters: StreamerFilters, offset = 0): Promise<StreamerPage> {
       const at = Math.min(Math.max(0, offset), MAX_OFFSET);
-      const [page, observation] = await Promise.all([
+      const [page, observation] = await joinCurrentObservation(
         pages.load(`${slug}|${filters.format ?? '*'}|${filters.classKey ?? '*'}|${at}`, () => readStreamer(slug, filters, at)),
-        loadLive(),
-      ]);
+      );
       const live = observation?.bySlug.get(page.streamer.slug) ?? null;
       return {
         ...page, liveExpiresAt: observation?.expiresAt ?? null,

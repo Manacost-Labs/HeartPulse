@@ -266,6 +266,61 @@ test('one newly confirmed channel cannot renew cached flags of other channels', 
   assert.equal(profile.decks[0].vodUrl, warmProfile.decks[0].vodUrl);
 });
 
+for (const view of ['catalog', 'profile'] as const) {
+  test(`a live observation expiring during a slow ${view} read is not returned`, async () => {
+    let time = 0;
+    let releaseRead!: () => void;
+    let signalRead!: () => void;
+    const pending = new Promise<void>(resolve => { releaseRead = resolve; });
+    const reading = new Promise<void>(resolve => { signalRead = resolve; });
+    const stream = {
+      ...FIXTURE.streamingNow.data[0],
+      login: 'nohandsgamer',
+      stream_url: 'https://www.twitch.tv/nohandsgamer',
+      streamer: { slug: 'nohandsgamer' },
+    };
+    const lastDeck = { ...FIXTURE.streamerDecks.data[0], on_current_stream: true };
+    const { fetchJson } = upstream({
+      '/v1/hsguru/streaming-now': { ...FIXTURE.streamingNow, data: [stream, ...FIXTURE.streamingNow.data] },
+      '/v1/hsguru/streamers/nohandsgamer': {
+        ...FIXTURE.streamer,
+        data: { ...FIXTURE.streamer.data, live: stream, last_deck: lastDeck },
+      },
+    });
+    const service = createStreamersService({
+      baseUrl: 'https://hs.test', now: () => time, fetchJson: async url => {
+        const path = new URL(url).pathname;
+        if (time && path === (view === 'catalog' ? '/v1/hsguru/streamers' : '/v1/hsguru/streamers/nohandsgamer')) {
+          signalRead();
+          await pending;
+        }
+        return fetchJson(url);
+      },
+    });
+    await service.loadList(ALL);
+    time = 59_999;
+    const read = view === 'catalog'
+      ? service.loadList({ ...ALL, query: 'ramses' })
+      : service.loadStreamer('nohandsgamer', ALL);
+    await reading;
+    await new Promise<void>(resolve => setImmediate(resolve));
+    time = 60_001;
+    releaseRead();
+    const page = await read;
+
+    assert.equal(page.liveExpiresAt, null);
+    if ('streamers' in page) {
+      assert.equal(page.liveStatus, 'unavailable');
+      assert.deepEqual(page.live, []);
+      assert.ok(page.streamers.every(item => !item.live && item.recentDecks.every(deck => !deck.onStream)));
+    } else {
+      assert.equal(page.streamer.live, null);
+      assert.equal(page.streamer.recentDecks[0].onStream, false);
+      assert.ok(page.decks[0].vodUrl);
+    }
+  });
+}
+
 test('an unverified live flag on a known profile does not hide decks or VODs', async () => {
   const rawDeck = { ...FIXTURE.streamerDecks.data[0], on_current_stream: true };
   const { fetchJson } = upstream({
