@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import http from 'node:http';
 import { startCredentialBackend } from './helpers/credentialBackend.mjs';
 
@@ -13,8 +14,25 @@ const tag = token => createHash('sha256').update(`hearthpulse-viewer-session:${t
 const CHROME_WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 
 test('revoking a session ends it at once for the session check and the paywall', async () => {
-  const backend = await startCredentialBackend();
+  // Keep the real paywall and dataset route in the test, not the public
+  // provider's response time.
+  const source = http.createServer((request, response) => {
+    if (new URL(request.url, 'http://fixture').pathname !== '/v1/hsguru/matchups') {
+      return response.writeHead(404).end();
+    }
+    return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+      data: {
+        total_games: 1000,
+        archetypes: [{ archetype: 'Fixture Mage', class: 'MAGE', games: 1000, winrate: 50 }],
+        matchups: [{ archetype: 'Fixture Mage', opponent: 'Fixture Mage', games: 100, winrate: 50 }],
+      },
+    }));
+  });
+  source.listen(0, '127.0.0.1');
+  await once(source, 'listening');
+  let backend;
   try {
+    backend = await startCredentialBackend({ externalOrigin: `http://127.0.0.1:${source.address().port}` });
     const now = new Date().toISOString();
     const addUser = id => backend.database.prepare(`INSERT INTO users (id, email, name, password_hash, role, created_at, updated_at)
       VALUES (?, ?, ?, 'unused', 'user', ?, ?)`).run(id, `${id}@example.test`, id, now, now);
@@ -34,7 +52,9 @@ test('revoking a session ends it at once for the session check and the paywall',
     const me = async token => (await get('/api/auth/me', token)).json();
 
     assert.equal((await me('a2')).user?.id, 'reader');
-    assert.notEqual((await get('/api/standard/matchups', 'a2')).status, 401, 'the paywall admits the live session');
+    const matchups = await get('/api/standard/matchups', 'a2');
+    assert.equal(matchups.status, 200, 'the live session can read matchups');
+    assert.equal((await matchups.json()).rows[0]?.archetype, 'Fixture Mage');
     const row = backend.database.prepare('SELECT last_seen_at, client, region FROM sessions WHERE token_hash = ?').get(sha('a2'));
     assert.ok(row.last_seen_at > 0, 'the session check records activity');
     assert.equal(row.client, 'Chrome · Windows');
@@ -116,7 +136,11 @@ test('revoking a session ends it at once for the session check and the paywall',
     assert.equal((await me('a1')).user?.id, 'reader');
     assert.equal((await me('s1')).user?.id, 'stranger', 'another account keeps its sessions');
   } finally {
-    await backend.close();
+    try { await backend?.close(); }
+    finally {
+      source.closeAllConnections();
+      await new Promise(resolve => source.close(resolve));
+    }
   }
 });
 
