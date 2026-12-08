@@ -2,16 +2,21 @@
 
 import { PublicPageShell } from '@/src/app/shell/PublicPageShell';
 import {
-  DEFAULT_STREAMER_FILTERS, StreamersSkeleton, StreamersUnavailable, StreamerView, isStreamerPage, type StreamerPage,
+  DEFAULT_STREAMER_FILTERS, StreamersSkeleton, StreamersUnavailable, StreamerView, isStreamerPage, withUnexpiredLiveData, type StreamerPage,
 } from '@/src/modules/streamers/public';
 import { usePublicAccess } from './usePublicAccess';
 import { navigate } from './navigation';
 import { useStreamersData } from './useStreamersData';
 
-const merge = (shown: StreamerPage, next: StreamerPage): StreamerPage => ({
-  ...shown, week: shown.week ?? next.week, decks: [...shown.decks, ...next.decks.filter(deck => !shown.decks.some(row => row.deckId === deck.deckId && row.format === deck.format))],
-  total: next.total,
-});
+const merge = (shown: StreamerPage, next: StreamerPage): StreamerPage => {
+  const previous = shown.liveExpiresAt === next.liveExpiresAt
+    ? shown : withUnexpiredLiveData({ ...shown, liveExpiresAt: null });
+  return withUnexpiredLiveData({
+    ...previous, streamer: next.streamer, liveExpiresAt: next.liveExpiresAt, week: shown.week ?? next.week,
+    decks: [...previous.decks, ...next.decks.filter(deck => !shown.decks.some(row => row.deckId === deck.deckId && row.format === deck.format))],
+    total: next.total,
+  });
+};
 const shown = (page: StreamerPage) => page.decks.length;
 
 /** Страница стримера: колоды с фильтрами по формату и классу. */

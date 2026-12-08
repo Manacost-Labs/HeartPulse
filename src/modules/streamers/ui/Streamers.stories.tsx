@@ -90,6 +90,17 @@ export const Filtering: Story = { args: { loading: true } };
 
 export const NothingFound: Story = { args: { page: { ...page, streamers: [], total: 0, filters: { ...filters, query: 'nobody' } }, live: [] } };
 
+export const LiveObservationUnavailable: Story = {
+  args: { page: { ...page, liveStatus: 'unavailable' } },
+  play: async ({ canvas }) => {
+    const liveSection = within(canvas.getByRole('region', { name: 'Сейчас в эфире' }));
+    await expect(liveSection.getByRole('status')).toHaveTextContent('Не удалось проверить, кто сейчас в эфире.');
+    await expect(canvas.getByRole('link', { name: 'MoquaiTV' })).toBeVisible();
+    await expect(canvas.queryByRole('link', { name: 'в эфире' })).toBeNull();
+    await expect(canvas.queryByRole('list', { name: 'Трансляции Hearthstone по числу зрителей' })).toBeNull();
+  },
+};
+
 /** Только русские: эфиры без языка скрыты. */
 export const RussianOnly: Story = {
   args: { page: { ...page, filters: { ...filters, language: 'ru' } } },

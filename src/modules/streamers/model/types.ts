@@ -90,6 +90,10 @@ export type StreamersFilters = StreamerFilters & {
 
 export type StreamersPage = {
   live: LiveStream[];
+  /** Отсутствует в старых ответах. Недоступные данные — не подтверждённое отсутствие эфиров. */
+  liveStatus?: 'fresh' | 'unavailable';
+  /** Epoch milliseconds after which saved live data must be removed. */
+  liveExpiresAt?: number | null;
   streamers: StreamerSummary[];
   total: number;
   offset: number;
@@ -120,6 +124,7 @@ export type StreamerWeek = {
 
 export type StreamerPage = {
   streamer: StreamerProfile;
+  liveExpiresAt?: number | null;
   /** Только в первой порции (`offset=0`); `null`, если неделю прочитать не удалось. */
   week: StreamerWeek | null;
   decks: StreamerDeck[];

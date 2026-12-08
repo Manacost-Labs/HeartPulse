@@ -12,6 +12,15 @@ const axe = readFileSync(fileURLToPath(import.meta.resolve('axe-core')), 'utf8')
 const screenshots = process.env.STREAMERS_SCREENSHOT_DIR;
 const liveApi = process.env.STREAMERS_HS_DATA_API;
 const slug = process.env.STREAMERS_SLUG || 'nohandsgamer';
+const fixture = JSON.parse(readFileSync(new URL('./fixtures/streamers-hsdata-20261025.json', import.meta.url), 'utf8'));
+
+function launchStreamersBrowser() {
+  return launchBrowser({
+    executablePath: process.env.CHROMIUM_PATH || '/usr/bin/google-chrome',
+    headless: true,
+    args: ['--no-sandbox', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+  });
+}
 
 async function pageState(page) {
   await page.evaluate(axe);
@@ -31,7 +40,7 @@ test('the streamers pages render live streams, streamer cards and one streamer w
   try {
     const api = await fetch(`${pilot.origin}/api/streamers`);
     assert.equal(api.status, 200);
-    assert.match(api.headers.get('cache-control') ?? '', /max-age=60/);
+    assert.equal(api.headers.get('cache-control'), 'no-store');
     assert.equal((await fetch(`${pilot.origin}/api/streamers/nobody`)).status, 404);
 
     await (await fetch(`${pilot.origin}/streamers/`)).text();
@@ -49,7 +58,7 @@ test('the streamers pages render live streams, streamer cards and one streamer w
     assert.equal(detail.status, 200);
     assert.match(await detail.text(), /<meta name="robots" content="noindex, follow"\/>/);
 
-    browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
+    browser = await launchStreamersBrowser();
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -86,6 +95,41 @@ test('the streamers pages render live streams, streamer cards and one streamer w
       assert.ok(formats.length > 0 && formats.every(text => text.startsWith('Вольный')), 'the Wild filter shows only Wild decks');
     }
     assert.ok(before > 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    await pilot.close();
+  }
+});
+
+test('a stale observation keeps the catalog visible without claiming streams are live or offline', { timeout: 90000 }, async () => {
+  const { streamingNow } = fixture;
+  const pilot = await startPublicCardPilot({ pagesEnabled: true, externalRoutes: {
+    '/v1/hsguru/streaming-now': () => ({ ...streamingNow, meta: { ...streamingNow.meta, stale: true } }),
+  } });
+  let browser;
+  try {
+    browser = await launchStreamersBrowser();
+    const page = await browser.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    for (const [width, height] of [[1440, 900], [412, 915]]) {
+      await page.setViewport({ width, height, isMobile: width < 600, hasTouch: width < 600 });
+      await page.goto(`${pilot.origin}/streamers/`, { waitUntil: 'networkidle2' });
+      await page.waitForSelector('.streamers-card');
+      const state = await pageState(page);
+      assert.equal(state.overflow, false, `no horizontal overflow at ${width}px`);
+      assert.deepEqual(state.violations, [], `axe at ${width}px`);
+      assert.match(await page.$eval('.streamers-section--live [role="status"]', node => node.textContent), /Не удалось проверить/);
+      assert.equal(await page.$('.streamers-live__item, .streamers-card__live'), null);
+      assert.ok(await page.$('.streamers-card .streamers-deck'), 'known streamers still have deck rows');
+    }
+
+    await page.click('.streamers-toolbar__live');
+    await page.waitForFunction(() => document.querySelector('.streamers-toolbar__live')?.getAttribute('aria-pressed') === 'true'
+      && !document.querySelector('[aria-busy="true"]'));
+    assert.match(await page.$eval('#streamers-catalog-title', node => node.closest('section').textContent), /Фильтр «В эфире» временно недоступен/);
+    assert.equal(await page.$('.streamers-card'), null);
     assert.deepEqual(errors, []);
   } finally {
     await browser?.close();

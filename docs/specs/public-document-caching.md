@@ -97,6 +97,10 @@ Pages that print data read from Express (home, `/leaderboards/`,
 ship, or let the edge keep, a document that lacks the data because Express was
 slow.
 
+- Streamer documents and their RSC responses never opt in to anonymous edge
+  caching. Their catalog can use a saved copy at the origin, but the live
+  observation is checked against its deadline before rendering.
+
 - The server reads go through `apps/public-web/lib/firstPaintStore.ts`. A read
   that does not answer within the first-paint budget (600 ms, unchanged for a
   healthy Express) is answered from the last good copy of the same path, and

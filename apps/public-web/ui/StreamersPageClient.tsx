@@ -2,15 +2,18 @@
 
 import { PublicPageShell } from '@/src/app/shell/PublicPageShell';
 import {
-  DEFAULT_STREAMERS_FILTERS, StreamersSkeleton, StreamersUnavailable, StreamersView, isStreamersPage, type StreamersPage,
+  DEFAULT_STREAMERS_FILTERS, StreamersSkeleton, StreamersUnavailable, StreamersView, isStreamersPage, withUnexpiredLiveData, type StreamersPage,
 } from '@/src/modules/streamers/public';
 import { SectionBanner } from '@/src/shared/ui/EditorialRouteChrome';
 import { usePublicAccess } from './usePublicAccess';
 import { navigate } from './navigation';
 import { useStreamersData } from './useStreamersData';
 
-const merge = (shown: StreamersPage, next: StreamersPage): StreamersPage => ({
-  ...shown, streamers: [...shown.streamers, ...next.streamers.filter(item => !shown.streamers.some(row => row.slug === item.slug))], total: next.total,
+const merge = (shown: StreamersPage, next: StreamersPage): StreamersPage => withUnexpiredLiveData({
+  ...shown,
+  liveExpiresAt: next.liveStatus === 'fresh' && next.liveExpiresAt === shown.liveExpiresAt ? shown.liveExpiresAt : null,
+  streamers: [...shown.streamers, ...next.streamers.filter(item => !shown.streamers.some(row => row.slug === item.slug))],
+  total: next.total,
 });
 const shown = (page: StreamersPage) => page.streamers.length;
 
