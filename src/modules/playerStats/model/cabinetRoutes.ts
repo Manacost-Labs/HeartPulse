@@ -3,7 +3,7 @@
  * query (docs/specs/player-stats-pages.md «Routes»). Pages build every link
  * here, so the section's URLs exist in one place.
  */
-import { DECK_ID_PATTERN as DECK_ID, HERO_CARD_ID_PATTERN as HERO_CARD_ID } from '../../../../shared/playerCabinetIds';
+import { DECK_ID_PATTERN as DECK_ID, HERO_CARD_ID_PATTERN as HERO_CARD_ID } from './cabinetIds';
 import { CLASS_LABELS } from './format';
 import type { GlobalMmrFilter, HearthstoneClass, PlayerStatsMode, StatsPeriod } from './stats';
 

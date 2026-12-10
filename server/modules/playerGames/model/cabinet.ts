@@ -8,7 +8,15 @@ export const OVERVIEW_LATEST_GAMES = 10;
 /** Points per line in the overview: enough for a trend at a glance. */
 export const OVERVIEW_SERIES_POINTS = 100;
 
-export { DECK_ID_PATTERN, GAME_ID_PATTERN, HERO_CARD_ID_PATTERN } from '../../../../shared/playerCabinetIds.js';
+// The same three patterns as shared/playerCabinetIds.ts (the Next proxy) and the client's cabinetIds.ts: a module may
+// not import the top-level shared directory, so each runtime keeps a copy and tests/player-cabinet-proxy.test.ts holds
+// them equal.
+/** A Battlegrounds hero's card id. */
+export const HERO_CARD_ID_PATTERN = /^[A-Za-z0-9_]{2,64}$/;
+/** `deckIdOf()`: a 16-character base64url digest. */
+export const DECK_ID_PATTERN = /^[A-Za-z0-9_-]{16}$/;
+/** A tracker event id (UUID), the id of a game. */
+export const GAME_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Filters of the game history; `null` means «any». `duos` applies to Battlegrounds only. */
 export type GameHistoryFilters = {

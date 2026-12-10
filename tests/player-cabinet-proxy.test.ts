@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { playerCabinetNotFound } from '../apps/public-web/lib/playerCabinetProxy';
+import * as shared from '../shared/playerCabinetIds';
+import * as server from '../server/modules/playerGames/model/cabinet';
+import * as client from '../src/modules/playerStats/model/cabinetIds';
 
 // The real 404 of the `/me/` detail pages (docs/specs/player-stats-pages.md «Routes»), decided by proxy.ts.
 const GAME = '0199b2d2-7cc7-7d75-bcea-7d28b628ef01';
@@ -59,4 +62,12 @@ test('without a session, for a script fetch or when the API fails, the page rend
   assert.equal(await playerCabinetNotFound(`/me/games/${GAME}/`, signedIn, true), false);
   answering(503, { error: 'Не удалось загрузить статистику' });
   assert.equal(await playerCabinetNotFound(`/me/standard/decks/${DECK}/`, signedIn, true), false);
+});
+
+test('every runtime checks the cabinet ids with the same patterns', () => {
+  for (const name of ['HERO_CARD_ID_PATTERN', 'DECK_ID_PATTERN', 'GAME_ID_PATTERN'] as const) {
+    assert.equal(String(server[name]), String(shared[name]), name);
+  }
+  assert.equal(String(client.HERO_CARD_ID_PATTERN), String(shared.HERO_CARD_ID_PATTERN));
+  assert.equal(String(client.DECK_ID_PATTERN), String(shared.DECK_ID_PATTERN));
 });
