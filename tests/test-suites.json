@@ -113,7 +113,7 @@
         "tests/player-cabinet-constructed-model.test.ts",
         "tests/player-cabinet-constructed-ui.test.tsx",
         "tests/player-cabinet-arena-games.test.tsx",
-        "tests/player-cabinet-proxy.test.ts",
+        "tests/player-cabinet-ids.test.ts",
         "tests/account-tracker-data-client.test.ts",
         "tests/font-faces.test.mjs",
         "tests/public-media-assets.test.mjs",

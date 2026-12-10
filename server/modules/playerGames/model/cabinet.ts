@@ -9,7 +9,7 @@ export const OVERVIEW_LATEST_GAMES = 10;
 export const OVERVIEW_SERIES_POINTS = 100;
 
 // The same three patterns as shared/playerCabinetIds.ts (the Next proxy) and the client's cabinetIds.ts: a module may
-// not import the top-level shared directory, so each runtime keeps a copy and tests/player-cabinet-proxy.test.ts holds
+// not import the top-level shared directory, so each runtime keeps a copy and tests/player-cabinet-ids.test.ts holds
 // them equal.
 /** A Battlegrounds hero's card id. */
 export const HERO_CARD_ID_PATTERN = /^[A-Za-z0-9_]{2,64}$/;
