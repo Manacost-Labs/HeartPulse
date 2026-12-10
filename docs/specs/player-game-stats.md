@@ -321,6 +321,58 @@ every answer, outside the five-minute cache, so an upload or a delete shows at
 once. The page lists them as «Последние игры» (ten per page) with «Смотреть»
 for a replay.
 
+Each entry of `decks` has `id`: a 16-character URL-safe digest of `key`,
+the deck's address on the statistics pages (`/me/<format>/decks/<id>/`).
+
+## Cabinet API
+
+The section `/me/` ([player statistics pages](player-stats-pages.md)) reads
+these with the same session rule (cookie or the site token, never a tracker
+token, no CORS, `Cache-Control: no-store`, 401 without a session), the same
+switch (absent while `PLAYER_STATS_ENABLED` is not `1`), 60 requests per
+minute per address (`/api/account/game-stats` and `/api/account/games`) and
+the same bound of the newest 5 000 events. Every read is scoped to the
+session's account: no parameter names an account. Unknown query values and
+impossible combinations answer 400 `{ error }`; a failing read 503.
+
+- `GET /api/account/game-stats/overview?period=`: every mode in short from
+  the cached mode answers (no paid comparison): `battlegrounds` and `duos`
+  (`games`, `averagePlacement`, `top4Rate`, `currentRating`, `highestRating`,
+  `ratingChange`, `series` of `{ startedAt, rating }`), `standard` and `wild`
+  (`games`, `wins`, `winrate`, `currentRank`, `bestRank`, `series` of
+  `{ startedAt, value, rank }`), `arena` (`runs`, `games`, `averageWins`,
+  `gameWinrate`, `bestRun`); series oldest first, at most 100 points;
+  `latestGames` (the newest 10 history rows of every mode) and `cards` (their
+  hero names).
+- `GET /api/account/game-stats/battlegrounds/heroes/<heroCardId>?period&duos&mmr`:
+  the Battlegrounds answer computed from this hero's games only, plus `hero`
+  (its `heroes` entry, or null without games). Global comparison as above.
+- `GET /api/account/game-stats/<standard|wild>/decks/<deckId>?period`: the
+  constructed answer computed from this deck's games only, plus `deck` (its
+  `decks` entry, or null).
+- `GET /api/account/games`: the game history, newest first, 20 per page.
+  Query: `mode` (any when absent), `duos` `0`/`1` (Battlegrounds; implies
+  it), `period`, `class` and `opponentClass` (Standard, Wild, Arena), `hero`
+  (a hero card id; implies Battlegrounds), `deck` (a deck id; Standard or
+  Wild), `page` (1–10 000). Answer: `games` (rows: `id`, `mode`, `startedAt`,
+  `durationSeconds`, `result`, `turns`, `replayId`; Battlegrounds `heroCardId`,
+  `placement`, `duos`, `ratingAfter`, `delta`; Standard and Wild
+  `playerClass`, `opponentClass`, `deckId`, `deckName`, `archetype`,
+  `opponentArchetype`, `ranked`, `rankAfter`; Arena `playerClass`,
+  `opponentClass`, `runId`, `gameNumber`, `underground`), `pagination`
+  (`page`, `pageSize`, `totalItems`, `totalPages`), `truncated` (the 5 000
+  bound was reached; older games are not counted) and `cards` (hero names of
+  the page). A page past the end has no games. The rows of an account, mode
+  family and period are cached for five minutes and dropped with the
+  statistics cache when events are stored or deleted; `replayId` is looked
+  up on every answer.
+- `GET /api/account/games/<gameId>`: one game of the account: the row fields,
+  the mode's full detail (`battlegrounds`, `constructed` with `deckId`, or
+  `arena`), `cardLists` (`mulligan`, `opponentCards`, `finalDeck`: card ids
+  of the v1 lists) and `cards` (names of every card id shown). Another
+  account's game, a missing or malformed id, an Arena run record and an event
+  without statistics all answer the same 404 `{ "error": "Игра не найдена" }`.
+
 ### Global comparison
 
 The «vs Global» values use only data the site already publishes, read in

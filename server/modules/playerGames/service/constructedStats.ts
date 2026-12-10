@@ -1,6 +1,7 @@
 import { ladderValue, type HearthstoneClass, type LadderRank, type PlayerGame } from '../model/game.js';
 import { archetypeKey, classKey, type GlobalArchetype } from '../model/globalSources.js';
 import { MAX_DECK_RESULTS, MAX_SERIES_POINTS, average, rate, type ConstructedStats, type WinLoss } from '../model/stats.js';
+import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
 import { recentConstructedGames } from './recentGames.js';
 
 type ConstructedGame = Extract<PlayerGame, { mode: 'standard' | 'wild' }>;
@@ -68,8 +69,8 @@ export function buildConstructedStats(
 
   for (const game of games) {
     const detail = game.constructed;
-    const deckKey = detail.deckCode ?? `${detail.playerClass}:${detail.archetype ?? detail.deckName ?? ''}`;
-    const deck = tally(decks, deckKey, () => ({ key: deckKey, deckCode: detail.deckCode, deckName: detail.deckName,
+    const deckKey = constructedDeckKey(detail);
+    const deck = tally(decks, deckKey, () => ({ key: deckKey, id: deckIdOf(deckKey), deckCode: detail.deckCode, deckName: detail.deckName,
       archetype: detail.archetype, playerClass: detail.playerClass, lastPlayedAt: game.startedAt, games: 0, wins: 0, results: [] }), game);
     deck.lastPlayedAt = Math.max(deck.lastPlayedAt, game.startedAt);
     // Games arrive newest first, so the first results seen are the latest ones; reversed below.

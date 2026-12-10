@@ -118,7 +118,9 @@ export type ConstructedStats = {
     coin: WinLoss;
   };
   rankSeries: Array<{ id: string; startedAt: number; result: string; playerClass: HearthstoneClass; rank: LadderRank; value: number }>;
-  decks: Array<WinLoss & { key: string; deckCode: string | null; deckName: string | null; archetype: string | null; playerClass: HearthstoneClass; lastPlayedAt: number;
+  decks: Array<WinLoss & { key: string;
+    /** URL-safe id of the deck for `/me/<format>/decks/<id>/` (`deckIdOf(key)`). */
+    id: string; deckCode: string | null; deckName: string | null; archetype: string | null; playerClass: HearthstoneClass; lastPlayedAt: number;
     /** The deck's latest results, oldest first, at most `MAX_DECK_RESULTS`: the deck's win rate line. */
     results: Array<'win' | 'loss' | 'tie'> }>;
   archetypes: Array<WinLoss & { archetype: string; playerClass: HearthstoneClass; globalWinrate: number | null }>;

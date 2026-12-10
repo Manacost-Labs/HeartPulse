@@ -14,3 +14,6 @@ export { buildYearReview, yearReviewOpen, type YearReview } from './service/year
 export { readPlayerGames } from './service/readGames.js';
 export { createYearReviewRouter } from './routes/yearReviewRoutes.js';
 export { ladderValue, type LadderRank } from './model/game.js';
+export { createCabinetService, type CabinetService, type LoadStatisticsEvent } from './service/cabinet.js';
+export { createCabinetRouter } from './routes/cabinetRoutes.js';
+export type { GameDetail, GameHistoryPage, HistoryGame, StatsOverview } from './model/cabinet.js';

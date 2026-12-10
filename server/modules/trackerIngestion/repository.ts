@@ -46,6 +46,8 @@ export type TrackerEventRepository = {
   acknowledge: (userId: string, events: readonly TrackerProfileEvent[], receivedAt: number, maxEvents?: number) => string[];
   /** The account's newest events of the given types, newest first; payloads come back parsed. */
   listEvents: (userId: string, query: TrackerEventQuery) => TrackerProfileEvent[];
+  /** One stored event of this account by its id, payload parsed; null when the account holds no such event. */
+  getEvent: (userId: string, eventId: string) => TrackerProfileEvent | null;
   /** Stored events per type from `minSchemaVersion` on, without reading any payload. */
   countEvents: (userId: string, types: readonly TrackerEventType[], minSchemaVersion: number, until?: string) => Partial<Record<TrackerEventType, number>>;
   /** What the account page tells the player about the stored events. */
@@ -59,6 +61,16 @@ export type TrackerEventRepository = {
   /** Deletes every stored event of the account and returns how many there were. */
   deleteAll: (userId: string) => number;
 };
+
+function eventFromRow(row: Record<string, unknown>): TrackerProfileEvent {
+  return {
+    eventId: String(row.event_id),
+    type: String(row.event_type) as TrackerEventType,
+    schemaVersion: Number(row.schema_version) as TrackerSchemaVersion,
+    occurredAt: String(row.occurred_at),
+    payload: JSON.parse(String(row.payload_json)) as Record<string, unknown>,
+  };
+}
 
 export function createSqliteTrackerEventRepository(
   getDatabase: () => DatabaseSync,
@@ -144,6 +156,11 @@ export function createSqliteTrackerEventRepository(
         GROUP BY event_type`).all(userId, ...types, minSchemaVersion, until ?? '9999-12-31T23:59:59.999Z');
       return Object.fromEntries(rows.map(row => [String(row.event_type), Number(row.count)]));
     },
+    getEvent(userId, eventId) {
+      const row = getDatabase().prepare(`SELECT event_id, event_type, schema_version, occurred_at, payload_json
+        FROM tracker_profile_events WHERE user_id = ? AND event_id = ?`).get(userId, eventId);
+      return row ? eventFromRow(row) : null;
+    },
     listEvents(userId, query) {
       if (!query.types.length) return [];
       const rows = getDatabase().prepare(`SELECT event_id, event_type, schema_version, occurred_at, payload_json
@@ -152,13 +169,7 @@ export function createSqliteTrackerEventRepository(
           AND occurred_at < ? AND schema_version >= ?
         ORDER BY occurred_at DESC LIMIT ?`).all(userId, ...query.types, query.since ?? '', query.until ?? '9999-12-31T23:59:59.999Z',
         query.minSchemaVersion ?? 1, query.limit);
-      return rows.map(row => ({
-        eventId: String(row.event_id),
-        type: String(row.event_type) as TrackerEventType,
-        schemaVersion: Number(row.schema_version) as TrackerSchemaVersion,
-        occurredAt: String(row.occurred_at),
-        payload: JSON.parse(String(row.payload_json)) as Record<string, unknown>,
-      }));
+      return rows.map(eventFromRow);
     },
   };
 }

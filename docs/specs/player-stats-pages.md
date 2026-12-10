@@ -1,0 +1,272 @@
+# Player statistics pages (`/me/`)
+
+## Objective
+
+A signed-in player opens a personal statistics section with its own address
+per page, in the spirit of HSReplay «My Stats», instead of one tab of the
+account page. Owner's decision of 2026-12-10: a separate section `/me/` with a
+side navigation; account settings (subscription, sign-ins, contacts, decks,
+the app's data export and deletion) stay on the account page `/?login`.
+A public copy under `/id/<n>/` is not part of this version.
+
+The data is the player's own games uploaded by the desktop tracker
+([player game statistics](player-game-stats.md)); these pages add no upload
+path and read only the account's own events.
+
+Owners:
+
+- `server/modules/playerGames`: the statistics, the game history, one game,
+  per-hero and per-deck answers ([API](player-game-stats.md#cabinet-api)).
+- `src/modules/playerStats`: client types, requests, hooks, the address model
+  (`model/cabinetRoutes.ts`) and the section's vendor-free UI
+  (`ui/cabinet/`): shell, side navigation, filters, header, states, Обзор.
+- `apps/public-web/app/me/`: the Next routes; `ui/PlayerCabinetLayoutClient.tsx`
+  composes the shell with `PublicPageShell` and the viewer's access.
+
+## Why Next.js and a nested layout
+
+The account page `/?login` and the public profile `/id/<n>/` are Next pages
+of `apps/public-web` (README: every public HTML page is Next; new behaviour
+goes into `src/modules/<domain>` behind `public.ts`). `/me/` follows them:
+
+- One route file per address (`app/me/**/page.tsx`), so each page has its own
+  URL, title, Back/Forward and code chunk, and the sessions that build the
+  remaining pages each own their own route file and page component.
+- `app/me/layout.tsx` holds the shell. A nested layout stays mounted while
+  the visitor moves between `/me/` pages: the side navigation, the mode counts
+  and the session state are loaded once, and only the page body changes.
+- The section's UI lives in `src/modules/playerStats/ui/cabinet/` and imports
+  no `src/vendor` kit (modules may not, `docs/architecture/module-boundaries.md`).
+  A mode page that wants the existing Valyro-based views of
+  `src/features/playerStats` (heat grid, deck cards, placement charts) imports
+  them in its `apps/public-web` page component, the composition root, as the
+  account page did through `AccountGameStatsSlot`.
+- Viewer data is fetched in the browser from `/api/` and never rendered into
+  server HTML (README «Rules»); the server render of every `/me/` page is the
+  same anonymous shell with a loading state.
+
+## Routes
+
+All addresses end with `/` (`trailingSlash: true`); Nginx sends `/me` to
+`/me/` and every `/me/…` address to Next with `noindex, nofollow` and
+`Cache-Control: no-cache, no-store, must-revalidate`. Titles are
+«<page> — Моя статистика — HearthPulse»; every page is `noindex` through the
+URL policy `player-cabinet` (`src/shared/seo/publicRouteInventory.json`).
+
+| Address | Page | Built by |
+| --- | --- | --- |
+| `/me/` | Обзор | P1 |
+| `/me/battlegrounds/` | Поля сражений | P2 |
+| `/me/battlegrounds/heroes/<heroCardId>/` | one hero | P2 |
+| `/me/standard/`, `/me/wild/` | Стандарт, Вольный | P3 |
+| `/me/standard/decks/<deckId>/`, `/me/wild/decks/<deckId>/` | one own deck | P3 |
+| `/me/arena/` | Арена | P4 |
+| `/me/games/` | История игр | P4 |
+| `/me/games/<gameId>/` | one game, with its web replay | P4 |
+
+Path parameters are checked by the route before anything renders (a real
+404 otherwise): `heroCardId` `[A-Za-z0-9_]{2,64}`, `deckId`
+`[A-Za-z0-9_-]{16}`, `gameId` a tracker event UUID. Until P2–P4 land, each of
+their routes renders `CabinetPlaceholder` («Страница скоро появится» and links
+to Обзор and the mode's sibling pages) inside the shell.
+
+Every address and its query is built by `cabinetPath()` /
+`cabinetHref()` in `src/modules/playerStats/model/cabinetRoutes.ts`; pages
+never write `/me/...` strings by hand.
+
+### Filters in the address
+
+Filters are query parameters, written with `history.replaceState` (a filter
+change is not a Back step); a page number is written with `pushState`.
+Defaults are left out, so the bare address is the default view. Unknown or
+invalid values are ignored (the default applies), never an error page.
+
+| Parameter | Values | Default | Pages |
+| --- | --- | --- | --- |
+| `period` | `7`, `30`, `90`, `season`, `all` | `all` | every page |
+| `duos` | `1` | Solo | Поля сражений, hero, История (with `mode=battlegrounds`) |
+| `mmr` | `TOP_20_PERCENT`, `TOP_5_PERCENT`, `TOP_1_PERCENT` | `TOP_50_PERCENT` | Поля сражений, hero |
+| `mode` | `battlegrounds`, `standard`, `wild`, `arena` | all modes | История |
+| `class`, `opponentClass` | class keys (`MAGE`, …) | any | История |
+| `hero` | hero card id | any | История |
+| `deck` | deck id | any | История |
+| `page` | 2, 3, … | 1 | История |
+
+`useCabinetFilters()` reads them (`useLocationSearch`, so Back/Forward and
+other writers are followed) and returns `{ filters, setFilters(patch),
+setPage(n) }`; `parseCabinetFilters(search)` and `cabinetQuery(filters)` are
+the pure halves, shared with tests.
+
+## Access, switch and states
+
+The shell decides the state once per visit (and again when the session
+changes), before a page body renders:
+
+1. **Checking** — the session check (`usePublicAccess()`) or the mode counts
+   are loading: the shell with its navigation and a body skeleton.
+2. **Signed out** — no session: one card «Войдите, чтобы увидеть свою
+   статистику» with «Войти» to `/?login&returnTo=<this address>`
+   (`loginUrlReturningTo`), so the sign-in comes back to the same page and
+   query. No statistics request is sent.
+3. **Switched off** — `GET /api/account/game-stats/modes` answers 404
+   (`PLAYER_STATS_ENABLED` is not `1`): «Статистика пока недоступна» and a link
+   to the account page. The switch keeps its existing meaning; it is not read
+   by Next.
+4. **No games** — every mode count is 0: «Пока игр нет», what will appear (the
+   three outline cards of the account page) and «Установить Hearthpulse»
+   (`/download/`).
+5. **Ready** — the page body. A mode without games still opens (its own empty
+   state «В этом режиме пока нет игр»); its navigation item shows no count.
+6. **Failed** — the counts request failed otherwise: «Не удалось загрузить
+   статистику» with «Повторить».
+
+Every page body has the same three states of its own data: skeleton while
+the first answer loads (the previous answer stays on screen while a filter
+change loads, `aria-busy`), an inline error with «Повторить» that keeps the
+filters, and «За выбранный период игр нет» when filters leave nothing (with a
+«Сбросить фильтры» link to the bare address).
+
+## Layout and look
+
+Same materials as the account page (`assets.md`, `design.md`
+«Profile», [account page design](profile-workspace-design.md)): parchment
+content, the large wooden frame (`/wallpaper/main-page-rail-border.png`,
+8 px `border-image`, 6 px below 600 px) around each section, the site's
+three-part section head (eyebrow with icon, HSDisplay title, one line of
+description), Inter for data with tabular numerals, gold only for small
+accents, green/red only for good/bad numbers. No white panels.
+
+- **Shell** (`CabinetLayout`): page header strip (eyebrow «Моя статистика»,
+  the page title as the page's only `h1`, the account name and a link «Аккаунт»
+  to `/?login`), then two columns from 1024 px: the side navigation (14 rem,
+  sticky under the site header) and the page body.
+- **Side navigation** (`CabinetNav`, a `nav` «Разделы статистики»): Обзор,
+  Поля сражений, Стандарт, Вольный, Арена, История игр, each with its mode
+  icon and, when above zero, the mode's game count; the current page (and its
+  hero/deck/game sub-pages) is marked with `aria-current="page"` and the
+  site's embossed plaque with a gold left rule. Plain links (`<a href>`): the
+  public navigation bridge turns them into client navigations.
+- **Phones and tablets (below 1024 px)**: the navigation becomes one row of
+  chips under the header, scrolling sideways inside itself (never the page),
+  with the current chip scrolled into view; every chip is at least 44 px
+  high.
+- **Filters** (`CabinetFilters`): one row of segmented controls under the
+  page header — period always, Solo/Duos and the global bracket where the page
+  passes them; wraps on phones. They are real buttons with `aria-pressed`.
+- At 320, 390, 768 and 1440 px nothing overflows the page horizontally; wide
+  tables scroll inside a labelled region.
+
+## Pages
+
+### Обзор `/me/` (P1)
+
+Data: `GET /api/account/game-stats/overview?period=` (one request).
+
+- Filters: period.
+- «Режимы»: one card per mode, in the navigation's order, each a link to the
+  mode page: Поля сражений (Solo; Duos as a second line when played) — games,
+  average place, top-4 share, current rating and its change; Стандарт and
+  Вольный — games, win rate, current rank (and best rank); Арена — runs,
+  average wins, best run, game win rate. A mode without games in the period
+  shows «Нет игр за период» and still links to its page.
+- «Динамика»: the Battlegrounds rating line (`RatingTimeline` data shape) and
+  the Standard/Wild rank line (`RankTimeline`), each only when it has at
+  least two points; on phones they stack.
+- «Последние игры»: the newest ten games of every mode, each a row linking to
+  `/me/games/<id>/` (mode icon, class or hero, opponent, result or place, rank
+  or rating after, date, «Повтор» when a web replay exists), and «Вся история»
+  to `/me/games/`.
+
+### Поля сражений `/me/battlegrounds/` (P2)
+
+Data: `GET /api/account/game-stats?mode=battlegrounds&duos&mmr&period`.
+Sections: summary, placement distribution, rating line, heroes table (each
+row links to its hero page), latest games («Вся история» to
+`/me/games/?mode=battlegrounds[&duos=1]`).
+
+### Hero `/me/battlegrounds/heroes/<heroCardId>/` (P2)
+
+Data: `GET /api/account/game-stats/battlegrounds/heroes/<heroCardId>?duos&mmr&period`
+(the mode answer limited to this hero plus `hero`); its games:
+`GET /api/account/games?mode=battlegrounds&hero=<id>&duos&period&page`.
+A hero without games in the filters shows the empty state, not a 404.
+
+### Стандарт / Вольный `/me/<format>/` (P3)
+
+Data: `GET /api/account/game-stats?mode=<format>&period`. Sections: summary,
+rank line, decks (each links to `/me/<format>/decks/<deck.id>/`), matchup
+grid, latest games.
+
+### Deck `/me/<format>/decks/<deckId>/` (P3)
+
+Data: `GET /api/account/game-stats/<format>/decks/<deckId>?period` (the mode
+answer limited to this deck plus `deck`); its games:
+`GET /api/account/games?mode=<format>&deck=<deckId>&period&page`.
+
+### Арена `/me/arena/` (P4)
+
+Data: `GET /api/account/game-stats?mode=arena&period`: summary, runs,
+classes, latest games.
+
+### История игр `/me/games/` (P4)
+
+Data: `GET /api/account/games` with every filter of the table above; 20 games
+per page, «Назад/Вперёд» and page numbers written to `page`. The total and,
+when the newest 5 000 games were reached, a note that older games are not
+listed.
+
+### Game `/me/games/<gameId>/` (P4)
+
+Data: `GET /api/account/games/<gameId>`. A missing game, another account's
+game and a malformed id all show the same «Игра не найдена» (the API answers
+404 for each). With `replayId`, the page links or embeds `/replay/<replayId>/`.
+
+## Shared components and contracts
+
+Exported from `src/modules/playerStats/public.ts`:
+
+| Export | Contract |
+| --- | --- |
+| `CabinetLayout` | `{ section, accountName, state, onRetry, children }`: header, navigation and the access states above; renders `children` only in the ready state |
+| `CabinetProvider`, `useCabinet()` | the ready state's data for page bodies: `{ modes: Record<mode, count> }` |
+| `CabinetPageHeader` | `{ eyebrow?, title, description?, actions? }`: the page `h1` block |
+| `CabinetSection` | `{ id, icon, eyebrow, title, description?, actions?, children }`: one framed section with the three-part head |
+| `CabinetFilters` | `{ period, onPeriod, duos?, onDuos?, mmr?, onMmr? }` |
+| `CabinetPlaceholder` | `{ title, links }`: the «coming soon» body |
+| `CabinetEmpty` | `{ title, text?, resetHref? }`: the no-data body |
+| `CabinetError` | `{ message, onRetry }` |
+| `useCabinetFilters()` | address filters, see above |
+| `useCabinetQuery(url, parse)` | one GET with abort, retry counter and the keep-previous-answer rule of `useGameStats` |
+| `useGameHistory`, `useGameDetail`, `useHeroStats`, `useDeckStats`, `useStatsOverview` | typed hooks over the cabinet API |
+| `cabinetPath`, `cabinetHref`, `parseCabinetFilters`, `cabinetQuery` | the address model |
+
+Stories: «Profile/Player cabinet» (shell states, navigation on desktop and
+phone, Обзор with fixtures).
+
+## Account page and site menu
+
+- The account page keeps four tabs; «Моя статистика» becomes «Приложение»
+  (`#app`): a link card «Моя статистика» to `/me/`, «Данные приложения»
+  (`#account-tracker-data`) and «Мои повторы» (`#account-replays`).
+- The old anchors `#stats` and `#account-game-stats` replace the address with
+  `/me/` (`location.replace`, so Back does not loop). The other old anchors
+  keep opening their tab.
+- The account hero gets «Моя статистика» next to «Мой профиль»; «Мои колоды»
+  points to `/me/standard/` for played decks.
+- The site menu: for a signed-in viewer, a «Моя статистика» link under the
+  profile entry in the sidebar (an icon with a tooltip in the compact rail)
+  and in the phone drawer. Signed out it is not shown.
+
+## Verification
+
+- Server: `tests/player-games-cabinet-routes.test.ts` (auth, 401/400/404,
+  other accounts' events, filters, pagination, rate limit, cache drop).
+- Client model: `tests/player-cabinet-model.test.ts` (address round trips,
+  invalid values, payload guards).
+- UI: `tests/player-cabinet-ui.test.tsx` (each shell state, navigation
+  current item, Обзор with and without data).
+- Account: `tests/account-tabs-model.test.ts` / existing account tests for the
+  `#stats` redirect and the renamed tab.
+- Next: nginx routing test, route ownership, web vitals templates.
+- Browser review at 390 and 1440 px with seeded data
+  (`scripts/dev-seed-player-games.ts`).
