@@ -260,15 +260,60 @@ page). A hero without games in the filters shows the empty state, not a 404.
 
 ### Стандарт / Вольный `/me/<format>/` (P3)
 
-Data: `GET /api/account/game-stats?mode=<format>&period`. Sections: summary,
-rank line, decks (each links to `/me/<format>/decks/<deck.id>/`), matchup
-grid, latest games.
+Data: `GET /api/account/game-stats?mode=<format>&period` and, for the latest
+games, `GET /api/account/games?mode=<format>&period` (page 1). One
+implementation serves both formats (`CabinetConstructedPage`, composed by
+`apps/public-web/ui/PlayerCabinetConstructedPages.tsx`). Filters: period.
+
+- «Итоги»: win rate (wins–losses[–ties]), games (ranked ones when fewer),
+  current rank with the best one, going first and with the coin (only when
+  the tracker sent the turn order), average game and turns, time played.
+- «Прогресс по рангу»: `RankTimeline` of `rankSeries`, from two points.
+- «Мои колоды»: one row per deck (class icon, name, class · archetype, games,
+  win rate with the record, last game; the deck's win rate line is on its
+  own page), sortable by name, games, win rate and last game
+  (buttons with `aria-pressed`; a second press turns the order; a deck without
+  a win rate stays last). The row opens `/me/<format>/decks/<deck.id>/` with
+  the period; a deck without `id` (an answer cached before the cabinet) has
+  no link. A copy button takes `deckCode` when present. With the comparison
+  available the record adds «в среднем N%» (the archetype's global win
+  rate); with `subscription` one line says the Standard subscription opens it.
+- «Матчапы»: the heat grid of the account statistics (`MatchupHeatmap` of
+  `src/features/playerStats`, passed in by the page composition).
+- «Архетипы соперников»: opponent archetypes among `recentGames` (at most the
+  newest 50), since the answer counts opponents only by class; games without
+  a recognised archetype are left out and the description names the sample.
+  Hidden when no game has one.
+- «Последние игры»: the newest ten history rows (`CabinetGameRow`) and «Вся
+  история» to `/me/games/?mode=<format>[&period]`.
+
+Fewer than five games mutes a win rate (ⓘ with a hint), as in the account
+views. On phones every row takes two lines; the deck rows' columns appear
+from a 600 px wide list and the heat grid turns (opponents as rows) below
+860 px (a container query: the side navigation takes part
+of the row from 1024 px).
 
 ### Deck `/me/<format>/decks/<deckId>/` (P3)
 
 Data: `GET /api/account/game-stats/<format>/decks/<deckId>?period` (the mode
 answer limited to this deck plus `deck`); its games:
-`GET /api/account/games?mode=<format>&deck=<deckId>&period&page`.
+`GET /api/account/games?mode=<format>&deck=<deckId>&period` (page 1).
+`CabinetDeckPage`; the header names the deck (name, else archetype, else
+class), with «Скопировать код» and «Все колоды» back to the format page.
+
+- «Итоги»: as the format page without the rank (it belongs to the account),
+  plus «Архетип в среднем» when the comparison is available.
+- «Винрейт колоды»: the deck's win rate in the period after each of its
+  latest games (at most 50, from the deck's fifth game); earlier games enter
+  as their total, so each point is the real period rate, not a rate of the
+  window.
+- «Против классов»: every opponent class with a bar from 50%; each row opens
+  `/me/games/?mode=<format>&deck=<id>&opponentClass=<class>[&period]`.
+- «Против архетипов»: as «Архетипы соперников», over the deck's latest games.
+- «Игры колоды»: ten rows and «Все N игр» to the history with `deck`.
+
+`deck: null` shows «Колода не найдена» for the whole history and «За
+выбранный период игр нет» with a reset link otherwise.
 
 ### Арена `/me/arena/` (P4)
 
@@ -340,6 +385,10 @@ hero pages with and without the comparison, empty filters, phone).
   current item, Обзор with and without data);
   `tests/player-cabinet-battlegrounds.test.tsx` (hero sorting, top-half share,
   Battlegrounds and hero bodies with and without the comparison, empty states).
+- Стандарт, Вольный and deck: `tests/player-cabinet-constructed-model.test.ts`
+  (deck sort, the deck win rate line, opponent samples) and
+  `tests/player-cabinet-constructed-ui.test.tsx` (sections, links, comparison
+  and subscription); stories «Profile/Player cabinet/Constructed».
 - Account: `tests/account-dashboard-ui.test.tsx` (the renamed tab, the
   `#stats` redirect, the played-decks link).
 - Next: `tests/nginx-html-routing.test.mjs`, `tests/public-web-gateway.test.mjs`,

@@ -1,8 +1,8 @@
 import { playerCabinetMetadata } from '@/apps/public-web/lib/playerCabinetMetadata';
-import { PlayerCabinetPlaceholderPage } from '@/apps/public-web/ui/PlayerCabinetPages';
+import { PlayerCabinetConstructedPage } from '@/apps/public-web/ui/PlayerCabinetConstructedPages';
 
 export const metadata = playerCabinetMetadata('Стандарт');
 
 export default function Page() {
-  return <PlayerCabinetPlaceholderPage section="standard" />;
+  return <PlayerCabinetConstructedPage format="standard" />;
 }

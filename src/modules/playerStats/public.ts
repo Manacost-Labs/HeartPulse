@@ -95,3 +95,6 @@ export { CabinetOverviewPage } from './ui/cabinet/CabinetOverviewPage';
 // Поля сражений and the hero page of `/me/` (P2).
 export { CabinetBattlegroundsPage } from './ui/cabinet/CabinetBattlegroundsPage';
 export { CabinetHeroPage } from './ui/cabinet/CabinetHeroPage';
+// Стандарт, Вольный and one deck of `/me/` (P3 of docs/specs/player-stats-pages.md).
+export { CabinetConstructedPage } from './ui/cabinet/constructed/CabinetConstructedPage';
+export { CabinetDeckPage } from './ui/cabinet/constructed/CabinetDeckPage';
