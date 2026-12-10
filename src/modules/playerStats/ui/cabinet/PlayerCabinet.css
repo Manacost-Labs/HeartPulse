@@ -386,7 +386,14 @@
   text-decoration: none;
 }
 .player-cabinet-game__replay:hover { background: rgba(123, 21, 27, 0.08); }
-@container (max-width: 479px) { .player-cabinet-game__replay span { display: none; } }
+@container (max-width: 479px) {
+  .player-cabinet-game__replay span { display: none; }
+  /* A narrow list gives the name and the opponent the whole width (wrapping, never cut); the result and rank go below. */
+  .player-cabinet-game__main { grid-template-areas: 'art what what' 'art outcome after' 'art time time'; }
+  .player-cabinet-game__what strong,
+  .player-cabinet-game__what small { white-space: normal; overflow-wrap: anywhere; }
+  .player-cabinet-game__outcome { text-align: left; }
+}
 @container (min-width: 760px) {
   .player-cabinet-game__main {
     grid-template-columns: 40px minmax(0, 1fr) 7.5rem 8.5rem 8.5rem;

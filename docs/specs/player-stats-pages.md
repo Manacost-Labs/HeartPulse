@@ -403,7 +403,7 @@ Exported from `src/modules/playerStats/public.ts`:
 | --- | --- |
 | `CabinetLayout` | `{ current, accountName, state, loginHref, onRetry, children }`: strip, navigation and the access states above; renders `children` only in the ready state with games. Mounted once by `app/me/layout.tsx` (`PlayerCabinetLayoutClient`); pages never render it |
 | `CabinetProvider`, `useCabinet()` | the ready state's data for page bodies: `{ modes }`, the `/modes` event counts (use only as «played at all», not as game counts) |
-| `CabinetGameRow` | `{ game: HistoryGame, names, opponentFirst? }`: one game row linking to `/me/games/<id>/`, «Повтор» when `replayId`; `opponentFirst` (one deck's games) names the opponent instead of the deck. Its columns follow the width of its list (`.player-cabinet-games` is a size container), not the window: from 760 px of list one line, below two |
+| `CabinetGameRow` | `{ game: HistoryGame, names, opponentFirst? }`: one game row linking to `/me/games/<id>/`, «Повтор» when `replayId`; `opponentFirst` (one deck's games) names the opponent instead of the deck. Its columns follow the width of its list (`.player-cabinet-games` is a size container), not the window: from 760 px of list one line, below that two; under 480 px the name and opponent take the whole width and wrap, the result and rank go below |
 | `CabinetSkeleton` | `{ blocks? }`: the loading body |
 | `CabinetOverviewPage` | the Обзор page body |
 | `CabinetPageHeader` | `{ eyebrow?, title, description?, actions? }`: the page `h1` block |
