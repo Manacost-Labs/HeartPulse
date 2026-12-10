@@ -91,3 +91,7 @@ export {
 } from './ui/cabinet/CabinetParts';
 export { CabinetGameRow } from './ui/cabinet/CabinetGameRow';
 export { CabinetOverviewPage } from './ui/cabinet/CabinetOverviewPage';
+
+// Поля сражений and the hero page of `/me/` (P2).
+export { CabinetBattlegroundsPage } from './ui/cabinet/CabinetBattlegroundsPage';
+export { CabinetHeroPage } from './ui/cabinet/CabinetHeroPage';

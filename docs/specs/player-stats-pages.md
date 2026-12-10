@@ -203,16 +203,60 @@ Data: `GET /api/account/game-stats/overview?period=` (one request).
 ### Поля сражений `/me/battlegrounds/` (P2)
 
 Data: `GET /api/account/game-stats?mode=battlegrounds&duos&mmr&period`.
-Sections: summary, placement distribution, rating line, heroes table (each
-row links to its hero page), latest games («Вся история» to
-`/me/games/?mode=battlegrounds[&duos=1]`).
+
+- Filters: period, Solo/Duos, and the global bracket only while the answer
+  carries the comparison (`global.availability: "available"`); the bracket
+  changes nothing else.
+- «Итоги»: games, average place, top-4 share (Duos: top 2), first places,
+  current rating, its change and the best rating (each only when known), time
+  played.
+- «Распределение мест» (`PlacementBars` with the average marker) and «Рейтинг
+  по играм» (`RatingTimeline`, at least two points) side by side from 1180 px.
+- «Ваши герои»: a table of every hero of the answer — games, average place,
+  top-4 (top-2) share, net rating, pick rate (only from games whose client
+  reported the offered heroes); combat win rate by turn is on the hero page.
+  Any number column
+  sorts by a click on its header (`aria-sort`; the first click puts the best
+  first, the next flips; a hero without the value stays last); the default is
+  most games first. The whole row opens the hero page with the current
+  period, Duos and bracket. A hero with fewer than three games is muted
+  (`CABINET_LOW_SAMPLE`). With the comparison, average place and pick rate
+  show their «в среднем по данным Hearthpulse» difference; without the subscription one note links to the account's
+  access tab (`/?login#account-access`), a failing source says the
+  comparisons are hidden. On narrow screens the table scrolls inside its own
+  labelled region.
+- «Последние игры»: the newest ten of `recentGames` as history rows
+  (`CabinetGameRow`, linking to `/me/games/<id>/`), «Вся история» to
+  `/me/games/?mode=battlegrounds[&duos=1][&period=…]`.
+- No games: «В этом режиме пока нет игр» when the account never played the
+  mode, otherwise «За выбранный период игр нет» with «Сбросить фильтры».
+
+Code: `ui/cabinet/CabinetBattlegroundsPage.tsx`,
+`ui/cabinet/CabinetBattlegroundsParts.tsx` (numbers row, global note, heroes
+table, combat columns), `model/cabinetBattlegrounds.ts` (sort, top-half share);
+route boundary `apps/public-web/ui/PlayerCabinetBattlegroundsPages.tsx`.
 
 ### Hero `/me/battlegrounds/heroes/<heroCardId>/` (P2)
 
 Data: `GET /api/account/game-stats/battlegrounds/heroes/<heroCardId>?duos&mmr&period`
 (the mode answer limited to this hero plus `hero`); its games:
-`GET /api/account/games?mode=battlegrounds&hero=<id>&duos&period&page`.
-A hero without games in the filters shows the empty state, not a 404.
+`GET /api/account/games?mode=battlegrounds&hero=<id>&duos&period` (first
+page). A hero without games in the filters shows the empty state, not a 404.
+
+- Header: the hero's name as the `h1` («Герой» until the answer names it) and
+  «Все герои» back to `/me/battlegrounds/` with the same filters; filters as
+  on the mode page.
+- «Итоги»: the portrait, games, average place, top-4 (top-2) share, first
+  places, net rating, «Выбор: N из M» with the pick rate; average place and
+  pick rate compared when allowed.
+- «Распределение мест»: `PlacementBars` with the global distribution beside
+  each place when allowed (Solo only; Duos has none).
+- «Победы в боях по ходам»: one column per tavern turn 1–15 on a 0–100% scale
+  with the 50% rule, green at or above half, red below; a gold tick is the
+  global value of the turn when allowed; a turn with fewer than three combats
+  is pale.
+- «Игры на герое»: the first 20 history rows; with more pages, «Все N игр» to
+  `/me/games/?mode=battlegrounds&hero=<id>[&duos=1][&period=…]`.
 
 ### Стандарт / Вольный `/me/<format>/` (P3)
 
@@ -269,7 +313,8 @@ Exported from `src/modules/playerStats/public.ts`:
 <!-- markdownlint-enable MD013 -->
 
 Stories: «Profile/Player cabinet» (shell states, navigation on desktop and
-phone, Обзор with fixtures).
+phone, Обзор with fixtures); «Profile/Player cabinet/Battlegrounds» (mode and
+hero pages with and without the comparison, empty filters, phone).
 
 ## Account page and site menu
 
@@ -292,7 +337,9 @@ phone, Обзор with fixtures).
 - Client model: `tests/player-cabinet-model.test.ts` (address round trips,
   invalid values, payload guards).
 - UI: `tests/player-cabinet-ui.test.tsx` (each shell state, navigation
-  current item, Обзор with and without data).
+  current item, Обзор with and without data);
+  `tests/player-cabinet-battlegrounds.test.tsx` (hero sorting, top-half share,
+  Battlegrounds and hero bodies with and without the comparison, empty states).
 - Account: `tests/account-dashboard-ui.test.tsx` (the renamed tab, the
   `#stats` redirect, the played-decks link).
 - Next: `tests/nginx-html-routing.test.mjs`, `tests/public-web-gateway.test.mjs`,

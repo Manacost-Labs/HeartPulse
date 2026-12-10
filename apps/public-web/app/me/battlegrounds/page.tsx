@@ -1,8 +1,8 @@
 import { playerCabinetMetadata } from '@/apps/public-web/lib/playerCabinetMetadata';
-import { PlayerCabinetPlaceholderPage } from '@/apps/public-web/ui/PlayerCabinetPages';
+import { PlayerCabinetBattlegroundsPage } from '@/apps/public-web/ui/PlayerCabinetBattlegroundsPages';
 
 export const metadata = playerCabinetMetadata('Поля сражений');
 
 export default function Page() {
-  return <PlayerCabinetPlaceholderPage section="battlegrounds" />;
+  return <PlayerCabinetBattlegroundsPage />;
 }
