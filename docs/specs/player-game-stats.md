@@ -303,8 +303,10 @@ account drops its cache.
   turns, time played, best and current rank, coin/first split), `rankSeries`,
   `decks` (each with `results`: its latest results, oldest first, at most
   30, for the deck's win rate line; the public copy keeps them, since
-  results carry no time), `archetypes`, `opponentClasses`, `matchups` (own
-  class × opponent class).
+  results carry no time), `archetypes`, `opponentClasses`,
+  `opponentArchetypes` (every game of the answer whose opponent archetype the
+  tracker recognised, by opponent class and archetype, at most 40 rows; empty
+  in the public copy), `matchups` (own class × opponent class).
 - Arena: `summary` (runs, average wins, best run, 12-win runs, game win
   rate, time played), `runs`, `classes`.
 
@@ -346,26 +348,28 @@ impossible combinations answer 400 `{ error }`; a failing read 503.
   hero names).
 - `GET /api/account/game-stats/battlegrounds/heroes/<heroCardId>?period&duos&mmr`:
   the Battlegrounds answer computed from this hero's games only, plus `hero`
-  (its `heroes` entry, or null without games). Global comparison as above.
+  (its `heroes` entry, or null without games); `cards` always names the hero,
+  also when the filters leave none of its games. Global comparison as above.
 - `GET /api/account/game-stats/<standard|wild>/decks/<deckId>?period`: the
-  constructed answer computed from this deck's games only, plus `deck` (its
-  `decks` entry, or null).
-- `GET /api/account/games`: the game history, newest first, 20 per page.
-  Query: `mode` (any when absent), `duos` `0`/`1` (Battlegrounds; implies
-  it), `period`, `class` and `opponentClass` (Standard, Wild, Arena), `hero`
-  (a hero card id; implies Battlegrounds), `deck` (a deck id; Standard or
-  Wild), `page` (1–10 000). Answer: `games` (rows: `id`, `mode`, `startedAt`,
-  `durationSeconds`, `result`, `turns`, `replayId`; Battlegrounds `heroCardId`,
-  `placement`, `duos`, `ratingAfter`, `delta`; Standard and Wild
-  `playerClass`, `opponentClass`, `deckId`, `deckName`, `archetype`,
-  `opponentArchetype`, `ranked`, `rankAfter`; Arena `playerClass`,
-  `opponentClass`, `runId`, `gameNumber`, `underground`), `pagination`
-  (`page`, `pageSize`, `totalItems`, `totalPages`), `truncated` (the 5 000
-  bound was reached; older games are not counted) and `cards` (hero names of
-  the page). A page past the end has no games. The rows of an account, mode
-  family and period are cached for five minutes and dropped with the
-  statistics cache when events are stored or deleted; `replayId` is looked
-  up on every answer.
+  constructed answer computed from this deck's games only (its
+  `opponentArchetypes` are the deck's), plus `deck` (its `decks` entry, or
+  null).
+- `GET /api/account/games`: the game history, newest first, 20 per page. Query:
+  `mode` (any when absent), `duos` `0` (Solo only) or `1` (Duos only; either
+  implies Battlegrounds, absent means both), `period`, `class` and
+  `opponentClass` (Standard, Wild, Arena), `hero` (a hero card id; implies
+  Battlegrounds), `deck` (a deck id; Standard or Wild), `page` (1–10 000).
+  Answer: `games` (rows: `id`, `mode`, `startedAt`, `durationSeconds`, `result`,
+  `turns`, `replayId`; Battlegrounds `heroCardId`, `placement`, `duos`,
+  `ratingAfter`, `delta`; Standard and Wild `playerClass`, `opponentClass`,
+  `deckId`, `deckName`, `archetype`, `opponentArchetype`, `ranked`, `rankAfter`;
+  Arena `playerClass`, `opponentClass`, `runId`, `gameNumber`, `underground`),
+  `pagination` (`page`, `pageSize`, `totalItems`, `totalPages`), `truncated`
+  (the 5 000 bound was reached; older games are not counted) and `cards` (hero
+  names of the page). A page past the end has no games. The rows of an account,
+  mode family and period are cached for five minutes and dropped with the
+  statistics cache when events are stored or deleted; `replayId` is looked up on
+  every answer.
 - `GET /api/account/games/<gameId>`: one game of the account: the row fields,
   the mode's full detail (`battlegrounds`, `constructed` with `deckId`, or
   `arena`), `cardLists` (`mulligan`, `opponentCards`, `finalDeck`: card ids

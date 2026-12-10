@@ -109,6 +109,11 @@ const DECKS = [
   { playerClass: 'SHAMAN', archetype: 'Elemental Shaman', deckName: 'Элементали', deckCode: 'AAECAaoICPqwBs/OBqf7BcHQBg6E' },
 ];
 const CLASSES = ['DEATHKNIGHT', 'DEMONHUNTER', 'DRUID', 'HUNTER', 'MAGE', 'PALADIN', 'PRIEST', 'ROGUE', 'SHAMAN', 'WARLOCK', 'WARRIOR'];
+/** Opponent archetypes the tracker would recognise; a class missing here and every fifth game stay unrecognised. */
+const OPPONENT_ARCHETYPES: Record<string, readonly string[]> = {
+  MAGE: ['Spell Mage', 'Elemental Mage'], ROGUE: ['Cycle Rogue'], PRIEST: ['Dragon Priest', 'Control Priest'], WARRIOR: ['Enrage Warrior'],
+  DRUID: ['Ramp Druid'], HUNTER: ['Aggro Hunter'], PALADIN: ['Handbuff Paladin'], DEATHKNIGHT: ['Blood Death Knight'], WARLOCK: ['Zoo Warlock'],
+};
 
 function constructedGames(mode: 'standard' | 'wild', count: number) {
   let starLevel = mode === 'standard' ? 46 : 41;
@@ -130,6 +135,8 @@ function constructedGames(mode: 'standard' | 'wild', count: number) {
       durationSeconds: turns * between(45, 70), result: win ? 'win' : 'loss', turns,
       constructed: { ranked: index % 9 !== 0, playerClass: deck.playerClass, opponentClass, deckCode: deck.deckCode,
         deckName: deck.deckName, archetype: deck.archetype, wentFirst: random() < 0.5, rankBefore,
+        // Derived without `random()`, so the rest of the synthetic account stays as before.
+        opponentArchetype: index % 5 === 4 ? null : OPPONENT_ARCHETYPES[opponentClass]?.[index % 2] ?? OPPONENT_ARCHETYPES[opponentClass]?.[0] ?? null,
         rankAfter: { starLevel, stars, ...(starLevel === 51 ? { legendRank } : {}) } },
     };
   });

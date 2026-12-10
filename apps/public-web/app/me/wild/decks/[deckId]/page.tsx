@@ -1,14 +1,11 @@
 import { notFound } from 'next/navigation';
-import { playerDeckMetadata } from '@/apps/public-web/lib/playerCabinetRoutes';
+import { playerCabinetMetadata } from '@/apps/public-web/lib/playerCabinetMetadata';
 import { DECK_ID_PATTERN } from '@/shared/playerCabinetIds';
 import { PlayerCabinetDeckPage } from '@/apps/public-web/ui/PlayerCabinetConstructedPages';
 
 type Props = { params: Promise<{ deckId: string }> };
 
-/** Answers the real 404 (a malformed id or a deck the viewer never played) before the response starts. */
-export async function generateMetadata({ params }: Props) {
-  return playerDeckMetadata('wild', (await params).deckId);
-}
+export const metadata = playerCabinetMetadata('Колода — Вольный');
 
 export default async function Page({ params }: Props) {
   const { deckId } = await params;

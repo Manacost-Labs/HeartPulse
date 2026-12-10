@@ -69,30 +69,37 @@ out of the public SEO registry and the sitemap; the document caching list
 | `/me/games/<gameId>/` | one game, with its web replay | P4 |
 <!-- markdownlint-enable MD013 -->
 
-Path parameters are checked by the route before anything renders (a real
-404 otherwise): `heroCardId` `[A-Za-z0-9_]{2,64}`, `deckId`
+Path parameters: `heroCardId` `[A-Za-z0-9_]{2,64}`, `deckId`
 `[A-Za-z0-9_-]{16}`, `gameId` a tracker event UUID. The patterns live once in
 `shared/playerCabinetIds.ts`, read by the API, the module and the routes.
-Until P2–P4 land, each of
-their routes renders `CabinetPlaceholder` («Страница скоро появится» and links
-to Обзор and the mode's sibling pages) inside the shell.
+Anything else answers HTTP 404 with the site's «Страница не найдена». For a
+signed-in visitor's document the game and deck addresses also ask the
+visitor's own API whether the item exists (`GET /api/account/games/<id>`
+answering its 404 «Игра не найдена», the deck answer over all time with
+`deck: null`) and answer 404 when it does not. Both run in `proxy.ts`
+(`apps/public-web/lib/playerCabinetProxy.ts`, a rewrite to `/_not-found/`)
+before rendering: the shell renders its page only in the browser, so a
+`notFound()` of the page or of its metadata is never reached by the server
+render and the document would go out as a 200. The read goes through
+`lib/viewerSession.ts` (loopback only, the visitor's session and forwarded
+address, three seconds); it decides the status only and renders nothing.
+Without a session, for a client-side navigation or when the read fails, the
+page renders and its own states apply. A hero without games is not a 404
+(its empty state).
 
 Every address and its query is built by `cabinetPath()` /
 `cabinetHref()` in `src/modules/playerStats/model/cabinetRoutes.ts`; pages
 never write `/me/...` strings by hand.
 
-### Building a page (P2–P4)
+### Building a page
 
-Each later page owns its route file and one page component; nothing else in
-the shell changes. Replace `<PlayerCabinetPlaceholderPage …/>` in your
-`app/me/<route>/page.tsx` with your `'use client'` component
+Each page owns its route file and one page component; nothing else in
+the shell changes. A route file renders its `'use client'` component
 (`apps/public-web/ui/PlayerCabinet<Name>Page.tsx`, composing
 `src/modules/playerStats/public` and, if needed, the Valyro views of
 `src/features/playerStats`). Read filters with `useCabinetFilters()`, data
 with the typed hooks below, render `CabinetPageHeader` (the page's only
-`h1`), `CabinetFilters`, `CabinetSection`s and the shared states. The session
-that removes the last placeholder deletes `PlayerCabinetPlaceholderPage` from
-`ui/PlayerCabinetPages.tsx`.
+`h1`), `CabinetFilters`, `CabinetSection`s and the shared states.
 
 ### Filters in the address
 
@@ -105,7 +112,7 @@ invalid values are ignored (the default applies), never an error page.
 | Parameter | Values | Default | Pages |
 | --- | --- | --- | --- |
 | `period` | `7`, `30`, `90`, `season`, `all` | `all` | every page |
-| `duos` | `1` | Solo | Поля сражений, hero, История (with `mode=battlegrounds`) |
+| `duos` | `1` (Duos), `0` (Solo) | Solo on Поля сражений and hero; Solo and Duos on История | Поля сражений, hero, История (implies `mode=battlegrounds`) |
 | `mmr` | `TOP_20_PERCENT`, `TOP_5_PERCENT`, `TOP_1_PERCENT` | `TOP_50_PERCENT` | Поля сражений, hero |
 | `mode` | `battlegrounds`, `standard`, `wild`, `arena` | all modes | История |
 | `class`, `opponentClass` | class keys (`MAGE`, …) | any | История |
@@ -168,7 +175,9 @@ accents, green/red only for good/bad numbers. No white panels.
   and Arena's include run records); the current page (and its
   hero/deck/game sub-pages) is marked with `aria-current="page"` and the
   site's embossed plaque with a gold left rule. Plain links (`<a href>`): the
-  public navigation bridge turns them into client navigations.
+  public navigation bridge turns them into client navigations. The site menu
+  marks only its own «Моя статистика» link on every `/me/` page, never
+  «Главная» (`navigationPlace`: no mode, no item).
 - **Phones and tablets (below 1024 px)**: the navigation becomes one row of
   chips under the header, scrolling sideways inside itself (never the page),
   with the current chip scrolled into view; every chip is at least 44 px
@@ -214,20 +223,20 @@ Data: `GET /api/account/game-stats?mode=battlegrounds&duos&mmr&period`.
   по играм» (`RatingTimeline`, at least two points) side by side from 1180 px.
 - «Ваши герои»: a table of every hero of the answer — games, average place,
   top-4 (top-2) share, net rating, pick rate (only from games whose client
-  reported the offered heroes); combat win rate by turn is on the hero page.
-  Any number column
-  sorts by a click on its header (`aria-sort`; the first click puts the best
-  first, the next flips; a hero without the value stays last); the default is
-  most games first. The whole row opens the hero page with the current
-  period, Duos and bracket. A hero with fewer than three games is muted
-  (`CABINET_LOW_SAMPLE`). With the comparison, average place and pick rate
-  show their «в среднем по данным Hearthpulse» difference; without the subscription one note links to the account's
-  access tab (`/?login#account-access`), a failing source says the
-  comparisons are hidden. On narrow screens the table scrolls inside its own
-  labelled region.
+  reported the offered heroes); combat win rate by turn is on the hero page. Any
+  number column sorts by a click on its header (`aria-sort`; the first click
+  puts the best first, the next flips; a hero without the value stays last); the
+  default is most games first. The whole row opens the hero page with the
+  current period, Duos and bracket. A hero with fewer than three games is muted
+  (`CABINET_LOW_SAMPLE`). With the comparison, average place and pick rate show
+  their «в среднем по данным Hearthpulse» difference; without the subscription
+  one note links to the account's access tab (`/?login#account-access`), a
+  failing source says the comparisons are hidden. On narrow screens the table
+  scrolls inside its own labelled region.
 - «Последние игры»: the newest ten of `recentGames` as history rows
   (`CabinetGameRow`, linking to `/me/games/<id>/`), «Вся история» to
-  `/me/games/?mode=battlegrounds[&duos=1][&period=…]`.
+  `/me/games/?mode=battlegrounds&duos=0|1[&period=…]` (the history's bare
+  address means both, so Solo is named).
 - No games: «В этом режиме пока нет игр» when the account never played the
   mode, otherwise «За выбранный период игр нет» with «Сбросить фильтры».
 
@@ -255,8 +264,9 @@ page). A hero without games in the filters shows the empty state, not a 404.
   with the 50% rule, green at or above half, red below; a gold tick is the
   global value of the turn when allowed; a turn with fewer than three combats
   is pale.
-- «Игры на герое»: the first 20 history rows; with more pages, «Все N игр» to
-  `/me/games/?mode=battlegrounds&hero=<id>[&duos=1][&period=…]`.
+- «Игры на герое»: the first 20 history rows of the chosen Solo or Duos; with
+  more pages, «Все N игр» to
+  `/me/games/?mode=battlegrounds&duos=0|1&hero=<id>[&period=…]`.
 
 ### Стандарт / Вольный `/me/<format>/` (P3)
 
@@ -280,10 +290,9 @@ implementation serves both formats (`CabinetConstructedPage`, composed by
   rate); with `subscription` one line says the Standard subscription opens it.
 - «Матчапы»: the heat grid of the account statistics (`MatchupHeatmap` of
   `src/features/playerStats`, passed in by the page composition).
-- «Архетипы соперников»: opponent archetypes among `recentGames` (at most the
-  newest 50), since the answer counts opponents only by class; games without
-  a recognised archetype are left out and the description names the sample.
-  Hidden when no game has one.
+- «Архетипы соперников»: the answer's `opponentArchetypes`, every game of
+  the period whose opponent archetype the tracker recognised, by class and
+  archetype; hidden when there is none.
 - «Последние игры»: the newest ten history rows (`CabinetGameRow`) and «Вся
   история» to `/me/games/?mode=<format>[&period]`.
 
@@ -309,8 +318,11 @@ class), with «Скопировать код» and «Все колоды» back 
   window.
 - «Против классов»: every opponent class with a bar from 50%; each row opens
   `/me/games/?mode=<format>&deck=<id>&opponentClass=<class>[&period]`.
-- «Против архетипов»: as «Архетипы соперников», over the deck's latest games.
-- «Игры колоды»: ten rows and «Все N игр» to the history with `deck`.
+- «Против архетипов»: as «Архетипы соперников», over every game of the deck
+  in the period.
+- «Игры колоды»: ten rows and «Все N игр» to the history with `deck`. The
+  rows name the opponent («Против: Spell Mage», its class icon, ranked or
+  casual), not the deck every row would repeat.
 
 `deck: null` shows «Колода не найдена» for the whole history and «За
 выбранный период игр нет» with a reset link otherwise.
@@ -325,7 +337,8 @@ period. No global comparison.
   (wins–losses) and time played; Arena and Underground together. Under them
   the line «Среднее побед после каждого забега» (runs oldest first, each
   point the average of all runs so far, so the last point is the summary's
-  average; `model/cabinetGames.ts`), shown from two runs.
+  average; `model/cabinetGames.ts`), shown from two runs; its keyboard hint
+  and label speak of runs («забег»), not games.
 - «Забеги»: every run with its class, score, games and last day; Underground
   runs and unfinished ones carry a tag. «Последние» / «Лучшие» order, the
   first 10 and «Показать все забеги (N)».
@@ -345,26 +358,26 @@ when the newest 5 000 games were reached, a note that older games are not
 listed.
 
 - Controls: period, mode (all, Поля сражений, Стандарт, Вольный, Арена); in
-  Battlegrounds «Соло и дуо» / «Дуо», otherwise «Мой класс» and «Класс
-  соперника» selects. A hero (`hero`) or a deck (`deck`) comes from the hero
-  and deck pages and from a game page («Все игры этим героем / этой колодой»)
-  and shows as a removable chip; the history has no list of them of its own.
+  Battlegrounds «Соло и дуо» / «Соло» / «Дуо» (no `duos`, `duos=0`, `duos=1`),
+  otherwise «Мой класс» and «Класс соперника» selects. A hero (`hero`) or a deck
+  (`deck`) comes from the hero and deck pages and from a game page («Все игры
+  этим героем / этой колодой») and shows as a removable chip; the history has no
+  list of them of its own.
 - A value the mode cannot filter by (a class in Battlegrounds, a hero outside
   it, a deck in Arena) is dropped before the request instead of an API 400;
-  a hero or Duos without `mode` means Battlegrounds.
+  a hero, Solo or Duos without `mode` means Battlegrounds.
 - Empty: «За выбранный период игр нет» with «Сбросить фильтры» to the bare
   address; a page past the end links to the first page.
-- Solo only is not offered: the address model has no `duos=0` yet, so
-  «Соло и дуо» sends no `duos` and the API returns both.
 
 ### Game `/me/games/<gameId>/` (P4)
 
 Data: `GET /api/account/games/<gameId>`. A missing game, another account's
-game and a malformed id all show the same «Игра не найдена» (the API answers
-404 for each; a malformed id is a Next 404 before any request).
+game and a malformed id answer HTTP 404 with the site's «Страница не
+найдена» (see «Routes»); when that check could not run and the API answers
+404 in the browser, the page shows «Игра не найдена».
 
 - Header: the mode (Duos, Underground, ranked or casual) as the eyebrow and
-  the result as the `h1` («Победа: Рыцарь смерти против Мага», «<hero>: 2-е
+  the result as the `h1` («Победа: Рыцарь смерти против Мага», «Гафф: 2-е
   место»).
 - «Как прошла игра»: date, length, turns and per mode the place, rating
   before → after and its change, tavern tier (Battlegrounds); the rank
@@ -390,12 +403,13 @@ Exported from `src/modules/playerStats/public.ts`:
 | --- | --- |
 | `CabinetLayout` | `{ current, accountName, state, loginHref, onRetry, children }`: strip, navigation and the access states above; renders `children` only in the ready state with games. Mounted once by `app/me/layout.tsx` (`PlayerCabinetLayoutClient`); pages never render it |
 | `CabinetProvider`, `useCabinet()` | the ready state's data for page bodies: `{ modes }`, the `/modes` event counts (use only as «played at all», not as game counts) |
-| `CabinetGameRow` | `{ game: HistoryGame, names }`: one game row linking to `/me/games/<id>/`, «Повтор» when `replayId` |
+| `CabinetGameRow` | `{ game: HistoryGame, names, opponentFirst? }`: one game row linking to `/me/games/<id>/`, «Повтор» when `replayId`; `opponentFirst` (one deck's games) names the opponent instead of the deck. Its columns follow the width of its list (`.player-cabinet-games` is a size container), not the window: from 760 px of list one line, below two |
 | `CabinetSkeleton` | `{ blocks? }`: the loading body |
 | `CabinetOverviewPage` | the Обзор page body |
 | `CabinetPageHeader` | `{ eyebrow?, title, description?, actions? }`: the page `h1` block |
 | `CabinetSection` | `{ id, icon, eyebrow, title, description?, actions?, children }`: one framed section with the three-part head |
 | `CabinetFilters` | `{ period, onPeriod, duos?, onDuos?, mmr?, onMmr? }` |
+| `CabinetSegmented` | `{ label, value, options, onChange }`: the pressed/unpressed button row of the filters, for a page's own switch |
 | `CabinetPlaceholder` | `{ title, links }`: the «coming soon» body |
 | `CabinetEmpty` | `{ title, text?, resetHref? }`: the no-data body |
 | `CabinetError` | `{ message, onRetry }` |
@@ -439,12 +453,20 @@ each game kind, «Игра не найдена», phone variants).
   (deck sort, the deck win rate line, opponent samples) and
   `tests/player-cabinet-constructed-ui.test.tsx` (sections, links, comparison
   and subscription); stories «Profile/Player cabinet/Constructed».
-- Арена and История игр: `tests/player-cabinet-arena-games.test.tsx` (Арена, История игр with its
-  filters, pages and empty states, the three game kinds and «Игра не
-  найдена», the average-wins line and filter normalization).
+- Арена and История игр: `tests/player-cabinet-arena-games.test.tsx` (Арена,
+  История игр with its filters including Solo, pages and empty states, the three
+  game kinds and «Игра не найдена», the average-wins line and filter
+  normalization).
 - Account: `tests/account-dashboard-ui.test.tsx` (the renamed tab, the
   `#stats` redirect, the played-decks link).
 - Next: `tests/nginx-html-routing.test.mjs`, `tests/public-web-gateway.test.mjs`,
-  `tests/web-vitals-dimensions.test.ts`.
+  `tests/web-vitals-dimensions.test.ts`; `tests/player-cabinet-proxy.test.ts`
+  (the 404 of malformed ids and of a game or deck the viewer does not have,
+  the page without a session, for a script fetch and on a failure).
+- Menu: `tests/navigation-place.test.ts` (`/me/` marks no menu item).
+- Server: `tests/player-games-routes.test.ts` (opponent archetypes over every
+  game, empty in the public copy) and `tests/player-games-cabinet-routes.test.ts`
+  (the hero named without games).
 - Browser review at 390 and 1440 px with seeded data
-  (`scripts/dev-seed-player-games.ts`).
+  (`scripts/dev-seed-player-games.ts`, which also gives opponent archetypes),
+  on a production build for the status codes.

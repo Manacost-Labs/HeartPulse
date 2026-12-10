@@ -100,20 +100,22 @@ is a separate administrator workspace and retains its permission gate.
   See [cache
   contract](../../docs/specs/public-card-catalog-response-cache.md).
 - Server components fetch only anonymous public projections through
-  `fetchPublicExpress()`. A read that only puts data into the first paint
-  (the meta teaser) goes through `readFirstPaintJson()`: it never holds
-  the document longer than its budget and never fails it, and the page then
-  loads the same data in the browser. The data pages (home, leaderboards,
-  cosmetics lists, streamers, patch notes, the archetype catalog, fun decks)
-  read through `lib/firstPaintStore.ts`: a read that misses the 600 ms budget
-  is answered from the last good copy, and `proxy.ts` answers 503 when a
-  page has no data at all. Seed the client state with exactly the
-  request the page would make, so it does not fetch it again.
-  Viewer-specific or paid data is requested in the
+  `fetchPublicExpress()`. A read that only puts data into the first paint (the
+  meta teaser) goes through `readFirstPaintJson()`: it never holds the document
+  longer than its budget and never fails it, and the page then loads the same
+  data in the browser. The data pages (home, leaderboards, cosmetics lists,
+  streamers, patch notes, the archetype catalog, fun decks) read through
+  `lib/firstPaintStore.ts`: a read that misses the 600 ms budget is answered
+  from the last good copy, and `proxy.ts` answers 503 when a page has no data at
+  all. Seed the client state with exactly the request the page would make, so it
+  does not fetch it again. Viewer-specific or paid data is requested in the
   browser from `/api/` via hooks and `usePublicAccess()`; it must never appear
-  in server-rendered HTML. The one exception is `lib/adminAccess.ts`: it
-  forwards the session cookie to a loopback-only Express origin to authorize
-  admin documents, so it must not use the anonymous client.
+  in server-rendered HTML. The one exception is `lib/viewerSession.ts`: it
+  forwards the session cookie to a loopback-only Express origin to decide a
+  response, never its content — `lib/adminAccess.ts` authorizes admin documents,
+  `lib/playerCabinetProxy.ts` (from `proxy.ts`) answers the real 404 of a `/me/`
+  game or deck the viewer does not have — so they must not use the anonymous
+  client.
 - Anything every document needs goes into `app/layout.tsx`: search-engine
   verification, icons, theme color, the Plausible loader (it runs only on
   `hearthpulse.net`), the inline runtime switches and client wiring such as

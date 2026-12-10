@@ -8,6 +8,7 @@ import { createPlayerStatsRouter, createPlayerStatsService, validateStatisticsPa
 import { registerPlayerGames } from '../server/app/registerPlayerGames.js';
 import { recentConstructedGames } from '../server/modules/playerGames/service/recentGames.js';
 import { buildConstructedStats } from '../server/modules/playerGames/service/constructedStats.js';
+import { publicPlayerStats } from '../server/modules/playerGames/model/publicStats.js';
 import {
   createSqliteTrackerEventRepository,
   createTrackerIngestionRouter,
@@ -259,5 +260,7 @@ const metStats = buildConstructedStats(met, { mode: 'standard', period: 'all', g
 assert.ok(metStats.recentGames.length < met.length, 'the sample is smaller than the period');
 assert.deepEqual(metStats.opponentArchetypes, [{ opponentArchetype: 'cycle rogue', opponentClass: 'ROGUE', games: 40, wins: 33 }],
   'one archetype across spellings; games without an archetype left out');
+assert.deepEqual((publicPlayerStats(metStats) as typeof metStats).opponentArchetypes, [],
+  'the public copy keeps showing opponents by class only, like before the aggregate');
 
 console.log('player games routes: ok');

@@ -309,7 +309,8 @@ The revised contract keeps the owner's rhythm without those costs:
 4. The persistent layout marks the chosen destination current at once with
    `useOptimistic`; the committed pathname replaces it.
 5. `staleTimes.dynamic` is 30 seconds: public pages render anonymously (only
-   `adminAccess.ts` reads cookies), so a page opened within that time is shown
+   `viewerSession.ts`, for admin pages and, from `proxy.ts`, the `/me/`
+   detail pages' 404, reads cookies), so a page opened within that time is shown
    from the router cache. Back/Forward already reused it.
 6. `NavigationProgress` appears after `--motion-base` of a pending navigation,
    grows from the start edge while the route loads, then fills

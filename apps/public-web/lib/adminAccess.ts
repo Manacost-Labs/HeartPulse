@@ -1,9 +1,9 @@
 import 'server-only';
-import { fetchAsViewer } from './viewerSession';
+import { currentViewer, fetchAsViewer } from './viewerSession';
 
 /** Checks the existing Express session without serializing user data into HTML. */
 export async function canOpenAdminPage(requiredAccess: 'contest' | 'workspace' = 'contest'): Promise<boolean> {
-  const response = await fetchAsViewer('/api/auth/me');
+  const response = await fetchAsViewer('/api/auth/me', await currentViewer());
   if (!response) return false;
   if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
     throw new Error('Admin session check unavailable');
