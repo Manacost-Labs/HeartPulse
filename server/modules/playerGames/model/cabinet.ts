@@ -8,10 +8,7 @@ export const OVERVIEW_LATEST_GAMES = 10;
 /** Points per line in the overview: enough for a trend at a glance. */
 export const OVERVIEW_SERIES_POINTS = 100;
 
-/** `deckId`: URL-safe, fixed length, derived from the deck key; `gameId`: a tracker event UUID. */
-export const DECK_ID_PATTERN = /^[A-Za-z0-9_-]{16}$/;
-export const GAME_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-export const HERO_CARD_ID_PATTERN = /^[A-Za-z0-9_]{2,64}$/;
+export { DECK_ID_PATTERN, GAME_ID_PATTERN, HERO_CARD_ID_PATTERN } from '../../../../shared/playerCabinetIds.js';
 
 /** Filters of the game history; `null` means «any». `duos` applies to Battlegrounds only. */
 export type GameHistoryFilters = {

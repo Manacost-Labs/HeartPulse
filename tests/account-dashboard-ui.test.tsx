@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { type BoostyConfirmation } from '../src/modules/identity/ui/AccountAccessOptions';
 import { accountPlanSummary } from '../src/modules/identity/model/accountPlan';
 import AccountContests from '../src/modules/identity/ui/AccountContests';
-import { accountTabFromHash } from '../src/modules/identity/model/accountTabs';
+import { accountRedirectFromHash, accountTabFromHash } from '../src/modules/identity/model/accountTabs';
 import { abandonSectionScroll, scrollToSectionWhenShown, SECTION_SCROLL_WAIT_MS } from '../src/modules/identity/model/accountSectionScroll';
 import { savedDecksFromPayload } from '../src/modules/identity/model/savedDeck';
 import AccountLinks from '../src/modules/identity/ui/AccountLinks';
@@ -312,7 +312,8 @@ test('a location hash opens its tab, including the section anchors from before t
   assert.equal(accountTabFromHash('#subscription'), 'subscription');
   assert.equal(accountTabFromHash('#decks'), 'decks');
   assert.equal(accountTabFromHash('#account-access'), 'subscription');
-  assert.equal(accountTabFromHash('#account-tracker-data'), 'stats');
+  assert.equal(accountTabFromHash('#account-tracker-data'), 'app');
+  assert.equal(accountTabFromHash('#account-replays'), 'app');
   assert.equal(accountTabFromHash('#account-settings'), 'personal');
   assert.equal(accountTabFromHash(''), null);
   assert.equal(accountTabFromHash('#faq-newsletter'), null);
@@ -321,16 +322,25 @@ test('a location hash opens its tab, including the section anchors from before t
   assert.equal(accountTabFromHash('#%E0%A4%A'), null, 'a malformed hash is ignored');
 });
 
+test('the old statistics tab and its section anchor lead to the statistics section', () => {
+  assert.equal(accountRedirectFromHash('#stats'), '/me/');
+  assert.equal(accountRedirectFromHash('#account-game-stats'), '/me/');
+  assert.equal(accountTabFromHash('#stats'), null, 'no tab of the account holds them any more');
+  assert.equal(accountRedirectFromHash('#app'), null);
+  assert.equal(accountRedirectFromHash('#account-tracker-data'), null, 'the app data stay on the account page');
+  assert.equal(accountRedirectFromHash('#%E0%A4%A'), null);
+});
+
 test('the account shows four tabs and every panel stays mounted, only the first visible', () => {
   const markup = renderToStaticMarkup(
-    <AccountTabs panels={{ personal: <p>личное</p>, subscription: <p>план</p>, stats: <p>игры</p>, decks: <p>колоды</p> }} />,
+    <AccountTabs panels={{ personal: <p>личное</p>, subscription: <p>план</p>, app: <p>игры</p>, decks: <p>колоды</p> }} />,
   );
   const labels = [...markup.matchAll(/role="tab"[^>]*>([^<]+)</g)].map(match => match[1]);
-  assert.deepEqual(labels, ['Персональные данные', 'Подписка', 'Моя статистика', 'Мои колоды']);
+  assert.deepEqual(labels, ['Персональные данные', 'Подписка', 'Приложение', 'Мои колоды']);
   assert.match(markup, /id="account-tab-personal"[^>]*aria-selected="true"[^>]*tabindex="0"/);
   assert.match(markup, /id="account-tab-decks"[^>]*aria-selected="false"[^>]*tabindex="-1"/);
   assert.match(markup, /id="account-panel-personal"[^>]*aria-labelledby="account-tab-personal"><p>личное/);
-  assert.match(markup, /id="account-panel-stats"[^>]*hidden=""><p>игры/);
+  assert.match(markup, /id="account-panel-app"[^>]*hidden=""><p>игры/);
   assert.match(markup, /data-tour-id="profile-tabs"/);
 });
 
@@ -339,7 +349,7 @@ test('the decks tab loads the saved decks before showing a form or a gallery', (
   assert.match(markup, /<h2 id="account-decks-title">Мои колоды<\/h2>/);
   assert.match(markup, /Загружаем колоды…/);
   assert.doesNotMatch(markup, /saved-decks__form|saved-decks__gallery/, 'nothing is offered before the list is known');
-  assert.match(markup, /href="#stats"/, 'the played decks are one tab away');
+  assert.match(markup, /href="\/me\/standard\/"/, 'the played decks are in the statistics section');
 });
 
 test('without access the subscription tab offers the Telegram VIP channel bought through Tribute', () => {

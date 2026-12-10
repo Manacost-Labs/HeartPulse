@@ -73,6 +73,12 @@ test('static public pages roll out independently of cards', () => {
     assert.equal(publicWebOwner(path, false, 'POST', true), 'legacy', path);
     assert.equal(publicWebOwner(path, false, 'GET', false), 'legacy', path);
   }
+  // The statistics section /me/ (docs/specs/player-stats-pages.md), invalid descendants included for Next's 404.
+  for (const path of ['/me', '/me/', '/me/games/', '/me/battlegrounds/heroes/BG20_HERO_242/', '/me/unknown/']) {
+    assert.equal(publicWebOwner(path, false, 'GET', true), 'next', path);
+    assert.equal(publicWebOwner(path, false, 'POST', true), 'legacy', path);
+  }
+  assert.equal(publicWebOwner('/media/', false, 'GET', true), 'legacy', 'only /me itself, not paths that start with it');
   for (const path of ['/id/1/', '/id/0/', '/id/1/unknown/',
     '/profiles/p_AbCdEfGhIjKlMnOpQrStUv/', '/profiles/p_short/']) {
     assert.equal(publicWebOwner(path, false, 'GET', true), 'next', path);

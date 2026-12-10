@@ -4,7 +4,7 @@ import {
   type NavigationBadges, type NavigationRoute,
 } from './NavigationItems';
 import type { ReactNode, RefObject } from 'react';
-import { Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { BarChart3, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import {
   ADMIN_TABS,
   BATTLEGROUNDS_TABS,
@@ -40,8 +40,13 @@ export type PublicNavigationProps = {
   mobileProfile: ReactNode;
   sidebarProfile: ReactNode;
   profileLabel: string;
+  /** The signed-in player's statistics (`/me/`); null while nobody is signed in. */
+  statsHref?: string | null;
+  /** The page is one of `/me/`. */
+  statsActive?: boolean;
   onNavigate: (item: MenuItemId) => void;
   onNavigateLogin: () => void;
+  onNavigateStats?: () => void;
   onToggleMobileMenu: () => void;
   onCloseMobileMenu: () => void;
   onToggleCompact: () => void;
@@ -100,6 +105,24 @@ function MobileTopbar({ mobileMenuOpen, mobileMenuToggleRef, onCloseMobileMenu, 
   );
 }
 
+/** «Моя статистика» under the profile entry, for a signed-in viewer only. */
+function StatsLink({ href, active, className, onNavigate, onBeforeNavigate }: {
+  href: string; active: boolean; className: string; onNavigate?: () => void; onBeforeNavigate?: () => void;
+}) {
+  return (
+    <a href={href} className={className} aria-current={active ? 'page' : undefined} data-nav-tip="Моя статистика"
+      onClick={event => {
+        if (!onNavigate || !isPlainNavigationClick(event)) return;
+        event.preventDefault();
+        onBeforeNavigate?.();
+        onNavigate();
+      }}>
+      <BarChart3 size={18} aria-hidden="true" />
+      <span className="arena-nav-label">Моя статистика</span>
+    </a>
+  );
+}
+
 function MobileMenu(props: PublicNavigationProps) {
   const { mobileMenuOpen, mobileMenuRef, mobileProfile, onCloseMobileMenu, onNavigate, onNavigateLogin, profileLabel, wantsLogin } = props;
   // Always rendered, closed: the server HTML carries the drawer, so its links
@@ -114,6 +137,8 @@ function MobileMenu(props: PublicNavigationProps) {
         <a href="/?login" onClick={event => { if (!isPlainNavigationClick(event)) return; event.preventDefault(); onCloseMobileMenu(); onNavigateLogin(); }} className={`arena-mobile-menu-link arena-mobile-menu-profile ${wantsLogin ? 'arena-mobile-menu-link-active' : ''}`} aria-label={profileLabel}>
           {mobileProfile}
         </a>
+        {props.statsHref ? <StatsLink href={props.statsHref} active={Boolean(props.statsActive)} onNavigate={props.onNavigateStats}
+          onBeforeNavigate={onCloseMobileMenu} className="arena-mobile-menu-link arena-mobile-menu-stats" /> : null}
       </nav>
       {/* After the drawer: CSS shows it only next to an open drawer. */}
       <button type="button" className="arena-mobile-drawer-backdrop lg:hidden" aria-label="Закрыть меню" onClick={onCloseMobileMenu} />
@@ -167,6 +192,8 @@ function DesktopSidebar(props: PublicNavigationProps) {
       >
         {sidebarProfile}
       </a>
+      {props.statsHref ? <StatsLink href={props.statsHref} active={Boolean(props.statsActive)} onNavigate={props.onNavigateStats}
+        className="arena-sidebar-stats" /> : null}
       <div className="arena-nav-tooltip" aria-hidden="true" />
     </aside>
   );

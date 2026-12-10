@@ -87,7 +87,7 @@ export default function AccountDecks() {
         </ul>
       ) : null}
       <p className="account-muted saved-decks__note">
-        Колоды, которыми вы играли с приложением Hearthpulse, с винрейтом — во вкладке <a href="#stats">«Моя статистика»</a>.
+        Колоды, которыми вы играли с приложением Hearthpulse, с винрейтом — в <a href="/me/standard/">«Моей статистике»</a>.
       </p>
     </section>
   );

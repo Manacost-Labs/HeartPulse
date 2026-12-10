@@ -51,3 +51,43 @@ export { PlacementBars } from './ui/PlacementBars';
 export { RankTimeline } from './ui/RankTimeline';
 export { RatingTimeline } from './ui/RatingTimeline';
 export { VsGlobal } from './ui/VsGlobal';
+
+// The statistics section `/me/` (docs/specs/player-stats-pages.md).
+export type {
+  DeckStatsAnswer,
+  GameDetail,
+  GameDetailAnswer,
+  GameHistoryPage,
+  HeroStatsAnswer,
+  HistoryGame,
+  StatsOverview,
+} from './model/cabinet';
+export {
+  CABINET_NAV,
+  cabinetHref,
+  cabinetPath,
+  cabinetQuery,
+  cabinetSectionOfPath,
+  gamePath,
+  parseCabinetFilters,
+  type CabinetFilters as CabinetFilterValues,
+  type CabinetPage,
+  type CabinetSection as CabinetSectionId,
+} from './model/cabinetRoutes';
+export { CabinetNotFoundError, fetchCabinetModes, type CabinetModes } from './api/cabinetApi';
+export { useCabinetQuery, type CabinetQueryState } from './hooks/useCabinetQuery';
+export { useCabinetFilters } from './hooks/useCabinetFilters';
+export { useDeckStats, useGameDetail, useGameHistory, useHeroStats, useStatsOverview } from './hooks/cabinetData';
+export { CabinetLayout, type CabinetState } from './ui/cabinet/CabinetLayout';
+export { CabinetProvider, useCabinet, type CabinetData } from './ui/cabinet/CabinetContext';
+export {
+  CabinetEmpty,
+  CabinetError,
+  CabinetFilters,
+  CabinetPageHeader,
+  CabinetPlaceholder,
+  CabinetSection,
+  CabinetSkeleton,
+} from './ui/cabinet/CabinetParts';
+export { CabinetGameRow } from './ui/cabinet/CabinetGameRow';
+export { CabinetOverviewPage } from './ui/cabinet/CabinetOverviewPage';

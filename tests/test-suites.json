@@ -107,6 +107,8 @@
         "tests/admin-article-reads-model.test.ts",
         "tests/fetch-with-deadline.test.ts",
         "tests/player-stats-client.test.ts",
+        "tests/player-cabinet-model.test.ts",
+        "tests/player-cabinet-ui.test.tsx",
         "tests/account-tracker-data-client.test.ts",
         "tests/font-faces.test.mjs",
         "tests/public-media-assets.test.mjs",

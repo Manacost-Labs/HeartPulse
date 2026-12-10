@@ -57,6 +57,7 @@ export function PublicNavigationController({ activeTab, pathname, location, acce
     sidebarProfile={<HeaderProfileButton user={access.user} checking={access.checking} />} profileLabel={access.user || access.checking ? 'Открыть профиль' : 'Войти'}
     onNavigate={item => visit(pathOfMenuItem(item))}
     onNavigateLogin={() => visit('/?login')}
+    statsHref={access.user ? '/me/' : null} statsActive={/^\/me(?:\/|$)/.test(pathname)} onNavigateStats={() => visit('/me/')}
     onToggleMobileMenu={() => setMenu(value => !value)} onCloseMobileMenu={closeMenu}
     onToggleCompact={toggleCompact} />
     <MobileTabBar mode={mode} activeItem={place.item} menuOpen={menu}
