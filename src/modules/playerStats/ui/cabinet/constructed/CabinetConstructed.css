@@ -1,0 +1,157 @@
+/* Стандарт, Вольный and one deck of /me/ (docs/specs/player-stats-pages.md): the cabinet's
+   materials and tones (PlayerCabinet.css); layouts follow their own width, not the viewport,
+   because the side navigation takes part of the row from 1024 px. */
+
+/* ---- Numbers: one row of tiles ---- */
+.player-cabinet-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0.75rem 1rem;
+  margin: 0;
+}
+.player-cabinet-kpis > div { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; padding-left: 0.75rem; border-left: 2px solid var(--arena-paper-line); }
+.player-cabinet-kpis dt { color: var(--arena-muted-ink); font-size: 0.75rem; font-weight: 600; }
+.player-cabinet-kpis dd { margin: 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.player-cabinet-kpis .player-cabinet-kpis__caption { color: var(--arena-muted-ink); font-size: 0.8rem; font-weight: 500; }
+
+/* ---- Decks: sort row and rows ---- */
+.player-cabinet-decks { container-type: inline-size; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.player-cabinet-decks__sort { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.player-cabinet-decks__sort button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--arena-paper-line);
+  border-radius: 999px;
+  background: var(--player-cabinet-card);
+  color: var(--arena-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.player-cabinet-decks__sort button:hover { background: rgba(84, 51, 22, 0.08); }
+.player-cabinet-decks__sort button[aria-pressed='true'] { border-color: var(--arena-red); background: var(--arena-red); color: var(--player-cabinet-cream); }
+@media (pointer: coarse) { .player-cabinet-decks__sort button { min-height: 44px; } }
+
+.player-cabinet-decks__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.player-cabinet-deck {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--arena-paper-line);
+}
+.player-cabinet-deck:last-child { border-bottom: 0; }
+.player-cabinet-deck__main {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  grid-template-areas: 'icon name rate' 'icon games date';
+  align-items: center;
+  gap: 0.1rem 0.75rem;
+  min-width: 0;
+  min-height: 60px;
+  padding: 0.45rem 0.25rem;
+  color: var(--arena-ink);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+a.player-cabinet-deck__main:hover { background: rgba(84, 51, 22, 0.06); }
+.player-cabinet-deck__icon { grid-area: icon; width: 36px; height: 36px; }
+.player-cabinet-deck__name { display: flex; grid-area: name; flex-direction: column; min-width: 0; }
+.player-cabinet-deck__name strong { overflow: hidden; font-family: var(--font-display); font-size: 1.05rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.player-cabinet-deck__name small { overflow: hidden; color: var(--arena-muted-ink); text-overflow: ellipsis; white-space: nowrap; }
+.player-cabinet-deck__games { display: inline-flex; grid-area: games; align-items: center; gap: 0.25rem; color: var(--arena-muted-ink); font-size: 0.85rem; }
+.player-cabinet-deck__rate { display: flex; grid-area: rate; flex-direction: column; align-items: flex-end; }
+.player-cabinet-deck__rate strong { font-size: 1.05rem; }
+.player-cabinet-deck__rate small { color: var(--arena-muted-ink); font-size: 0.8rem; white-space: nowrap; }
+.player-cabinet-deck__line { display: none; grid-area: line; }
+.player-cabinet-deck__date { grid-area: date; color: var(--arena-muted-ink); font-size: 0.85rem; text-align: right; }
+.player-cabinet-deck[data-low] :is(.player-cabinet-deck__rate, .player-cabinet-deck__line) { opacity: 0.75; }
+
+.player-cabinet-deck-line { display: block; overflow: visible; }
+.player-cabinet-deck-line line { stroke: var(--arena-paper-line); stroke-dasharray: 3 3; }
+.player-cabinet-deck-line path { fill: none; stroke: var(--arena-muted-ink); stroke-width: 2; stroke-linejoin: round; }
+.player-cabinet-deck-line circle { fill: var(--arena-muted-ink); }
+.player-cabinet-deck-line[data-tone='better'] path { stroke: var(--player-cabinet-better); }
+.player-cabinet-deck-line[data-tone='better'] circle { fill: var(--player-cabinet-better); }
+.player-cabinet-deck-line[data-tone='worse'] path { stroke: var(--player-cabinet-worse); }
+.player-cabinet-deck-line[data-tone='worse'] circle { fill: var(--player-cabinet-worse); }
+
+.player-cabinet-deck-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--arena-muted-ink);
+  cursor: pointer;
+}
+.player-cabinet-deck-copy:hover { background: rgba(84, 51, 22, 0.08); color: var(--arena-ink); }
+.player-cabinet-deck-copy[data-state='copied'] { color: var(--player-cabinet-better); }
+.player-cabinet-deck-copy[data-state='failed'] { color: var(--player-cabinet-worse); }
+
+@container (min-width: 640px) {
+  .player-cabinet-deck__main {
+    grid-template-columns: 36px minmax(0, 1fr) 5.5rem 8.5rem 96px 6.5rem;
+    grid-template-areas: 'icon name games rate line date';
+  }
+  .player-cabinet-deck__games { justify-content: flex-end; }
+  .player-cabinet-deck__line { display: block; }
+  /* The sort buttons line up over their columns: name on the left, numbers on the right. */
+  .player-cabinet-decks__sort { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 8.5rem 96px 6.5rem; gap: 0 0.75rem; padding: 0 calc(44px + 0.5rem) 0 calc(36px + 1rem); }
+  .player-cabinet-decks__sort button { justify-content: flex-end; min-height: 32px; padding: 0 0.4rem; border-color: transparent; background: none; color: var(--arena-muted-ink); font-size: 0.75rem; letter-spacing: 0.03em; text-transform: uppercase; }
+  .player-cabinet-decks__sort button[data-column='name'] { justify-content: flex-start; }
+  .player-cabinet-decks__sort button[data-column='lastPlayed'] { grid-column: 5; }
+  .player-cabinet-decks__sort button[aria-pressed='true'] { border-color: transparent; background: none; color: var(--arena-red); }
+}
+
+/* ---- Win rate rows: a bar from the 50% rule ---- */
+.player-cabinet-wr { container-type: inline-size; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.player-cabinet-wr li { border-bottom: 1px solid var(--arena-paper-line); }
+.player-cabinet-wr li:last-child { border-bottom: 0; }
+.player-cabinet-wr__row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-areas: 'icon name rate' 'icon bar games';
+  align-items: center;
+  gap: 0.15rem 0.75rem;
+  min-height: 52px;
+  padding: 0.35rem 0.25rem;
+  color: var(--arena-ink);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+a.player-cabinet-wr__row:hover { background: rgba(84, 51, 22, 0.06); }
+.player-cabinet-wr__row > img { grid-area: icon; width: 28px; height: 28px; }
+.player-cabinet-wr__name { display: flex; grid-area: name; flex-direction: column; min-width: 0; }
+.player-cabinet-wr__name strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.player-cabinet-wr__name small { color: var(--arena-muted-ink); font-size: 0.78rem; }
+.player-cabinet-wr__rate { grid-area: rate; text-align: right; }
+.player-cabinet-wr__games { display: inline-flex; grid-area: games; align-items: center; justify-content: flex-end; gap: 0.25rem; color: var(--arena-muted-ink); font-size: 0.8rem; white-space: nowrap; }
+.player-cabinet-wr li[data-low] :is(.player-cabinet-wr__rate, .player-cabinet-wr__bar) { opacity: 0.75; }
+.player-cabinet-wr__bar {
+  position: relative;
+  grid-area: bar;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, transparent calc(50% - 1px), rgba(84, 51, 22, 0.45) calc(50% - 1px), rgba(84, 51, 22, 0.45) calc(50% + 1px), transparent calc(50% + 1px)),
+    rgba(84, 51, 22, 0.08);
+}
+.player-cabinet-wr__bar > span { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.player-cabinet-wr__bar > span[data-tone='better'] { background: var(--player-cabinet-better); }
+.player-cabinet-wr__bar > span[data-tone='worse'] { background: var(--player-cabinet-worse); }
+.player-cabinet-wr__bar > span[data-muted] { opacity: 0.45; }
+
+@container (min-width: 560px) {
+  .player-cabinet-wr__row {
+    grid-template-columns: 28px minmax(0, 14rem) minmax(6rem, 1fr) 4.5rem 9.5rem;
+    grid-template-areas: 'icon name bar rate games';
+  }
+}

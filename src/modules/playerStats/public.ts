@@ -91,3 +91,7 @@ export {
 } from './ui/cabinet/CabinetParts';
 export { CabinetGameRow } from './ui/cabinet/CabinetGameRow';
 export { CabinetOverviewPage } from './ui/cabinet/CabinetOverviewPage';
+
+// Стандарт, Вольный and one deck of `/me/` (P3 of docs/specs/player-stats-pages.md).
+export { CabinetConstructedPage } from './ui/cabinet/constructed/CabinetConstructedPage';
+export { CabinetDeckPage } from './ui/cabinet/constructed/CabinetDeckPage';
