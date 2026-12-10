@@ -91,3 +91,7 @@ export {
 } from './ui/cabinet/CabinetParts';
 export { CabinetGameRow } from './ui/cabinet/CabinetGameRow';
 export { CabinetOverviewPage } from './ui/cabinet/CabinetOverviewPage';
+// Арена, История игр and one game of `/me/` (P4).
+export { CabinetArenaPage } from './ui/cabinet/CabinetArenaPage';
+export { CabinetHistoryPage } from './ui/cabinet/CabinetHistoryPage';
+export { CabinetGamePage } from './ui/cabinet/CabinetGamePage';
