@@ -36,7 +36,7 @@ function ConstructedCabinet({ page, stats }: { page: 'format' | 'deck'; stats: C
               <CabinetPageHeader eyebrow="Стандарт · колода" title="Кровь и лёд" description="Рыцарь смерти · Blood Death Knight"
                 actions={<CabinetCopyDeckCode code="AAECAfHhBAKH9gWV8gUOh+MEq+8E" deckTitle="Кровь и лёд" labelled />} />
               <CabinetFilters period="30" onPeriod={() => {}} />
-              <CabinetDeckBody answer={DECK_FIXTURE} deck={DECK_FIXTURE.deck!} format="standard" deckId={BLOOD_DK_ID} filters={FILTERS}
+              <CabinetDeckBody answer={DECK_FIXTURE} deck={DECK_FIXTURE.decks[0]} format="standard" deckId={BLOOD_DK_ID} filters={FILTERS}
                 history={HISTORY} />
             </>
           )}
