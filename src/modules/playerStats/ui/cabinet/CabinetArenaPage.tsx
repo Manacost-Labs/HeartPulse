@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { pluralRu } from '../../../../shared/text/pluralRu';
 import { ArrowRight, History, ListOrdered, Shield, Trophy } from 'lucide-react';
 import { gameStatsFromPayload, gameStatsUrl } from '../../api/gameStatsApi';
 import { useGameHistory } from '../../hooks/cabinetData';
@@ -11,6 +12,7 @@ import { CLASS_LABELS, classIconUrl, formatDuration, formatGameDay, formatNumber
 import type { ArenaRun, ArenaStats, StatsPeriod } from '../../model/stats';
 import { GameTimeline } from '../GameTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
+import { CabinetSegmented } from './CabinetSegmented';
 import { useCabinet } from './CabinetContext';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
 import './CabinetGames.css';
@@ -79,10 +81,11 @@ function RunTags({ run }: { run: ArenaRun }) {
   );
 }
 
-const RUN_ORDER = [{ value: 'recent', label: 'Последние' }, { value: 'best', label: 'Лучшие' }] as const;
+type RunOrder = 'recent' | 'best';
+const RUN_ORDER: ReadonlyArray<{ value: RunOrder; label: string }> = [{ value: 'recent', label: 'Последние' }, { value: 'best', label: 'Лучшие' }];
 
 function ArenaRuns({ runs }: { runs: readonly ArenaRun[] }) {
-  const [order, setOrder] = useState<'recent' | 'best'>('recent');
+  const [order, setOrder] = useState<RunOrder>('recent');
   const [all, setAll] = useState(false);
   const sorted = useMemo(() => [...runs].sort(order === 'best'
     ? (left, right) => right.wins - left.wins || left.losses - right.losses || right.lastPlayedAt - left.lastPlayedAt
@@ -91,13 +94,7 @@ function ArenaRuns({ runs }: { runs: readonly ArenaRun[] }) {
   return (
     <CabinetSection id="cabinet-arena-runs" icon={<ListOrdered size={15} aria-hidden="true" />} eyebrow="Забеги" title="Забеги"
       description="Счёт побед и поражений каждого забега Арены и Подземелья."
-      actions={(
-        <div className="player-cabinet-segmented" role="group" aria-label="Порядок забегов">
-          {RUN_ORDER.map(option => (
-            <button key={option.value} type="button" aria-pressed={order === option.value} onClick={() => setOrder(option.value)}>{option.label}</button>
-          ))}
-        </div>
-      )}>
+      actions={<CabinetSegmented<RunOrder> label="Порядок забегов" value={order} options={RUN_ORDER} onChange={setOrder} />}>
       <ol className="player-cabinet-runs">
         {shown.map(run => (
           <li key={run.runId} className="player-cabinet-run">
@@ -107,7 +104,7 @@ function ArenaRuns({ runs }: { runs: readonly ArenaRun[] }) {
               <RunTags run={run} />
             </span>
             <span className="player-cabinet-run__score" data-tone={run.wins >= 7 ? 'better' : undefined}
-              aria-label={`${run.wins} побед, ${run.losses} поражений`}>{score(run)}</span>
+              aria-label={`${run.wins} ${pluralRu(run.wins, 'победа', 'победы', 'побед')}, ${run.losses} ${pluralRu(run.losses, 'поражение', 'поражения', 'поражений')}`}>{score(run)}</span>
             <small className="player-cabinet-run__games">{pluralGames(run.games)}</small>
             <time className="player-cabinet-run__date" dateTime={new Date(run.lastPlayedAt).toISOString()}>{formatGameDay(run.lastPlayedAt)}</time>
           </li>

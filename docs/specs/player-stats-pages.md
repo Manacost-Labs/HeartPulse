@@ -228,21 +228,69 @@ answer limited to this deck plus `deck`); its games:
 
 ### Арена `/me/arena/` (P4)
 
-Data: `GET /api/account/game-stats?mode=arena&period`: summary, runs,
-classes, latest games.
+Data: `GET /api/account/game-stats?mode=arena&period` and the first page of
+`GET /api/account/games?mode=arena&period` for the latest games. Filters:
+period. No global comparison.
+
+- «Итоги»: runs, average wins, best run, runs with 12 wins, game win rate
+  (wins–losses) and time played; Arena and Underground together. Under them
+  the line «Среднее побед после каждого забега» (runs oldest first, each
+  point the average of all runs so far, so the last point is the summary's
+  average; `model/cabinetGames.ts`), shown from two runs.
+- «Забеги»: every run with its class, score, games and last day; Underground
+  runs and unfinished ones carry a tag. «Последние» / «Лучшие» order, the
+  first 10 and «Показать все забеги (N)».
+- «Классы»: a table (runs, average wins, games, game win rate) in a labelled
+  region that scrolls sideways on phones.
+- «Последние игры»: up to 10 history rows and «Вся история» to
+  `/me/games/?mode=arena[&period]`.
+- An account without Arena games sees «В этом режиме пока нет игр» and no
+  request is sent; a period without games shows the reset link.
 
 ### История игр `/me/games/` (P4)
 
 Data: `GET /api/account/games` with every filter of the table above; 20 games
-per page, «Назад/Вперёд» and page numbers written to `page`. The total and,
+per page, «Назад/Вперёд» and page numbers (the first, the last and the
+neighbours of the current one) written to `page` as links. The total and,
 when the newest 5 000 games were reached, a note that older games are not
 listed.
+
+- Controls: period, mode (all, Поля сражений, Стандарт, Вольный, Арена); in
+  Battlegrounds «Соло и дуо» / «Дуо», otherwise «Мой класс» and «Класс
+  соперника» selects. A hero (`hero`) or a deck (`deck`) comes from the hero
+  and deck pages and from a game page («Все игры этим героем / этой колодой»)
+  and shows as a removable chip; the history has no list of them of its own.
+- A value the mode cannot filter by (a class in Battlegrounds, a hero outside
+  it, a deck in Arena) is dropped before the request instead of an API 400;
+  a hero or Duos without `mode` means Battlegrounds.
+- Empty: «За выбранный период игр нет» with «Сбросить фильтры» to the bare
+  address; a page past the end links to the first page.
+- Solo only is not offered: the address model has no `duos=0` yet, so
+  «Соло и дуо» sends no `duos` and the API returns both.
 
 ### Game `/me/games/<gameId>/` (P4)
 
 Data: `GET /api/account/games/<gameId>`. A missing game, another account's
 game and a malformed id all show the same «Игра не найдена» (the API answers
-404 for each). With `replayId`, the page links or embeds `/replay/<replayId>/`.
+404 for each; a malformed id is a Next 404 before any request).
+
+- Header: the mode (Duos, Underground, ranked or casual) as the eyebrow and
+  the result as the `h1` («Победа: Рыцарь смерти против Мага», «<hero>: 2-е
+  место»).
+- «Как прошла игра»: date, length, turns and per mode the place, rating
+  before → after and its change, tavern tier (Battlegrounds); the rank
+  before → after and who went first (Standard, Wild); the run score before
+  the game (Arena). Then the two sides (class or hero portrait, deck name,
+  opponent archetype), «Скопировать код колоды» when `deckCode` exists and
+  links to the hero or deck page and to its games; Battlegrounds adds the
+  final board (`MinionBoard`), the combats per turn and the other offered
+  heroes. Shop offers and minion races are not shown.
+- «Повтор игры» with `replayId`: the existing embed `/embed/replay/<id>/`
+  in an iframe and «Открыть повтор» to `/replay/<id>/` (no new player).
+- «Карты партии»: the starting hand (replaced cards dimmed and marked) and
+  the hand after the mulligan as card images; the final deck and the
+  opponent's cards as names with counts. Only the lists the API returned;
+  the section is absent when they are all empty.
 
 ## Shared components and contracts
 
@@ -269,7 +317,9 @@ Exported from `src/modules/playerStats/public.ts`:
 <!-- markdownlint-enable MD013 -->
 
 Stories: «Profile/Player cabinet» (shell states, navigation on desktop and
-phone, Обзор with fixtures).
+phone, Обзор with fixtures) and «Profile/Player cabinet/Arena and games»
+(Арена, История игр, an empty filter, each game kind, «Игра не найдена»,
+phone variants).
 
 ## Account page and site menu
 
@@ -292,7 +342,10 @@ phone, Обзор with fixtures).
 - Client model: `tests/player-cabinet-model.test.ts` (address round trips,
   invalid values, payload guards).
 - UI: `tests/player-cabinet-ui.test.tsx` (each shell state, navigation
-  current item, Обзор with and without data).
+  current item, Обзор with and without data);
+  `tests/player-cabinet-arena-games.test.tsx` (Арена, История игр with its
+  filters, pages and empty states, the three game kinds and «Игра не
+  найдена», the average-wins line and filter normalization).
 - Account: `tests/account-dashboard-ui.test.tsx` (the renamed tab, the
   `#stats` redirect, the played-decks link).
 - Next: `tests/nginx-html-routing.test.mjs`, `tests/public-web-gateway.test.mjs`,

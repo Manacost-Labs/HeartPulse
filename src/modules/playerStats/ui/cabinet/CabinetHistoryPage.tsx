@@ -8,6 +8,7 @@ import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinet
 import { CLASS_LABELS, MODE_LABELS, formatNumber, pluralGames } from '../../model/format';
 import type { HearthstoneClass, PlayerStatsMode } from '../../model/stats';
 import { CabinetGameRow } from './CabinetGameRow';
+import { CabinetSegmented } from './CabinetSegmented';
 import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
 import './CabinetGames.css';
 
@@ -18,18 +19,6 @@ const MODE_OPTIONS: ReadonlyArray<{ value: PlayerStatsMode | 'all'; label: strin
 const CLASSES = Object.entries(CLASS_LABELS) as Array<[HearthstoneClass, string]>;
 
 type Patch = (patch: Partial<Filters>) => void;
-
-function Segmented<T extends string>({ label, value, options, onChange }: {
-  label: string; value: T; options: ReadonlyArray<{ value: T; label: string }>; onChange: (value: T) => void;
-}) {
-  return (
-    <div className="player-cabinet-segmented" role="group" aria-label={label}>
-      {options.map(option => (
-        <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>{option.label}</button>
-      ))}
-    </div>
-  );
-}
 
 function ClassSelect({ label, value, onChange }: { label: string; value: HearthstoneClass | null; onChange: (value: HearthstoneClass | null) => void }) {
   return (
@@ -64,10 +53,10 @@ export function CabinetHistoryFilters({ filters, names, setFilters }: {
   return (
     <div className="player-cabinet-filters">
       <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })} />
-      <Segmented label="Режим" value={mode ?? 'all'} options={MODE_OPTIONS}
+      <CabinetSegmented label="Режим" value={mode ?? 'all'} options={MODE_OPTIONS}
         onChange={value => setFilters(historyModePatch(filters, value === 'all' ? null : value))} />
       {mode === 'battlegrounds' ? (
-        <Segmented label="Соло или дуо" value={filters.duos ? 'duos' : 'any'}
+        <CabinetSegmented label="Соло или дуо" value={filters.duos ? 'duos' : 'any'}
           options={[{ value: 'any', label: 'Соло и дуо' }, { value: 'duos', label: 'Дуо' }]}
           onChange={value => setFilters({ mode: 'battlegrounds', duos: value === 'duos' })} />
       ) : (
