@@ -16,7 +16,6 @@ import { cachedCatalog } from './lib/defaultCatalogStore';
 import { rememberCardProjection, lastGoodCardProjection, forgetCardProjection } from './lib/cardLastGood';
 import { CATALOG_READ_DEADLINE_MS } from './lib/publicCatalogCache';
 import { probePublicData } from './lib/publicDataProbe';
-import { playerCabinetNotFound } from './lib/playerCabinetProxy';
 import { isPublicHomeDocument, PUBLIC_DOCUMENT_CACHE_CONTROL, PUBLIC_DOCUMENT_RESPONSE_HEADERS } from './documentCaching.mjs';
 
 type BattlegroundDetailProbe =
@@ -232,11 +231,6 @@ export async function proxy(request: NextRequest) {
     // catalog gets the in-app error state, and answering it with 503 only litters the console.
     // Next strips its own RSC markers before the proxy, so a script fetch is told by `Sec-Fetch-Dest: empty`.
     const scriptFetch = request.headers.get('rsc') === '1' || request.headers.get('sec-fetch-dest') === 'empty';
-    // A `/me/` game, deck or hero that does not exist is a real 404; only a document asks the viewer's API.
-    const viewer = { cookie: (name: string) => request.cookies.get(name)?.value, forwardedFor: request.headers.get('x-forwarded-for') };
-    if (await playerCabinetNotFound(request.nextUrl.pathname, viewer, !scriptFetch)) {
-      return NextResponse.rewrite(new URL('/_not-found/', request.url));
-    }
     const catalogUnavailable = scriptFetch ? null : await checkCatalog(request.nextUrl.pathname, request.nextUrl.search, request.method);
     if (catalogUnavailable) return catalogUnavailable;
     const probe = battlegroundDetailProbe(request.nextUrl.pathname);

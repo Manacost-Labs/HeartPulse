@@ -72,20 +72,16 @@ out of the public SEO registry and the sitemap; the document caching list
 Path parameters: `heroCardId` `[A-Za-z0-9_]{2,64}`, `deckId`
 `[A-Za-z0-9_-]{16}`, `gameId` a tracker event UUID. The patterns live once in
 `shared/playerCabinetIds.ts`, read by the API, the module and the routes.
-Anything else answers HTTP 404 with the site's «Страница не найдена». For a
-signed-in visitor's document the game and deck addresses also ask the
-visitor's own API whether the item exists (`GET /api/account/games/<id>`
-answering its 404 «Игра не найдена», the deck answer over all time with
-`deck: null`) and answer 404 when it does not. Both run in `proxy.ts`
-(`apps/public-web/lib/playerCabinetProxy.ts`, a rewrite to `/_not-found/`)
-before rendering: the shell renders its page only in the browser, so a
-`notFound()` of the page or of its metadata is never reached by the server
-render and the document would go out as a 200. The read goes through
-`lib/viewerSession.ts` (loopback only, the visitor's session and forwarded
-address, three seconds); it decides the status only and renders nothing.
-Without a session, for a client-side navigation or when the read fails, the
-page renders and its own states apply. A hero without games is not a 404
-(its empty state).
+A malformed id, or a game or deck the visitor does not have, answers HTTP 200
+with the page's own not-found state («Игра не найдена», the deck's empty
+state): the shell renders its page only in the browser, so the server cannot
+set the status. A rewrite to `/_not-found/` from `proxy.ts` is not possible in
+production (2026-12-10): Next 16 normalizes the rewrite's host `127.0.0.1` to
+`localhost`, the router compares it with its own `127.0.0.1` origin from
+`next start --hostname 127.0.0.1`, takes the rewrite for an external URL and
+proxies it over https to its own http port (500). Every `/me/` page is
+`noindex`, so the soft 404 costs nothing in search. A hero without games is
+its empty state.
 
 Every address and its query is built by `cabinetPath()` /
 `cabinetHref()` in `src/modules/playerStats/model/cabinetRoutes.ts`; pages
@@ -371,10 +367,9 @@ listed.
 
 ### Game `/me/games/<gameId>/` (P4)
 
-Data: `GET /api/account/games/<gameId>`. A missing game, another account's
-game and a malformed id answer HTTP 404 with the site's «Страница не
-найдена» (see «Routes»); when that check could not run and the API answers
-404 in the browser, the page shows «Игра не найдена».
+Data: `GET /api/account/games/<gameId>`. A missing game or another
+account's game (the API's 404) shows «Игра не найдена»; a malformed id shows
+the site's «Страница не найдена»; both with HTTP 200 (see «Routes»).
 
 - Header: the mode (Duos, Underground, ranked or casual) as the eyebrow and
   the result as the `h1` («Победа: Рыцарь смерти против Мага», «Гафф: 2-е
@@ -460,9 +455,8 @@ each game kind, «Игра не найдена», phone variants).
 - Account: `tests/account-dashboard-ui.test.tsx` (the renamed tab, the
   `#stats` redirect, the played-decks link).
 - Next: `tests/nginx-html-routing.test.mjs`, `tests/public-web-gateway.test.mjs`,
-  `tests/web-vitals-dimensions.test.ts`; `tests/player-cabinet-proxy.test.ts`
-  (the 404 of malformed ids and of a game or deck the viewer does not have,
-  the page without a session, for a script fetch and on a failure).
+  `tests/web-vitals-dimensions.test.ts`; `tests/player-cabinet-ids.test.ts`
+  (the id patterns are the same in every runtime).
 - Menu: `tests/navigation-place.test.ts` (`/me/` marks no menu item).
 - Server: `tests/player-games-routes.test.ts` (opponent archetypes over every
   game, empty in the public copy) and `tests/player-games-cabinet-routes.test.ts`

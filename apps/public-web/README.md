@@ -112,10 +112,8 @@ is a separate administrator workspace and retains its permission gate.
   browser from `/api/` via hooks and `usePublicAccess()`; it must never appear
   in server-rendered HTML. The one exception is `lib/viewerSession.ts`: it
   forwards the session cookie to a loopback-only Express origin to decide a
-  response, never its content — `lib/adminAccess.ts` authorizes admin documents,
-  `lib/playerCabinetProxy.ts` (from `proxy.ts`) answers the real 404 of a `/me/`
-  game or deck the viewer does not have — so they must not use the anonymous
-  client.
+  response, never its content — `lib/adminAccess.ts` authorizes admin
+  documents — so it must not use the anonymous client.
 - Anything every document needs goes into `app/layout.tsx`: search-engine
   verification, icons, theme color, the Plausible loader (it runs only on
   `hearthpulse.net`), the inline runtime switches and client wiring such as
