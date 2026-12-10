@@ -156,11 +156,12 @@ export const EndingOtherSessions: Story = {
   },
 };
 
-/** The statistics tab before the tracker sends games, then the decks tab; arrows move between tabs. */
-export const StatisticsAndDecksTabs: Story = {
+/** The app tab links to the statistics section `/me/`, then the decks tab; arrows move between tabs. */
+export const AppAndDecksTabs: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole('tab', { name: 'Моя статистика' }));
-    await expect(canvas.getByText(/Пока игр нет/)).toBeVisible();
+    await expect(canvas.getAllByRole('link', { name: /Моя статистика/ })[0]).toHaveAttribute('href', '/me/');
+    await userEvent.click(canvas.getByRole('tab', { name: 'Приложение' }));
+    await expect(canvas.getByRole('link', { name: /Открыть статистику/ })).toHaveAttribute('href', '/me/');
     await userEvent.keyboard('{ArrowRight}');
     await expect(canvas.getByRole('tab', { name: 'Мои колоды' })).toHaveAttribute('aria-selected', 'true');
     await expect(canvas.getByRole('heading', { level: 2, name: 'Мои колоды' })).toBeVisible();

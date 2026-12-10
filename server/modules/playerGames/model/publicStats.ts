@@ -41,6 +41,8 @@ export function publicPlayerStats(stats: PlayerStats): PlayerStats {
         ...stats,
         global: { availability: 'none' },
         recentGames: [],
+        // The cabinet's opponent archetypes stay private, as they were in `recentGames`.
+        opponentArchetypes: [],
         rankSeries: stats.rankSeries.map((game, index) => ({ ...game, id: String(index + 1), startedAt: day(game.startedAt) })),
         decks: stats.decks.map(deck => ({ ...deck, lastPlayedAt: day(deck.lastPlayedAt) })),
       };

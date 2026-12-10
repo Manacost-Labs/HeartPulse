@@ -11,6 +11,8 @@ export function publicWebOwner(pathname, enabled = false, method = 'GET', pagesE
   if (pagesEnabled && /^\/archetypes(?:\/.*)?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/connect(?:\/.*)?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/(?:id|profiles|u)(?:\/.*)?$/.test(pathname)) return 'next';
+  // The signed-in player's statistics section; invalid descendants get Next's real 404.
+  if (pagesEnabled && /^\/me(?:\/.*)?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/cosmetics(?:\/[^/]+){0,2}\/?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/battlegrounds\/(?:tier-list|lobby|builds)(?:\/.*)?$/.test(pathname)) return 'next';
   if (pagesEnabled && /^\/battlegrounds\/(?:strategies|tier-builder)(?:\/.*)?$/.test(pathname)) return 'next';

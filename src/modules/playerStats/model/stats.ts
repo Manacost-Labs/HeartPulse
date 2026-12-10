@@ -92,13 +92,17 @@ export type ConstructedStats = {
     coin: WinLoss;
   };
   rankSeries: Array<{ id: string; startedAt: number; result: string; playerClass: HearthstoneClass; rank: LadderRank; value: number }>;
-  decks: Array<WinLoss & { key: string; deckCode: string | null; deckName: string | null; archetype: string | null;
+  decks: Array<WinLoss & { key: string;
+    /** The deck's address in `/me/<format>/decks/<id>/`; absent in answers of servers before the cabinet. */
+    id?: string; deckCode: string | null; deckName: string | null; archetype: string | null;
     playerClass: HearthstoneClass; lastPlayedAt: number;
     /** The deck's latest results, oldest first (at most 30); missing in answers cached before it existed. */
     results?: Array<'win' | 'loss' | 'tie'> }>;
   archetypes: Array<WinLoss & { archetype: string; playerClass: HearthstoneClass; globalWinrate: number | null }>;
   classes: Array<WinLoss & { playerClass: HearthstoneClass; globalWinrate: number | null }>;
   opponentClasses: Array<WinLoss & { opponentClass: HearthstoneClass }>;
+  /** Every game of the period with a recognised opponent archetype, most met first; absent from servers before it existed. */
+  opponentArchetypes?: Array<WinLoss & { opponentArchetype: string; opponentClass: HearthstoneClass }>;
   matchups: Array<WinLoss & { playerClass: HearthstoneClass; opponentClass: HearthstoneClass }>;
   recentGames: RecentConstructedGame[];
   global: { availability: GlobalAvailability };

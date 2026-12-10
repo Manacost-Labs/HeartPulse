@@ -1,0 +1,137 @@
+/* Поля сражений and the hero page of /me/ (docs/specs/player-stats-pages.md): the shell's
+   materials and tones (PlayerCabinet.css), charts in the colours of PlayerStatsCharts.css. */
+
+.player-cabinet-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+@media (min-width: 1180px) { .player-cabinet-pair { grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; grid-template-columns: none; } }
+
+.player-cabinet-kpis {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0;
+  min-width: 0;
+  margin: 0;
+}
+.player-cabinet-kpis > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.5rem 0.85rem;
+  border-left: 1px solid var(--arena-paper-line);
+}
+.player-cabinet-kpis dd > span { white-space: nowrap; }
+.player-cabinet-kpis dt { color: var(--arena-muted-ink); font-size: 0.78rem; font-weight: 600; }
+.player-cabinet-kpis dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.player-cabinet-kpis .player-stats-vs { font-size: 0.8rem; }
+
+.player-cabinet-hero-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; min-width: 0; }
+.player-cabinet-hero-summary > img {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border: 2px solid var(--arena-gold);
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.player-cabinet-note { margin: 0; color: var(--arena-muted-ink); font-size: 0.9rem; }
+.player-cabinet-note a { color: var(--arena-red); font-weight: 700; }
+
+/* Heroes: a real table scrolling inside its own labelled region on narrow screens, never the page. */
+.player-cabinet-table { min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
+.player-cabinet-table:focus-visible { outline: 3px solid var(--arena-red); outline-offset: 2px; }
+.player-cabinet-table table { width: 100%; min-width: 36rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.player-cabinet-table th,
+.player-cabinet-table td { padding: 0.45rem 0.5rem; border-bottom: 1px solid var(--arena-paper-line); text-align: right; vertical-align: middle; }
+.player-cabinet-table tbody tr:last-child > * { border-bottom: 0; }
+.player-cabinet-table thead th { color: var(--arena-muted-ink); font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.player-cabinet-table thead th:first-child,
+.player-cabinet-table tbody th { min-width: 11rem; text-align: left; }
+.player-cabinet-table thead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 36px;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.player-cabinet-table thead button:hover { color: var(--arena-ink); }
+.player-cabinet-table thead th[aria-sort] button { color: var(--arena-red); font-weight: 700; }
+/* The whole row opens the hero: the name link stretches over it. */
+.player-cabinet-table tbody tr { position: relative; transition: background-color var(--motion-fast) var(--motion-ease); }
+.player-cabinet-table tbody tr:hover { background: rgba(84, 51, 22, 0.06); }
+.player-cabinet-table tbody tr[data-low] { opacity: 0.75; }
+.player-cabinet-table tbody th a {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  color: var(--arena-ink);
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-decoration: none;
+}
+.player-cabinet-table tbody th a::after { position: absolute; inset: 0; content: ''; }
+.player-cabinet-table tbody th a:focus-visible { outline: 0; }
+.player-cabinet-table tbody tr:has(a:focus-visible) { outline: 3px solid var(--arena-red); outline-offset: -3px; }
+.player-cabinet-table tbody th img { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; object-position: 50% 20%; }
+.player-cabinet-table td .player-stats-vs { display: flex; justify-content: flex-end; font-size: 0.75rem; }
+
+/* Places beside a taller neighbour (rating line, combat columns): the same height, no empty frame below. */
+.player-cabinet-pair .player-stats-placements__bars { height: clamp(8.5rem, 13vw, 12rem); }
+
+/* Combat win rate by turn. */
+.player-cabinet-turns { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; margin: 0; }
+.player-cabinet-turns__columns { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.player-cabinet-turns__columns li { display: flex; flex-direction: column; align-items: stretch; gap: 0.2rem; min-width: 0; text-align: center; }
+.player-cabinet-turns__columns li[data-low] { opacity: 0.45; }
+.player-cabinet-turns__value { font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.player-cabinet-turns__track {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 8.5rem;
+  border-bottom: 1px solid var(--arena-paper-line);
+  /* The 50% rule across every column. */
+  background: linear-gradient(to top, transparent calc(50% - 0.5px), rgba(84, 51, 22, 0.35) calc(50% - 0.5px), rgba(84, 51, 22, 0.35) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.player-cabinet-turns__bar { display: block; width: 100%; border-radius: 3px 3px 0 0; background: var(--player-cabinet-better); }
+.player-cabinet-turns__bar[data-tone='worse'] { background: var(--player-cabinet-worse); }
+.player-cabinet-turns__global { position: absolute; inset-inline: -1px; height: 3px; border-radius: 2px; background: var(--arena-gold); }
+.player-cabinet-turns__turn { color: var(--arena-muted-ink); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.player-cabinet-legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; color: var(--arena-muted-ink); font-size: 0.8rem; }
+.player-cabinet-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.player-cabinet-legend__global { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--arena-gold); }
+
+@media (max-width: 599px) {
+  .player-cabinet-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .player-cabinet-kpis > div { padding: 0.45rem 0.6rem; }
+  .player-cabinet-kpis dd { font-size: 1.15rem; }
+  /* The name is the page heading already; on a phone the numbers come first. */
+  .player-cabinet-hero-summary > img { display: none; }
+  .player-cabinet-turns__value { font-size: 0.6875rem; }
+  .player-cabinet-turns__track { height: 7rem; }
+  /* A phone sees the hero and three numbers before the table scrolls inside its region. */
+  .player-cabinet-table table { min-width: 31rem; }
+  .player-cabinet-table th,
+  .player-cabinet-table td { padding-inline: 0.35rem; }
+  .player-cabinet-table tbody th { min-width: 7.5rem; }
+  .player-cabinet-table tbody th a { gap: 0.4rem; font-size: 0.85rem; }
+  .player-cabinet-table tbody th img { width: 28px; height: 28px; }
+}

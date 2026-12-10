@@ -67,6 +67,31 @@
 .arena-sidebar-profile-label { font-size: 1.0625rem; }
 .arena-mobile-menu-profile { font-size: 1.0625rem; }
 
+/* «Моя статистика» right under the profile entry (docs/specs/player-stats-pages.md). */
+.arena-sidebar-stats,
+.arena-mobile-menu-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.arena-sidebar-stats {
+  margin-top: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  color: #fbefd5;
+}
+.arena-sidebar-stats svg,
+.arena-mobile-menu-stats svg { flex: none; color: #f3d27a; }
+.arena-sidebar-stats:hover { background: rgba(138, 93, 32, 0.18); }
+.arena-sidebar-stats[aria-current='page'] { background: rgba(138, 93, 32, 0.24); color: #fff3c4; }
+.arena-sidebar-stats:focus-visible,
+.arena-mobile-menu-stats:focus-visible { outline: 2px solid #f7d77d; outline-offset: 3px; }
+
 .hp-nav-top,
 .hp-nav-scroll,
 .hp-nav-list { min-width: 0; }
@@ -726,6 +751,8 @@
   }
 
   html[data-nav-compact] .arena-sidebar-profile::after { display: none; }
+
+  html[data-nav-compact] .arena-sidebar-stats { justify-content: center; padding: 0.4rem 0; }
 
   html[data-nav-compact] .arena-sidebar-profile-content {
     grid-template-columns: 34px;

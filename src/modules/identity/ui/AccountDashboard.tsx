@@ -1,6 +1,6 @@
-import { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Activity, Download, Layers, Swords, TrendingUp, X } from 'lucide-react';
+import { Activity, BarChart3, X } from 'lucide-react';
 import type { SubscriptionStatus } from '../../subscriptions/public';
 import type { AccountSocialLinks } from '../model/accountDashboard';
 import { accountPlanSummary } from '../model/accountPlan';
@@ -9,8 +9,6 @@ import type { AccountSessionsControl } from '../hooks/useAccountSessions';
 import type { BoostyConfirmation } from './AccountAccessOptions';
 import AccountContests, { type AccountContestEntry } from './AccountContests';
 import AccountDecks from './AccountDecks';
-import AccountEmptyPreview from './AccountEmptyPreview';
-import { AccountGameStatsSlot } from './accountGameStatsSlot';
 import AccountHero from './AccountHero';
 import AccountLinks, { type AccountTelegramLink } from './AccountLinks';
 import AccountPlanSection from './AccountPlanSection';
@@ -100,43 +98,33 @@ function AccountMessage({ message }: Pick<AccountDashboardProps, 'message'>) {
   );
 }
 
-function StatsHead() {
+/**
+ * The statistics live in their own section `/me/` (docs/specs/player-stats-pages.md);
+ * the account page keeps the app's data and replays and links there.
+ */
+function CabinetLink() {
   return (
-    <AccountSectionHead
-      id="account-game-stats-title"
-      icon={<Activity size={15} aria-hidden="true" />}
-      eyebrow="Hearthpulse"
-      title="Моя статистика"
-      description="Ваши игры из приложения Hearthpulse: рейтинг, герои, колоды и забеги."
-    />
+    <section id="account-cabinet" className="account-section account-cabinet-link" aria-labelledby="account-cabinet-title">
+      <AccountSectionHead
+        id="account-cabinet-title"
+        icon={<Activity size={15} aria-hidden="true" />}
+        eyebrow="Hearthpulse"
+        title="Моя статистика"
+        description="Рейтинг, герои, колоды, забеги и история игр из приложения Hearthpulse — на отдельных страницах."
+      />
+      <a className="account-button account-cabinet-link__open" href="/me/"><BarChart3 size={16} aria-hidden="true" />Открыть статистику</a>
+    </section>
   );
 }
 
 /**
- * Shown while the tracker has sent no games: what will appear, and where to
- * get the application that sends them (`/download/`, the public landing).
- */
-const NO_STATS = (
-  <section id="account-game-stats" className="account-section account-game-stats" aria-labelledby="account-game-stats-title">
-    <StatsHead />
-    <p className="account-muted">Пока игр нет. Поставьте бесплатное приложение Hearthpulse и войдите в нём в этот аккаунт — после первой партии здесь появится:</p>
-    <AccountEmptyPreview items={[
-      { icon: <TrendingUp size={17} />, title: 'Рейтинг и ранги', text: 'По каждой игре, за сезон и за последние 7–90 дней.' },
-      { icon: <Layers size={17} />, title: 'Колоды и матчапы', text: 'Винрейт каждой колоды, её тренд и сетка против классов.' },
-      { icon: <Swords size={17} />, title: 'Поля сражений и Арена', text: 'Места, рейтинг, герои и забеги с итоговым счётом.' },
-    ]} />
-    <a className="account-button account-game-stats__install" href="/download/"><Download size={16} aria-hidden="true" />Установить Hearthpulse</a>
-  </section>
-);
-
-/**
  * The signed-in account: who and the plan's status in the header, then four
- * tabs — personal data, subscription, statistics and decks. State and
+ * tabs — personal data, subscription, the app (a link to the statistics, the
+ * app's data and replays) and decks. State and
  * requests stay in `LoginPanel`.
  */
 export default function AccountDashboard(props: AccountDashboardProps) {
   const plan = accountPlanSummary(props.subscription, props.subscriptionChecked);
-  const GameStats = useContext(AccountGameStatsSlot);
   return (
     <div className="account-dashboard">
       <AccountHero
@@ -170,22 +158,9 @@ export default function AccountDashboard(props: AccountDashboardProps) {
             />
           </>
         ),
-        stats: (
+        app: (
           <>
-            {GameStats ? (
-              <Suspense fallback={null}>
-                <GameStats
-                  empty={NO_STATS}
-                  frame={(body, summary) => (
-                    <section id="account-game-stats" className="account-section account-game-stats" aria-labelledby="account-game-stats-title">
-                      <StatsHead />
-                      {summary}
-                      {body}
-                    </section>
-                  )}
-                />
-              </Suspense>
-            ) : NO_STATS}
+            <CabinetLink />
             <AccountTrackerData />
             <AccountReplays />
           </>

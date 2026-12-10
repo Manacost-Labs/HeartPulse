@@ -13,13 +13,14 @@ import { statisticsFromEvent } from '../schema/gameSchema.js';
 import { buildArenaStats } from './arenaStats.js';
 import { buildBattlegroundsStats, type BattlegroundsGlobal } from './battlegroundsStats.js';
 import { buildConstructedStats } from './constructedStats.js';
+import { constructedDeckKey, deckIdOf } from './deckIdentity.js';
 
 const GLOBAL_TTL_MS = 60 * 60_000;
 const GLOBAL_COMBAT_HEROES = 8;
 const MAX_CACHE_ENTRIES = 64;
 const RESULT_TTL_MS = 5 * 60_000;
 const MAX_RESULT_ENTRIES = 500;
-const EVENT_TYPES: Record<PlayerGameMode, GameEventType[]> = {
+export const EVENT_TYPES: Record<PlayerGameMode, GameEventType[]> = {
   battlegrounds: ['battlegrounds_match'],
   standard: ['constructed_match'],
   wild: ['constructed_match'],
@@ -27,6 +28,8 @@ const EVENT_TYPES: Record<PlayerGameMode, GameEventType[]> = {
 };
 
 export type PlayerStatsQuery = { mode: PlayerGameMode; period: StatsPeriod; duos: boolean; mmr: GlobalMmrFilter };
+/** Limits an answer to one Battlegrounds hero or one constructed deck (`deckIdOf`), for the cabinet's detail pages. */
+export type PlayerStatsScope = { heroCardId?: string; deckId?: string } | null;
 
 export type PlayerStatsDependencies = {
   /** The account's tracker events, newest first (the tracker ingestion repository). */
@@ -41,6 +44,28 @@ export type PlayerStatsDependencies = {
 };
 
 const isGame = (read: PlayerGame | ArenaRunRecord): read is PlayerGame => 'mode' in read;
+
+/**
+ * The account's newest games (and Arena run records) of these event types
+ * since a period start, newest first, at most `MAX_STATS_GAMES` events;
+ * `truncated` says the limit was reached. Not cached: callers cache what they derive.
+ */
+function readStatisticsGames(loadEvents: LoadStatisticsEvents, now: number, userId: string, types: readonly GameEventType[],
+  period: StatsPeriod, until: number | null) {
+  const since = periodStart(period, until ?? now);
+  const games: PlayerGame[] = [];
+  const runs: ArenaRunRecord[] = [];
+  const events = loadEvents(userId, { types,
+    since: since === null ? null : new Date(since).toISOString(), until: until === null ? null : new Date(until).toISOString(),
+    limit: MAX_STATS_GAMES, minSchemaVersion: 2 });
+  for (const event of events) {
+    const read = statisticsFromEvent(event, now);
+    if (!read) continue;
+    if (isGame(read)) games.push(read);
+    else runs.push(read);
+  }
+  return { games, runs, truncated: events.length >= MAX_STATS_GAMES };
+}
 
 /** Shared by all accounts: global data does not depend on the viewer, only on the query. */
 function createTtlCache(now: () => number) {
@@ -121,7 +146,6 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
   }
 
   const results = new Map<string, { expiresAt: number; value: PlayerStats }>();
-
   return {
     /** Which tabs have data: version 2 game and run events per mode, counted without reading payloads. */
     availableModes(userId: string, until: number | null = null): Record<PlayerGameMode, number> {
@@ -141,35 +165,39 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
      * that reloads or switches tabs does not parse thousands of events again.
      * `until` (exclusive) ends the games and the period windows there instead of now.
      */
-    async load(userId: string, query: PlayerStatsQuery, globalAllowed: boolean, until: number | null = null): Promise<PlayerStats> {
-      const key = `${userId}|${query.mode}:${query.period}:${query.duos}:${query.mmr}:${globalAllowed}:${until}`;
+    async load(userId: string, query: PlayerStatsQuery, globalAllowed: boolean, until: number | null = null,
+      scope: PlayerStatsScope = null): Promise<PlayerStats> {
+      const scopeKey = scope ? `:hero=${scope.heroCardId ?? ''}:deck=${scope.deckId ?? ''}` : '';
+      const key = `${userId}|${query.mode}:${query.period}:${query.duos}:${query.mmr}:${globalAllowed}:${until}${scopeKey}`;
       const hit = results.get(key);
       if (hit && hit.expiresAt > now()) return withReplays(dependencies.replaysOfGames, userId, hit.value);
-      const value = await compute(userId, query, globalAllowed, until);
+      const value = await compute(userId, query, globalAllowed, until, scope);
       results.set(key, { expiresAt: now() + RESULT_TTL_MS, value });
       if (results.size > MAX_RESULT_ENTRIES) results.delete(results.keys().next().value as string);
       return withReplays(dependencies.replaysOfGames, userId, value);
     },
 
+    readGames: (userId: string, types: readonly GameEventType[], period: StatsPeriod, until: number | null = null) =>
+      readStatisticsGames(dependencies.loadEvents, now(), userId, types, period, until),
+
+    /** Localized card names, or none when the lookup is missing or fails. */
+    cardNames: (cardIds: string[]) => attempt(resolveCardNames && (() => resolveCardNames(cardIds))).then(found => found ?? {}),
+
+    /** The account's web replays of these games (game id → replay id); read live, never cached. */
+    replaysOf: (userId: string, gameIds: string[]): Record<string, string> =>
+      (dependencies.replaysOfGames && gameIds.length ? dependencies.replaysOfGames(userId, gameIds) : {}),
+
     /** The service's clock, so readers built on it agree with its cache. */
     now,
   };
 
-  async function compute(userId: string, query: PlayerStatsQuery, globalAllowed: boolean, until: number | null = null): Promise<PlayerStats> {
-      const since = periodStart(query.period, until ?? now());
-      const games: PlayerGame[] = [];
-      const runs: ArenaRunRecord[] = [];
-      for (const event of dependencies.loadEvents(userId, { types: EVENT_TYPES[query.mode],
-        since: since === null ? null : new Date(since).toISOString(), until: until === null ? null : new Date(until).toISOString(),
-        limit: MAX_STATS_GAMES, minSchemaVersion: 2 })) {
-        const read = statisticsFromEvent(event, now());
-        if (!read) continue;
-        if (isGame(read)) games.push(read);
-        else runs.push(read);
-      }
+  async function compute(userId: string, query: PlayerStatsQuery, globalAllowed: boolean, until: number | null = null,
+    scope: PlayerStatsScope = null): Promise<PlayerStats> {
+      const { games, runs } = readStatisticsGames(dependencies.loadEvents, now(), userId, EVENT_TYPES[query.mode], query.period, until);
       if (query.mode === 'battlegrounds') {
         const bgGames = games.filter((game): game is Extract<PlayerGame, { mode: 'battlegrounds' }> =>
-          game.mode === 'battlegrounds' && game.battlegrounds.duos === query.duos);
+          game.mode === 'battlegrounds' && game.battlegrounds.duos === query.duos
+          && (!scope?.heroCardId || game.battlegrounds.heroCardId === scope.heroCardId));
         const counts = new Map<string, number>();
         for (const game of bgGames) counts.set(game.battlegrounds.heroCardId, (counts.get(game.battlegrounds.heroCardId) ?? 0) + 1);
         const heroOrder = [...counts.keys()].sort((left, right) => (counts.get(right) ?? 0) - (counts.get(left) ?? 0));
@@ -184,7 +212,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
       }
       const format = query.mode;
       const constructedGames = games.filter((game): game is Extract<PlayerGame, { mode: 'standard' | 'wild' }> =>
-        game.mode === format);
+        game.mode === format && (!scope?.deckId || deckIdOf(constructedDeckKey(game.constructed)) === scope.deckId));
       const globalData = globalAllowed && constructedGames.length
         ? await attempt(constructedArchetypes && (() => cached(`meta:${format}`, () => constructedArchetypes(format))))
         : null;

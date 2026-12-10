@@ -8,6 +8,7 @@ import { createPlayerStatsRouter, createPlayerStatsService, validateStatisticsPa
 import { registerPlayerGames } from '../server/app/registerPlayerGames.js';
 import { recentConstructedGames } from '../server/modules/playerGames/service/recentGames.js';
 import { buildConstructedStats } from '../server/modules/playerGames/service/constructedStats.js';
+import { publicPlayerStats } from '../server/modules/playerGames/model/publicStats.js';
 import {
   createSqliteTrackerEventRepository,
   createTrackerIngestionRouter,
@@ -248,5 +249,18 @@ const lost = { ...constructedGame('lost', 3), result: 'loss' as const };
 const deckStats = buildConstructedStats([lost, constructedGame('new', 2), constructedGame('old', 1)],
   { mode: 'standard', period: 'all', global: { availability: 'none' } }, null);
 assert.deepEqual(deckStats.decks[0].results, ['win', 'win', 'loss']);
+
+// Opponent archetypes count every game of the answer, not only the latest 50 of «Последние игры».
+const met = Array.from({ length: 60 }, (_, index) => {
+  const game = constructedGame(`met-${index}`, 1_000 - index);
+  const opponentArchetype = index % 3 === 0 ? ' cycle rogue ' : index % 3 === 1 ? 'Cycle Rogue' : null;
+  return { ...game, result: index < 10 ? 'loss' as const : 'win' as const, constructed: { ...game.constructed, opponentArchetype } };
+});
+const metStats = buildConstructedStats(met, { mode: 'standard', period: 'all', global: { availability: 'none' } }, null);
+assert.ok(metStats.recentGames.length < met.length, 'the sample is smaller than the period');
+assert.deepEqual(metStats.opponentArchetypes, [{ opponentArchetype: 'cycle rogue', opponentClass: 'ROGUE', games: 40, wins: 33 }],
+  'one archetype across spellings; games without an archetype left out');
+assert.deepEqual((publicPlayerStats(metStats) as typeof metStats).opponentArchetypes, [],
+  'the public copy keeps showing opponents by class only, like before the aggregate');
 
 console.log('player games routes: ok');

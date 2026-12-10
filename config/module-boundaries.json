@@ -901,7 +901,7 @@
       "id": "client.playerStats",
       "runtime": "client",
       "root": "src/modules/playerStats",
-      "purpose": "Owns the account game-statistics response contract, its formatting and the custom charts (rating and rank lines, placements, combat sparklines, final board) of the account page.",
+      "purpose": "Owns the account game-statistics response contract, its formatting, the custom charts (rating and rank lines, placements, combat sparklines, final board) and the statistics section /me/ (address model, cabinet API client and hooks, shell and Обзор).",
       "owner": "identity-platform",
       "publicEntry": "src/modules/playerStats/public.ts",
       "dependencies": [],
@@ -911,6 +911,7 @@
       ],
       "docs": [
         "docs/specs/player-game-stats.md",
+        "docs/specs/player-stats-pages.md",
         "docs/architecture/module-boundaries.md"
       ]
     },

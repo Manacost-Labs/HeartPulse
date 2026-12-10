@@ -5,8 +5,10 @@
 The personal account opened with `/?login` shows who is signed in and their
 plan status above four tabs: «Персональные данные» (public profile, ways into
 the account, newsletter and prize contacts, contests), «Подписка» (what the
-plan includes or how to get one), «Моя статистика» (the player's own games
-from the desktop tracker) and «Мои колоды». Sections show only real data:
+plan includes or how to get one), «Приложение» (a link to the statistics
+section `/me/`, the app's data and the web replays) and «Мои колоды». The
+statistics themselves live on their own pages
+([player statistics pages](player-stats-pages.md)). Sections show only real data:
 there is no payment history or theme section.
 
 ## Layout
@@ -27,7 +29,7 @@ there is no payment history or theme section.
   ARIA tablist with arrow, Home and End keys, four equal buttons in one row
   and two rows below 640 px. Every panel stays mounted and inactive panels
   are `hidden`, so an unsaved contact form survives switching. The open tab
-  is the address hash (`#personal`, `#subscription`, `#stats`, `#decks`),
+  is the address hash (`#personal`, `#subscription`, `#app`, `#decks`),
   written with `replaceState`; the section anchors from before the tabs
   (`#account-access`, `#account-settings`, …) open their tab and scroll to the
   section.
@@ -45,27 +47,20 @@ there is no payment history or theme section.
   subscribing on Boosty or through Telegram (Tribute), then lists what a
   subscription opens and links «Оплатили, а доступ закрыт».
   «Проверить снова» and the last check time sit in the section head.
-- «Моя статистика» tab (`#account-game-stats`): the games the Hearthpulse
-  desktop tracker uploaded, switched between «Стандарт», «Поля сражений»,
-  «Вольный» and «Арена» in the section's dark header strip, like HSReplay «My Stats»
-  ([player game statistics](player-game-stats.md)). The account owns the
-  section head; the body comes through `AccountGameStatsSlot` from the composition
-  `src/features/playerStats`. It is shown only with `PLAYER_STATS_ENABLED=1`
-  and only to an account with version 2 tracker events, offering only modes with
-  events. The slot's `frame(body, summary)` places the header strip under the
-  section head. Otherwise the slot renders its `empty` note: «Пока игр нет»,
-  what will appear and «Установить Hearthpulse» (`/download/`). While the
-  check runs the tab shows nothing.
-- «Данные приложения» (`#account-tracker-data`), in the statistics tab, only
+- «Приложение» tab (`#app`): «Моя статистика» (`#account-cabinet`), one
+  line and «Открыть статистику» to `/me/`; then «Данные приложения» and
+  «Реплеи на сайте». The anchors of the former «Моя статистика» tab (`#stats`,
+  `#account-game-stats`) replace the address with `/me/`.
+- The identity plate always shows «Моя статистика» (`/me/`) among its
+  actions, beside the public-profile plaque when there is one.
+- «Данные приложения» (`#account-tracker-data`), in the «Приложение» tab, only
   while the desktop tracker has stored events: how many and over which
   dates, «Скачать мои данные» (a JSON export) and «Удалить данные» behind an
   inline confirmation, independent of the statistics switch.
-- «Моя статистика» without games shows what will appear as three dashed
-  outline cards (`AccountEmptyPreview`), never invented entries.
 - «Мои колоды» tab (`#account-decks`): decks saved by code with a comment,
   shown as a gallery with «Скопировать код»; see
   [saved decks](saved-decks.md). A line points to the played decks in
-  «Моя статистика» (`#stats`).
+  «Моя статистика» (`/me/standard/`).
 - «Персональные данные» tab: «Публичный профиль»
   (`#account-public-profile`) as rows of settings: «Ссылки» (the short link
   and, once chosen, the nickname link, each a dashed parchment field with

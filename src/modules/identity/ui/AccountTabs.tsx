@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { browserSectionScrollHost, scrollToSectionWhenShown } from '../model/accountSectionScroll';
-import { ACCOUNT_TABS, accountTabFromHash, type AccountTab } from '../model/accountTabs';
+import { ACCOUNT_TABS, accountRedirectFromHash, accountTabFromHash, type AccountTab } from '../model/accountTabs';
 import './AccountTabs.css';
 
 /**
@@ -27,6 +27,12 @@ export default function AccountTabs({ panels }: { panels: Record<AccountTab, Rea
   useEffect(() => {
     const follow = () => {
       endPendingScroll();
+      // `replace`: Back from the statistics must not land on the anchor that sent the visitor there again.
+      const moved = accountRedirectFromHash(window.location.hash);
+      if (moved) {
+        window.location.replace(moved);
+        return;
+      }
       const tab = accountTabFromHash(window.location.hash);
       if (!tab) return;
       setActive(tab);

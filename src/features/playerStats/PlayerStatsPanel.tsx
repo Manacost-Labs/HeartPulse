@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { RotateCw } from 'lucide-react';
 import { Button } from '../../vendor/varylo-ui/basic/Button';
-import type { AccountGameStatsProps } from '../../modules/identity/public';
 import {
   PROFILE_STATS_TEXT,
   useGameStats,
@@ -24,6 +23,15 @@ import './PlayerStatsPanel.css';
 import './ProfileStats.css';
 
 const MODES: PlayerStatsMode[] = ['standard', 'battlegrounds', 'wild', 'arena'];
+
+type PlayerStatsPanelProps = {
+  /** Places the statistics: `summary` is the header strip (mode, period, main numbers), `body` the shown mode. */
+  frame: (body: ReactNode, summary: ReactNode) => ReactNode;
+  /** Shown once the check finds no games (or the statistics are switched off). */
+  empty?: ReactNode;
+  /** Shown while the check runs; keeps the place of the section. */
+  pending?: ReactNode;
+};
 
 function ModeBody({ stats, filtered, mmr, onMmrChange, text }: {
   stats: PlayerStats | null;
@@ -81,7 +89,7 @@ function PlayerStatsBody({ modes, frame, text }: {
  * While the modes are checked `pending` keeps the place, then `empty` is
  * shown when there is nothing.
  */
-export default function PlayerStatsPanel({ frame, empty = null, pending = null, lang = 'ru' }: AccountGameStatsProps & {
+export default function PlayerStatsPanel({ frame, empty = null, pending = null, lang = 'ru' }: PlayerStatsPanelProps & {
   lang?: ProfileStatsLang;
 }) {
   const counts = useGameStatsModes();

@@ -6,7 +6,8 @@
  * login behaves as it always did. The server checks the same address again
  * (`safeAuthReturnTo`) before it redirects.
  */
-const PAGE_RETURN = /^\/(?!api\/)[a-z0-9\-/]*(?:\?[\w=&%.\-]*)?$/i;
+// `_` appears in card ids of `/me/battlegrounds/heroes/<id>/` and in deck ids.
+const PAGE_RETURN = /^\/(?!api\/)[a-z0-9\-_/]*(?:\?[\w=&%.\-]*)?$/i;
 const MAX_LENGTH = 300;
 
 export function pageReturnTo(search: string): string {

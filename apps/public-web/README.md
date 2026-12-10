@@ -26,6 +26,7 @@ is a separate administrator workspace and retains its permission gate.
 | `app/layout.tsx`, `app/not-found.tsx`, `app/error.tsx` | Document shell with the site-wide head tags, analytics script and field focus mode; real 404 and the generic error page for every route |
 | `ui/*PageClient.tsx` | Client page: viewer access, data hooks and the legacy view inside `PublicPageShell` |
 | `ui/PublicSupportPage.tsx`, `ui/PublicSupportShell.tsx` | `/faq/`, `/privacy/`, `/terms/`: content rendered on the server, passed as children to the client shell |
+| `app/me/layout.tsx`, `ui/PlayerCabinetLayoutClient.tsx`, `ui/PlayerCabinetPages.tsx` | The signed-in player's statistics section `/me/`: the nested layout keeps the shell (navigation, mode counts, session state) mounted across its pages; each `app/me/**/page.tsx` renders one page body; private, `noindex`, outside the SEO registry ([spec](../../docs/specs/player-stats-pages.md)) |
 | `ui/usePublicAccess.ts` | Shared browser session, subscription and admin state in the persistent layout; shows the remembered viewer of this session at once (`ui/viewerHint.ts`), quietly re-checks on route changes and on a page restored from the back/forward cache (`ui/restoredPageAccess.ts`) |
 | `ui/lazyBattlegrounds.tsx` | The paid Battlegrounds views, loaded only for a viewer who may open them |
 | `ui/lazyPaidView.ts` | On-demand loading of a paid view (`moduleLoader`, `useLoadedModule`, `usePaidViewPrefetch`); Battlegrounds use it |
@@ -99,20 +100,22 @@ is a separate administrator workspace and retains its permission gate.
   See [cache
   contract](../../docs/specs/public-card-catalog-response-cache.md).
 - Server components fetch only anonymous public projections through
-  `fetchPublicExpress()`. A read that only puts data into the first paint
-  (the meta teaser) goes through `readFirstPaintJson()`: it never holds
-  the document longer than its budget and never fails it, and the page then
-  loads the same data in the browser. The data pages (home, leaderboards,
-  cosmetics lists, streamers, patch notes, the archetype catalog, fun decks)
-  read through `lib/firstPaintStore.ts`: a read that misses the 600 ms budget
-  is answered from the last good copy, and `proxy.ts` answers 503 when a
-  page has no data at all. Seed the client state with exactly the
-  request the page would make, so it does not fetch it again.
-  Viewer-specific or paid data is requested in the
+  `fetchPublicExpress()`. A read that only puts data into the first paint (the
+  meta teaser) goes through `readFirstPaintJson()`: it never holds the document
+  longer than its budget and never fails it, and the page then loads the same
+  data in the browser. The data pages (home, leaderboards, cosmetics lists,
+  streamers, patch notes, the archetype catalog, fun decks) read through
+  `lib/firstPaintStore.ts`: a read that misses the 600 ms budget is answered
+  from the last good copy, and `proxy.ts` answers 503 when a page has no data at
+  all. Seed the client state with exactly the request the page would make, so it
+  does not fetch it again. Viewer-specific or paid data is requested in the
   browser from `/api/` via hooks and `usePublicAccess()`; it must never appear
-  in server-rendered HTML. The one exception is `lib/adminAccess.ts`: it
-  forwards the session cookie to a loopback-only Express origin to authorize
-  admin documents, so it must not use the anonymous client.
+  in server-rendered HTML. The one exception is `lib/viewerSession.ts`: it
+  forwards the session cookie to a loopback-only Express origin to decide a
+  response, never its content — `lib/adminAccess.ts` authorizes admin documents,
+  `lib/playerCabinetProxy.ts` (from `proxy.ts`) answers the real 404 of a `/me/`
+  game or deck the viewer does not have — so they must not use the anonymous
+  client.
 - Anything every document needs goes into `app/layout.tsx`: search-engine
   verification, icons, theme color, the Plausible loader (it runs only on
   `hearthpulse.net`), the inline runtime switches and client wiring such as

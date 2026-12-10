@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "scope": "Authored Express route and middleware registrations under server/",
   "summary": {
-    "sourceFiles": 120,
-    "routeRegistrations": 324,
-    "middlewareRegistrations": 165,
+    "sourceFiles": 121,
+    "routeRegistrations": 329,
+    "middlewareRegistrations": 167,
     "explicitGuardRouteRegistrations": 76,
     "unresolvedPaths": 0
   },
@@ -1210,7 +1210,7 @@
     {
       "kind": "middleware",
       "paths": [
-        "/api/profiles/:publicProfileId/game-stats"
+        "/api/account/games"
       ],
       "receiver": "app",
       "handlers": [
@@ -1225,7 +1225,7 @@
     {
       "kind": "middleware",
       "paths": [
-        "/api/profiles/:publicProfileId/year"
+        "/api/profiles/:publicProfileId/game-stats"
       ],
       "receiver": "app",
       "handlers": [
@@ -1240,6 +1240,21 @@
     {
       "kind": "middleware",
       "paths": [
+        "/api/profiles/:publicProfileId/year"
+      ],
+      "receiver": "app",
+      "handlers": [
+        "rateLimit(...)"
+      ],
+      "guardSignals": [
+        "rateLimit(...)"
+      ],
+      "source": "server/app/registerPlayerGames.ts",
+      "sourceOrder": 3
+    },
+    {
+      "kind": "middleware",
+      "paths": [
         "/api"
       ],
       "receiver": "dependencies.app",
@@ -1248,7 +1263,20 @@
       ],
       "guardSignals": [],
       "source": "server/app/registerPlayerGames.ts",
-      "sourceOrder": 3
+      "sourceOrder": 4
+    },
+    {
+      "kind": "middleware",
+      "paths": [
+        "/api"
+      ],
+      "receiver": "dependencies.app",
+      "handlers": [
+        "createCabinetRouter(...)"
+      ],
+      "guardSignals": [],
+      "source": "server/app/registerPlayerGames.ts",
+      "sourceOrder": 5
     },
     {
       "kind": "middleware",
@@ -1261,7 +1289,7 @@
       ],
       "guardSignals": [],
       "source": "server/app/registerPlayerGames.ts",
-      "sourceOrder": 4
+      "sourceOrder": 6
     },
     {
       "kind": "middleware",
@@ -5063,6 +5091,66 @@
       "guardSignals": [],
       "source": "server/modules/patchNotes/routes.ts",
       "sourceOrder": 2
+    },
+    {
+      "kind": "route",
+      "method": "GET",
+      "path": "/account/game-stats/overview",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [],
+      "handler": "<inline-handler>",
+      "guardSignals": [],
+      "source": "server/modules/playerGames/routes/cabinetRoutes.ts",
+      "sourceOrder": 0
+    },
+    {
+      "kind": "route",
+      "method": "GET",
+      "path": "/account/game-stats/battlegrounds/heroes/:heroCardId",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [],
+      "handler": "<inline-handler>",
+      "guardSignals": [],
+      "source": "server/modules/playerGames/routes/cabinetRoutes.ts",
+      "sourceOrder": 1
+    },
+    {
+      "kind": "route",
+      "method": "GET",
+      "path": "/account/game-stats/:format/decks/:deckId",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [],
+      "handler": "<inline-handler>",
+      "guardSignals": [],
+      "source": "server/modules/playerGames/routes/cabinetRoutes.ts",
+      "sourceOrder": 2
+    },
+    {
+      "kind": "route",
+      "method": "GET",
+      "path": "/account/games",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [],
+      "handler": "<inline-handler>",
+      "guardSignals": [],
+      "source": "server/modules/playerGames/routes/cabinetRoutes.ts",
+      "sourceOrder": 3
+    },
+    {
+      "kind": "route",
+      "method": "GET",
+      "path": "/account/games/:gameId",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [],
+      "handler": "<inline-handler>",
+      "guardSignals": [],
+      "source": "server/modules/playerGames/routes/cabinetRoutes.ts",
+      "sourceOrder": 4
     },
     {
       "kind": "route",

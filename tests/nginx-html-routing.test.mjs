@@ -684,6 +684,15 @@ expectRegexAction('/id/2147483647/', 'proxy_pass http://127.0.0.1:4321;', 'maxim
 expectRegexAction('/id/0/', 'proxy_pass http://127.0.0.1:4321;', 'invalid profile ID must reach Next 404');
 expectRegexAction('/profiles/p_short/', 'proxy_pass http://127.0.0.1:4321;', 'invalid legacy profile ID must reach Next 404');
 
+// The statistics section /me/ (docs/specs/player-stats-pages.md): private Next pages, never cached or indexed.
+expectRegexAction('/me', 'return 301', 'the slash-less statistics section');
+for (const mePath of ['/me/', '/me/battlegrounds/heroes/BG20_HERO_242/', '/me/standard/decks/AbCdEfGh12345678/', '/me/games/x/']) {
+  expectRegexAction(mePath, 'proxy_pass http://127.0.0.1:4321;', `${mePath} reaches Next`);
+  const me = firstMatchingRegexLocation(mePath);
+  assert.match(me?.body || '', /X-Robots-Tag "noindex, nofollow" always;/, `${mePath} is never indexed`);
+  assert.match(me?.body || '', /Cache-Control "no-cache, no-store, must-revalidate" always;/, `${mePath} is never cached`);
+}
+
 // Growth pages (docs/specs/embeds-and-oembed.md): replays, previews, embeds and the download landing reach Next.
 expectRegexAction('/replay/abcDEF1234/', 'proxy_pass http://127.0.0.1:4321;', 'a shared web replay');
 expectRegexAction('/replay/abcDEF1234', 'proxy_pass http://127.0.0.1:4321;', 'Next redirects the slash-less replay URL itself');

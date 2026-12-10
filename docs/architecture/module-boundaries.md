@@ -230,6 +230,18 @@ account page in `src/modules/identity` cannot import the vendored Valyro
 the `/?login` composition supplies it through the identity module's
 `AccountPlanCardSlot`; without it the module shows its own plain plate.
 
+The player's statistics section `/me/` ([spec](../specs/player-stats-pages.md))
+is owned by `src/modules/playerStats`: the address model, the cabinet API
+client and hooks, and a vendor-free shell (`ui/cabinet/`) exported through
+`public.ts`. `apps/public-web/app/me/` holds one route file per address and a
+nested layout that keeps the shell mounted; a page that wants the Valyro views
+of `src/features/playerStats` composes them in its `apps/public-web` page
+component. Path-parameter patterns shared by the API, the module and the
+Next routes live in `shared/playerCabinetIds.ts`. The server reads come from
+`server/modules/playerGames` (`service/cabinet.ts`, `routes/cabinetRoutes.ts`)
+on top of its statistics service; tracker events are read through the
+ingestion repository's `getEvent`/`listEvents`, scoped by the session's account.
+
 `server/modules/accountSessions` owns the current account's session list
 (`GET /api/account/sessions`), the throttled activity record on `sessions`
 (last seen, browser and system, coarse edge region; no IP address) and the

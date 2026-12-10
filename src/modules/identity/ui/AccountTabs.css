@@ -46,16 +46,3 @@
 
 .account-empty__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-start; }
 
-.account-empty-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
-.account-empty-preview__item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1.5px dashed var(--account-line);
-  border-radius: 12px;
-  color: var(--account-muted);
-  font-size: 0.95rem;
-}
-.account-empty-preview__item strong { color: var(--account-ink); font-size: 1rem; }
-.account-empty-preview__icon { display: inline-grid; place-items: center; width: 32px; height: 32px; margin-bottom: 4px; border-radius: 8px; background: rgba(122, 30, 34, 0.08); color: var(--account-accent); }

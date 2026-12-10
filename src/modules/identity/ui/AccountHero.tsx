@@ -1,4 +1,4 @@
-import { Check, Globe, Lock, LogOut, RefreshCw, TriangleAlert } from 'lucide-react';
+import { BarChart3, Check, Globe, Lock, LogOut, RefreshCw, TriangleAlert } from 'lucide-react';
 import type { AccountPlanSummary } from '../model/accountPlan';
 import type { AuthUser } from '../model/authUser';
 import { isNumericPublicProfileId, publicProfilePath } from '../model/publicProfile';
@@ -39,9 +39,11 @@ export default function AccountHero({ user, name, contact, plan, onLogout }: Acc
       </div>
       {/* Leaving the account is not one of the page's actions: it waits in the frame's corner. */}
       <button type="button" className="account-hero__action account-logout" onClick={onLogout}><LogOut size={16} aria-hidden="true" /><span className="account-logout__label">Выйти</span></button>
-      {profileId && isNumericPublicProfileId(profileId) && (
-        <div className="identity-plate__actions account-hero__actions" data-tour-id="profile-account-actions">
-          {/* Both act on the public page, so they are one plaque with two halves. */}
+      <div className="identity-plate__actions account-hero__actions" data-tour-id="profile-account-actions">
+        {/* The player's own statistics have their own section (docs/specs/player-stats-pages.md). */}
+        <a className="account-hero__plaque account-hero__half" href="/me/"><BarChart3 size={17} aria-hidden="true" />Моя статистика</a>
+        {profileId && isNumericPublicProfileId(profileId) && (
+          // Both act on the public page, so they are one plaque with two halves.
           <div className="account-hero__plaque" role="group" aria-label="Публичный профиль">
             <a className="account-hero__action account-hero__half" href={publicProfilePath(profileId)}><Globe size={17} aria-hidden="true" />Мой профиль</a>
             <ShareProfileButton
@@ -50,8 +52,8 @@ export default function AccountHero({ user, name, contact, plan, onLogout }: Acc
               title={`${name} на HearthPulse`}
             />
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </header>
   );
 }

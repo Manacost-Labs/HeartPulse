@@ -72,6 +72,10 @@ const ROWS: readonly Row[] = [
   ['/standard/archetypes/standard/quest-mage', null, null, 'standard', 'constructed-archetypes'],
   ['/standard/vicious-gold/', null, null, 'standard', 'standard-vicious-gold'],
   ['/classes/', null, null, 'arena', 'winrates'],
+  // The statistics section marks its own link, not «Главная».
+  ['/me/', null, null, null, null],
+  ['/me/games/0199b2d2-7cc7-7d75-bcea-7d28b628ef01/', '', 'wild', null, null],
+  ['/media/', null, null, null, 'home'],
 ];
 
 test('an address names the menu mode and the highlighted item', () => {
