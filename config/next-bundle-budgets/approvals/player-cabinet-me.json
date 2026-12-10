@@ -1,0 +1,51 @@
+{
+  "reason": "Личный кабинет /me/: пункт «Моя статистика» в общем меню сайта (PublicNavigation) и вход в кабинет из шапки профиля. Меню и его стили общие для всех страниц, поэтому лениво их не загрузить; рост около 100 Б CSS и до 0,8 КБ JS на отдельных маршрутах.",
+  "routes": {
+    "/battlegrounds/tier-list/": {
+      "jsGzipBytes": 512
+    },
+    "/connect/": {
+      "cssGzipBytes": 256
+    },
+    "/cosmetics/": {
+      "jsGzipBytes": 896,
+      "cssGzipBytes": 128
+    },
+    "/developers/api/": {
+      "cssGzipBytes": 256
+    },
+    "/faq/": {
+      "cssGzipBytes": 256
+    },
+    "/gallery/": {
+      "cssGzipBytes": 128
+    },
+    "/guides-archive/": {
+      "cssGzipBytes": 256
+    },
+    "/legendaries/": {
+      "cssGzipBytes": 256
+    },
+    "/privacy/": {
+      "cssGzipBytes": 256
+    },
+    "/standard/deck-builder/": {
+      "cssGzipBytes": 256
+    },
+    "/standard/fun-decks/": {
+      "jsGzipBytes": 256
+    },
+    "/standard/meta/": {
+      "cssGzipBytes": 128
+    },
+    "/standard/vicious-gold/": {
+      "cssGzipBytes": 256
+    },
+    "/tierlist/mage/": {
+      "cssGzipBytes": 256
+    },
+    "/tierlist/": {
+      "cssGzipBytes": 256
+    }
+  }
+}
