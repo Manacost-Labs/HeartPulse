@@ -117,14 +117,14 @@ export function CabinetConstructedBody({ stats, format, filters, history, matchu
         </CabinetSection>
       ) : null}
       <CabinetSection id="cabinet-constructed-decks" icon={<Layers size={15} aria-hidden="true" />} eyebrow="Колоды" title="Мои колоды"
-        description="Нажмите на колоду, чтобы открыть её статистику. Линия — винрейт колоды по её последним играм.">
+        description="Нажмите на колоду, чтобы открыть её статистику: винрейт по играм, матчапы и игры колоды.">
         <CabinetCompareNote availability={stats.global.availability} />
         <CabinetDeckTable rows={decks} format={format} period={filters.period} compare={compare} />
       </CabinetSection>
       {matchupGrid && stats.opponentClasses.length ? (
         <CabinetSection id="cabinet-constructed-matchups" icon={<Grid3x3 size={15} aria-hidden="true" />} eyebrow="Матчапы" title="Ваш класс против классов соперников"
           description="Цвет — насколько винрейт выше или ниже 50%; меньше 5 игр — без цвета. Мелкая цифра — число игр.">
-          {matchupGrid(stats)}
+          <div className="player-cabinet-heat">{matchupGrid(stats)}</div>
         </CabinetSection>
       ) : null}
       {opponents.rows.length ? (

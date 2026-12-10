@@ -47,8 +47,7 @@ test('every deck row opens its page with the period and can copy its code', () =
   assert.doesNotMatch(html, /Скопировать код: Elemental Shaman/);
   assert.match(html, /aria-label="Колоды"/);
   assert.match(html, /<button type="button" data-column="games" aria-pressed="true" aria-label="Игр: сортировка по убыванию">/);
-  assert.match(html, /<svg class="player-cabinet-deck-line"/);
-  assert.match(html, /· в среднем 52,4%/);
+  assert.match(html, /<small>26–15<\/small><small>в среднем 52,4%<\/small>/);
   // Fewer than five games: the rate is muted with a hint, not a label.
   assert.match(html, /<li class="player-cabinet-deck" data-low="true">/);
 });

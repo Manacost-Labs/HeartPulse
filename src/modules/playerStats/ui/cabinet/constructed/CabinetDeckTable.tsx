@@ -17,31 +17,13 @@ const COLUMNS: ReadonlyArray<{ key: DeckSortKey; label: string }> = [
   { key: 'name', label: 'Колода' },
   { key: 'games', label: 'Игр' },
   { key: 'winrate', label: 'Винрейт' },
-  { key: 'lastPlayed', label: 'Последняя игра' },
+  { key: 'lastPlayed', label: 'Дата' },
 ];
 const SORT_WORDS: Record<SortDirection, string> = { asc: 'по возрастанию', desc: 'по убыванию' };
 const LOW_SAMPLE_HINT = 'Меньше 5 игр: винрейт неточный';
 
 /** A win rate as a number: the tone says better or worse than 50% once the sample means anything. */
 export const toneWord = (tone: number, low = false) => (low || tone === 0 ? undefined : tone > 0 ? 'better' as const : 'worse' as const);
-
-/** The deck's win rate after each of its latest results, drawn against a 50% rule; 0–100 on the axis. */
-function MiniLine({ values }: { values: readonly number[] }) {
-  const width = 96;
-  const height = 28;
-  const x = (index: number) => (index / Math.max(1, values.length - 1)) * (width - 4) + 2;
-  const y = (value: number) => height - 2 - (value / 100) * (height - 4);
-  const path = values.map((value, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(value).toFixed(1)}`).join('');
-  const last = values[values.length - 1];
-  return (
-    <svg className="player-cabinet-deck-line" viewBox={`0 0 ${width} ${height}`} width={width} height={height} aria-hidden="true"
-      data-tone={toneWord(last - 50 >= 2 ? 1 : last - 50 <= -2 ? -1 : 0)}>
-      <line x1="0" x2={width} y1={y(50)} y2={y(50)} />
-      <path d={path} />
-      <circle cx={x(values.length - 1)} cy={y(last)} r="2.5" />
-    </svg>
-  );
-}
 
 function DeckRow({ row, format, period, compare }: { row: CabinetDeckRow; format: 'standard' | 'wild'; period: StatsPeriod; compare: boolean }) {
   const content = (
@@ -57,9 +39,9 @@ function DeckRow({ row, format, period, compare }: { row: CabinetDeckRow; format
       </span>
       <span className="player-cabinet-deck__rate">
         <strong data-tone={toneWord(row.tone, row.low)}>{formatPercent(row.rate)}</strong>
-        <small>{row.wins}–{row.losses}{compare && row.globalRate !== null ? ` · в среднем ${formatPercent(row.globalRate)}` : null}</small>
+        <small>{row.wins}–{row.losses}</small>
+        {compare && row.globalRate !== null ? <small>в среднем {formatPercent(row.globalRate)}</small> : null}
       </span>
-      <span className="player-cabinet-deck__line">{row.trend ? <MiniLine values={row.trend} /> : null}</span>
       <time className="player-cabinet-deck__date" dateTime={new Date(row.lastPlayedAt).toISOString()}>{formatPlayedDay(row.lastPlayedAt)}</time>
     </>
   );

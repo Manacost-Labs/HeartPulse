@@ -62,7 +62,7 @@ export function CabinetDeckBody({ answer, deck, format, deckId, filters, history
   return (
     <>
       <CabinetSection id="cabinet-deck-summary" icon={<Trophy size={15} aria-hidden="true" />} eyebrow="Итоги" title="Результаты колоды"
-        description={`Последняя игра: ${formatPlayedDay(deck.lastPlayedAt)}.`}>
+        description={`Последняя игра: ${formatPlayedDay(deck.lastPlayedAt)}`}>
         <CabinetMetrics metrics={metrics} />
         <CabinetCompareNote availability={answer.global.availability} />
       </CabinetSection>

@@ -47,8 +47,9 @@
 .player-cabinet-deck:last-child { border-bottom: 0; }
 .player-cabinet-deck__main {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  grid-template-areas: 'icon name rate' 'icon games date';
+  /* Phones: the name takes the whole first line; games and date under it, the rate beside them. */
+  grid-template-columns: 36px minmax(0, 1fr) max-content;
+  grid-template-areas: 'icon name name' 'icon games rate' 'icon date rate';
   align-items: center;
   gap: 0.1rem 0.75rem;
   min-width: 0;
@@ -64,21 +65,11 @@ a.player-cabinet-deck__main:hover { background: rgba(84, 51, 22, 0.06); }
 .player-cabinet-deck__name strong { overflow: hidden; font-family: var(--font-display); font-size: 1.05rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .player-cabinet-deck__name small { overflow: hidden; color: var(--arena-muted-ink); text-overflow: ellipsis; white-space: nowrap; }
 .player-cabinet-deck__games { display: inline-flex; grid-area: games; align-items: center; gap: 0.25rem; color: var(--arena-muted-ink); font-size: 0.85rem; }
-.player-cabinet-deck__rate { display: flex; grid-area: rate; flex-direction: column; align-items: flex-end; }
+.player-cabinet-deck__rate { display: flex; grid-area: rate; flex-direction: column; align-items: flex-end; min-width: 0; text-align: right; }
 .player-cabinet-deck__rate strong { font-size: 1.05rem; }
 .player-cabinet-deck__rate small { color: var(--arena-muted-ink); font-size: 0.8rem; white-space: nowrap; }
-.player-cabinet-deck__line { display: none; grid-area: line; }
-.player-cabinet-deck__date { grid-area: date; color: var(--arena-muted-ink); font-size: 0.85rem; text-align: right; }
-.player-cabinet-deck[data-low] :is(.player-cabinet-deck__rate, .player-cabinet-deck__line) { opacity: 0.75; }
-
-.player-cabinet-deck-line { display: block; overflow: visible; }
-.player-cabinet-deck-line line { stroke: var(--arena-paper-line); stroke-dasharray: 3 3; }
-.player-cabinet-deck-line path { fill: none; stroke: var(--arena-muted-ink); stroke-width: 2; stroke-linejoin: round; }
-.player-cabinet-deck-line circle { fill: var(--arena-muted-ink); }
-.player-cabinet-deck-line[data-tone='better'] path { stroke: var(--player-cabinet-better); }
-.player-cabinet-deck-line[data-tone='better'] circle { fill: var(--player-cabinet-better); }
-.player-cabinet-deck-line[data-tone='worse'] path { stroke: var(--player-cabinet-worse); }
-.player-cabinet-deck-line[data-tone='worse'] circle { fill: var(--player-cabinet-worse); }
+.player-cabinet-deck__date { grid-area: date; color: var(--arena-muted-ink); font-size: 0.85rem; }
+.player-cabinet-deck[data-low] .player-cabinet-deck__rate { opacity: 0.75; }
 
 .player-cabinet-deck-copy {
   display: inline-flex;
@@ -97,19 +88,25 @@ a.player-cabinet-deck__main:hover { background: rgba(84, 51, 22, 0.06); }
 .player-cabinet-deck-copy[data-state='copied'] { color: var(--player-cabinet-better); }
 .player-cabinet-deck-copy[data-state='failed'] { color: var(--player-cabinet-worse); }
 
-@container (min-width: 640px) {
+@container (min-width: 600px) {
   .player-cabinet-deck__main {
-    grid-template-columns: 36px minmax(0, 1fr) 5.5rem 8.5rem 96px 6.5rem;
-    grid-template-areas: 'icon name games rate line date';
+    grid-template-columns: 36px minmax(0, 1fr) 4.5rem 7.5rem 6rem;
+    grid-template-areas: 'icon name games rate date';
   }
   .player-cabinet-deck__games { justify-content: flex-end; }
-  .player-cabinet-deck__line { display: block; }
+  .player-cabinet-deck__date { text-align: right; }
   /* The sort buttons line up over their columns: name on the left, numbers on the right. */
-  .player-cabinet-decks__sort { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 8.5rem 96px 6.5rem; gap: 0 0.75rem; padding: 0 calc(44px + 0.5rem) 0 calc(36px + 1rem); }
+  .player-cabinet-decks__sort { display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem 7.5rem 6rem; gap: 0 0.75rem; padding: 0 calc(44px + 0.5rem) 0 calc(36px + 1rem); }
   .player-cabinet-decks__sort button { justify-content: flex-end; min-height: 32px; padding: 0 0.4rem; border-color: transparent; background: none; color: var(--arena-muted-ink); font-size: 0.75rem; letter-spacing: 0.03em; text-transform: uppercase; }
   .player-cabinet-decks__sort button[data-column='name'] { justify-content: flex-start; }
-  .player-cabinet-decks__sort button[data-column='lastPlayed'] { grid-column: 5; }
   .player-cabinet-decks__sort button[aria-pressed='true'] { border-color: transparent; background: none; color: var(--arena-red); }
+}
+/* The account views' heat grid turns by the viewport; here the side navigation narrows the body,
+   so it turns by the section's own width: opponents as rows below 860 px. */
+.player-cabinet-heat { container-type: inline-size; min-width: 0; }
+@container (max-width: 859px) {
+  .player-cabinet-heat .profile-heat__wide { display: none; }
+  .player-cabinet-heat .profile-heat__tall { display: table; }
 }
 
 /* ---- Win rate rows: a bar from the 50% rule ---- */
