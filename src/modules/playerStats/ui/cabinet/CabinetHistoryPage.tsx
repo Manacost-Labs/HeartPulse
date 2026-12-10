@@ -8,14 +8,14 @@ import { cabinetHref, type CabinetFilters as Filters } from '../../model/cabinet
 import { CLASS_LABELS, MODE_LABELS, formatNumber, pluralGames } from '../../model/format';
 import type { HearthstoneClass, PlayerStatsMode } from '../../model/stats';
 import { CabinetGameRow } from './CabinetGameRow';
-import { CabinetSegmented } from './CabinetSegmented';
-import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
+import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSegmented, CabinetSkeleton } from './CabinetParts';
 import './CabinetGames.css';
 
 const MODE_OPTIONS: ReadonlyArray<{ value: PlayerStatsMode | 'all'; label: string }> = [
   { value: 'all', label: 'Все режимы' },
   ...(['battlegrounds', 'standard', 'wild', 'arena'] as const).map(mode => ({ value: mode, label: MODE_LABELS[mode] })),
 ];
+const DUOS_OPTIONS = [{ value: 'any', label: 'Соло и дуо' }, { value: 'solo', label: 'Соло' }, { value: 'duos', label: 'Дуо' }] as const;
 const CLASSES = Object.entries(CLASS_LABELS) as Array<[HearthstoneClass, string]>;
 
 type Patch = (patch: Partial<Filters>) => void;
@@ -56,9 +56,8 @@ export function CabinetHistoryFilters({ filters, names, setFilters }: {
       <CabinetSegmented label="Режим" value={mode ?? 'all'} options={MODE_OPTIONS}
         onChange={value => setFilters(historyModePatch(filters, value === 'all' ? null : value))} />
       {mode === 'battlegrounds' ? (
-        <CabinetSegmented label="Соло или дуо" value={filters.duos ? 'duos' : 'any'}
-          options={[{ value: 'any', label: 'Соло и дуо' }, { value: 'duos', label: 'Дуо' }]}
-          onChange={value => setFilters({ mode: 'battlegrounds', duos: value === 'duos' })} />
+        <CabinetSegmented label="Соло или дуо" value={filters.duos === null ? 'any' : filters.duos ? 'duos' : 'solo'} options={DUOS_OPTIONS}
+          onChange={value => setFilters({ mode: 'battlegrounds', duos: value === 'any' ? null : value === 'duos' })} />
       ) : (
         <>
           <ClassSelect label="Мой класс" value={filters.playerClass} onChange={playerClass => setFilters({ playerClass })} />

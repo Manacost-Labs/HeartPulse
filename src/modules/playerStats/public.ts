@@ -87,6 +87,7 @@ export {
   CabinetPageHeader,
   CabinetPlaceholder,
   CabinetSection,
+  CabinetSegmented,
   CabinetSkeleton,
 } from './ui/cabinet/CabinetParts';
 export { CabinetGameRow } from './ui/cabinet/CabinetGameRow';

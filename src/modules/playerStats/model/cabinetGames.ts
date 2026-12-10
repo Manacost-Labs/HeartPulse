@@ -41,9 +41,9 @@ export function cardCounts(cardIds: readonly string[]): Array<{ cardId: string; 
   return [...counts].map(([cardId, count]) => ({ cardId, count }));
 }
 
-/** The mode the history shows: a hero or Duos imply Battlegrounds, as the API reads them. */
+/** The mode the history shows: a hero, Solo or Duos imply Battlegrounds, as the API reads them. */
 export function historyMode(filters: CabinetFilters): PlayerStatsMode | null {
-  return filters.mode ?? (filters.heroCardId || filters.duos ? 'battlegrounds' : null);
+  return filters.mode ?? (filters.heroCardId || filters.duos !== null ? 'battlegrounds' : null);
 }
 
 /**
@@ -57,7 +57,7 @@ export function historyFilters(filters: CabinetFilters): CabinetFilters {
   const battlegrounds = mode === 'battlegrounds';
   return {
     ...filters,
-    duos: battlegrounds && filters.duos,
+    duos: battlegrounds ? filters.duos : null,
     heroCardId: battlegrounds ? filters.heroCardId : null,
     playerClass: battlegrounds ? null : filters.playerClass,
     opponentClass: battlegrounds ? null : filters.opponentClass,
@@ -68,14 +68,14 @@ export function historyFilters(filters: CabinetFilters): CabinetFilters {
 /** The patch of a mode switch: it keeps the period and drops what the new mode cannot filter by. */
 export function historyModePatch(filters: CabinetFilters, mode: PlayerStatsMode | null): Partial<CabinetFilters> {
   const next = historyFilters({ ...filters, mode, heroCardId: mode === 'battlegrounds' ? filters.heroCardId : null,
-    duos: mode === 'battlegrounds' && filters.duos });
+    duos: mode === 'battlegrounds' ? filters.duos : null });
   return { mode, duos: next.duos, heroCardId: next.heroCardId, playerClass: next.playerClass, opponentClass: next.opponentClass,
     deckId: next.deckId };
 }
 
 /** Whether anything but the page narrows the history (so «Сбросить фильтры» has something to reset). */
 export function historyNarrowed(filters: CabinetFilters): boolean {
-  return filters.period !== 'all' || filters.mode !== null || filters.duos || filters.playerClass !== null
+  return filters.period !== 'all' || filters.mode !== null || filters.duos !== null || filters.playerClass !== null
     || filters.opponentClass !== null || filters.heroCardId !== null || filters.deckId !== null;
 }
 

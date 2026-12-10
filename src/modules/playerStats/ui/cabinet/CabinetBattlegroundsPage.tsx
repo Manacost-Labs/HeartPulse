@@ -36,7 +36,8 @@ function summaryKpis(stats: BattlegroundsStats): CabinetKpi[] {
 /** The page body for one answer; exported for the markup tests and Storybook. */
 export function CabinetBattlegroundsBody({ stats, filters }: { stats: BattlegroundsStats; filters: Filters }) {
   const { modes } = useCabinet();
-  const bracket = { period: filters.period, duos: filters.duos };
+  // The history's absent `duos` means both, so «Вся история» names Solo explicitly.
+  const bracket = { period: filters.period, duos: filters.duos === true };
   if (!stats.games) {
     return modes.battlegrounds ? <CabinetEmpty title="За выбранный период игр нет" resetHref={cabinetHref({ section: 'battlegrounds' })} />
       : <CabinetEmpty title="В этом режиме пока нет игр" text="Сыграйте с запущенным приложением Hearthpulse, и игры появятся здесь." />;
@@ -79,7 +80,7 @@ export function CabinetBattlegroundsBody({ stats, filters }: { stats: Battlegrou
 /** `/me/battlegrounds/`: summary, places, rating, heroes and latest games (docs/specs/player-stats-pages.md «Поля сражений»). */
 export function CabinetBattlegroundsPage() {
   const { filters, setFilters } = useCabinetFilters();
-  const url = filters ? gameStatsUrl({ mode: 'battlegrounds', period: filters.period, duos: filters.duos, mmr: filters.mmr }) : null;
+  const url = filters ? gameStatsUrl({ mode: 'battlegrounds', period: filters.period, duos: filters.duos === true, mmr: filters.mmr }) : null;
   const stats = useCabinetQuery(url, parseBattlegrounds);
   // The bracket only changes the comparison, so it is offered only while the comparison is shown.
   const withGlobal = stats.data?.global.availability === 'available';
@@ -89,7 +90,7 @@ export function CabinetBattlegroundsPage() {
         description="Места, рейтинг и герои по вашим играм из приложения Hearthpulse." />
       {filters ? (
         <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })}
-          duos={filters.duos} onDuos={duos => setFilters({ duos })}
+          duos={filters.duos === true} onDuos={duos => setFilters({ duos: duos || null })}
           mmr={filters.mmr} onMmr={withGlobal ? mmr => setFilters({ mmr }) : undefined} />
       ) : null}
       <div className="player-cabinet-stack" aria-busy={stats.status === 'loading' || undefined}>

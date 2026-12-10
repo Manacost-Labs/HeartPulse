@@ -53,9 +53,12 @@ test('history filters drop what the mode cannot filter by instead of asking the 
 test('switching the mode keeps the period and the filters the new mode still has', () => {
   const current = filters('?mode=standard&period=30&class=MAGE&deck=AbCdEfGh12345678');
   assert.deepEqual(historyModePatch(current, 'arena'),
-    { mode: 'arena', duos: false, heroCardId: null, playerClass: 'MAGE', opponentClass: null, deckId: null });
+    { mode: 'arena', duos: null, heroCardId: null, playerClass: 'MAGE', opponentClass: null, deckId: null });
   assert.deepEqual(historyModePatch(current, 'battlegrounds'),
-    { mode: 'battlegrounds', duos: false, heroCardId: null, playerClass: null, opponentClass: null, deckId: null });
+    { mode: 'battlegrounds', duos: null, heroCardId: null, playerClass: null, opponentClass: null, deckId: null });
+  assert.equal(historyMode(parseCabinetFilters('?duos=0')), 'battlegrounds', 'Solo implies Battlegrounds');
+  assert.equal(cabinetQuery(filters('?mode=standard&duos=0')), '?mode=standard', 'no Solo outside Battlegrounds');
+  assert.equal(historyNarrowed(parseCabinetFilters('?duos=0')), true);
   assert.equal(historyNarrowed(parseCabinetFilters('?page=4')), false);
   assert.equal(historyNarrowed(parseCabinetFilters('?opponentClass=MAGE')), true);
 });
@@ -112,6 +115,12 @@ test('history filters: classes outside Battlegrounds, Solo/Duos inside it, hero 
   assert.doesNotMatch(battlegrounds, /Мой класс/);
   assert.match(battlegrounds, /aria-pressed="true">Дуо</);
   assert.match(battlegrounds, /Герой: Гафф Рунический Тотем/);
+  // Solo, Duos or both: three choices.
+  const solo = renderToStaticMarkup(<CabinetHistoryFilters filters={filters('?mode=battlegrounds&duos=0')} names={names} setFilters={() => {}} />);
+  assert.match(solo, /aria-pressed="true">Соло</);
+  assert.match(solo, /aria-pressed="false">Соло и дуо</);
+  const both = renderToStaticMarkup(<CabinetHistoryFilters filters={filters('?mode=battlegrounds')} names={names} setFilters={() => {}} />);
+  assert.match(both, /aria-pressed="true">Соло и дуо</);
 });
 
 test('a constructed game shows its header, rank change, deck code, links, replay and card lists', () => {

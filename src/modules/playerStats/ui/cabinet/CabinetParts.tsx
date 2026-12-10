@@ -39,7 +39,8 @@ export function CabinetSection({ id, icon, eyebrow, title, description, actions,
   );
 }
 
-function Segmented<T extends string>({ label, value, options, onChange }: {
+/** A row of pressed/unpressed buttons: the filters' look, for every switch of the section's pages. */
+export function CabinetSegmented<T extends string>({ label, value, options, onChange }: {
   label: string; value: T; options: ReadonlyArray<{ value: T; label: string }>; onChange: (value: T) => void;
 }) {
   return (
@@ -73,10 +74,10 @@ export function CabinetFilters({ period, onPeriod, duos, onDuos, mmr, onMmr }: {
 }) {
   return (
     <div className="player-cabinet-filters">
-      <Segmented label="Период" value={period} options={PERIOD_OPTIONS} onChange={onPeriod} />
-      {onDuos ? <Segmented label="Режим Полей сражений" value={duos ? 'duos' : 'solo'} options={DUOS_OPTIONS}
+      <CabinetSegmented label="Период" value={period} options={PERIOD_OPTIONS} onChange={onPeriod} />
+      {onDuos ? <CabinetSegmented label="Режим Полей сражений" value={duos ? 'duos' : 'solo'} options={DUOS_OPTIONS}
         onChange={value => onDuos(value === 'duos')} /> : null}
-      {onMmr && mmr ? <Segmented label="Сравнение с игроками" value={mmr} options={MMR_OPTIONS} onChange={onMmr} /> : null}
+      {onMmr && mmr ? <CabinetSegmented label="Сравнение с игроками" value={mmr} options={MMR_OPTIONS} onChange={onMmr} /> : null}
     </div>
   );
 }

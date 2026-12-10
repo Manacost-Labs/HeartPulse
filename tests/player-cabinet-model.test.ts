@@ -28,13 +28,14 @@ test('every cabinet address is built in one place', () => {
   assert.equal(cabinetPath({ section: 'arena' }), '/me/arena/');
   assert.equal(cabinetHref({ section: 'games' }, { mode: 'battlegrounds', duos: true, period: '30', page: 2 }),
     '/me/games/?mode=battlegrounds&duos=1&period=30&page=2');
+  assert.equal(cabinetHref({ section: 'games' }, { mode: 'battlegrounds', duos: false }), '/me/games/?mode=battlegrounds&duos=0', 'Solo only');
 });
 
 test('filters round-trip through the address and drop defaults', () => {
   assert.equal(cabinetQuery({}), '');
   assert.equal(cabinetQuery({ period: 'all', page: 1, mmr: 'TOP_50_PERCENT' }), '');
   const filters = parseCabinetFilters('?mode=standard&period=season&class=MAGE&opponentClass=ROGUE&deck=AbCdEfGh12345678&page=3');
-  assert.deepEqual(filters, { period: 'season', duos: false, mmr: 'TOP_50_PERCENT', mode: 'standard', playerClass: 'MAGE',
+  assert.deepEqual(filters, { period: 'season', duos: null, mmr: 'TOP_50_PERCENT', mode: 'standard', playerClass: 'MAGE',
     opponentClass: 'ROGUE', heroCardId: null, deckId: 'AbCdEfGh12345678', page: 3 });
   assert.equal(cabinetQuery(filters), '?mode=standard&period=season&class=MAGE&opponentClass=ROGUE&deck=AbCdEfGh12345678&page=3');
 });
@@ -43,6 +44,7 @@ test('an invalid value in the address keeps its default instead of failing the p
   assert.deepEqual(parseCabinetFilters('?period=year&mode=mercenaries&class=constructor&hero=<x>&deck=short&page=0&mmr=ALL&duos=yes'),
     parseCabinetFilters(''));
   assert.equal(parseCabinetFilters('?page=10001').page, 1);
+  assert.deepEqual(['?duos=1', '?duos=0', ''].map(search => parseCabinetFilters(search).duos), [true, false, null], 'Duos, Solo, both');
   assert.equal(parseCabinetFilters(null).period, 'all', 'the server render has no query');
 });
 

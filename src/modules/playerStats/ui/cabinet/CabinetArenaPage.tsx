@@ -12,9 +12,8 @@ import { CLASS_LABELS, classIconUrl, formatDuration, formatGameDay, formatNumber
 import type { ArenaRun, ArenaStats, StatsPeriod } from '../../model/stats';
 import { GameTimeline } from '../GameTimeline';
 import { CabinetGameRow } from './CabinetGameRow';
-import { CabinetSegmented } from './CabinetSegmented';
 import { useCabinet } from './CabinetContext';
-import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSkeleton } from './CabinetParts';
+import { CabinetEmpty, CabinetError, CabinetFilters, CabinetPageHeader, CabinetSection, CabinetSegmented, CabinetSkeleton } from './CabinetParts';
 import './CabinetGames.css';
 
 const RUNS_SHOWN = 10;

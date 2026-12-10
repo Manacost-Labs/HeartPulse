@@ -126,7 +126,7 @@ export function CabinetHeroTable({ heroes, names, duos, withGlobal, filters }: {
     { key: 'pickRate', label: 'Выбор' },
   ];
   const onSort = (key: HeroSortKey) => setSort(current => nextHeroSort(current, key));
-  const hrefFilters = { period: filters.period, duos: filters.duos, mmr: filters.mmr };
+  const hrefFilters = { period: filters.period, duos: filters.duos || null, mmr: filters.mmr };
   return (
     <div className="player-cabinet-table" role="region" aria-label="Таблица героев" tabIndex={0}>
       <table>

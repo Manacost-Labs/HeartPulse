@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ArrowLeft, ArrowRight, BarChart3, History, Swords, Trophy } from 'lucide-react';
 import { useGameHistory, useHeroStats } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
@@ -44,7 +43,7 @@ export function CabinetHeroBody({ answer, games, heroCardId, filters }: {
   const withGlobal = answer.global.availability === 'available';
   const globalPlaces = withGlobal ? hero.global?.placementPercent ?? null : null;
   const globalCombat = withGlobal ? hero.global?.combat ?? null : null;
-  const allGames = cabinetHref({ section: 'games' }, { mode: 'battlegrounds', heroCardId, period: filters.period, duos: filters.duos });
+  const allGames = cabinetHref({ section: 'games' }, { mode: 'battlegrounds', heroCardId, period: filters.period, duos: filters.duos === true });
   return (
     <>
       <CabinetSection id="hero-summary" icon={<Trophy size={15} aria-hidden="true" />} eyebrow="Итоги" title="Результаты на герое"
@@ -85,22 +84,20 @@ export function CabinetHeroBody({ answer, games, heroCardId, filters }: {
 export function CabinetHeroPage({ heroCardId }: { heroCardId: string }) {
   const { filters, setFilters } = useCabinetFilters();
   const answer = useHeroStats(heroCardId, filters);
-  const history = useGameHistory(filters && { ...filters, mode: 'battlegrounds', heroCardId, page: 1, playerClass: null,
-    opponentClass: null, deckId: null });
+  // The history's absent `duos` means both, so Solo is asked for explicitly.
+  const history = useGameHistory(filters && { ...filters, mode: 'battlegrounds', heroCardId, duos: filters.duos === true, page: 1,
+    playerClass: null, opponentClass: null, deckId: null });
   const withGlobal = answer.data?.global.availability === 'available';
-  // An answer without the hero's games carries no name; keep the one already shown for this hero.
-  const [known, setKnown] = useState<{ heroCardId: string; name: string } | null>(null);
-  const answered = answer.data?.cards[heroCardId] ?? history.data?.cards[heroCardId];
-  if (answered && (known?.heroCardId !== heroCardId || known.name !== answered)) setKnown({ heroCardId, name: answered });
-  const name = answered ?? (known?.heroCardId === heroCardId ? known.name : undefined);
-  const back = cabinetHref({ section: 'battlegrounds' }, filters ? { period: filters.period, duos: filters.duos, mmr: filters.mmr } : {});
+  // The hero answer names its hero even when the filters leave none of its games.
+  const name = answer.data?.cards[heroCardId] ?? history.data?.cards[heroCardId];
+  const back = cabinetHref({ section: 'battlegrounds' }, filters ? { period: filters.period, duos: filters.duos || null, mmr: filters.mmr } : {});
   return (
     <>
       <CabinetPageHeader eyebrow="Поля сражений · герой" title={name ?? 'Герой'}
         actions={<a className="player-cabinet-link" href={back}><ArrowLeft size={15} aria-hidden="true" />Все герои</a>} />
       {filters ? (
         <CabinetFilters period={filters.period} onPeriod={period => setFilters({ period })}
-          duos={filters.duos} onDuos={duos => setFilters({ duos })}
+          duos={filters.duos === true} onDuos={duos => setFilters({ duos: duos || null })}
           mmr={filters.mmr} onMmr={withGlobal ? mmr => setFilters({ mmr }) : undefined} />
       ) : null}
       <div className="player-cabinet-stack" aria-busy={answer.status === 'loading' || history.status === 'loading' || undefined}>

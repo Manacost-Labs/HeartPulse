@@ -32,7 +32,11 @@ export const CABINET_NAV: ReadonlyArray<{ section: CabinetSection; label: string
 
 export type CabinetFilters = {
   period: StatsPeriod;
-  duos: boolean;
+  /**
+   * `duos=1` true, `duos=0` false, absent null. The Battlegrounds and hero pages
+   * read null as Solo (their default); the history reads it as Solo and Duos.
+   */
+  duos: boolean | null;
   mmr: GlobalMmrFilter;
   mode: PlayerStatsMode | null;
   playerClass: HearthstoneClass | null;
@@ -43,7 +47,7 @@ export type CabinetFilters = {
 };
 
 export const DEFAULT_CABINET_FILTERS: CabinetFilters = {
-  period: 'all', duos: false, mmr: 'TOP_50_PERCENT', mode: null, playerClass: null, opponentClass: null, heroCardId: null, deckId: null, page: 1,
+  period: 'all', duos: null, mmr: 'TOP_50_PERCENT', mode: null, playerClass: null, opponentClass: null, heroCardId: null, deckId: null, page: 1,
 };
 
 const PERIODS: readonly StatsPeriod[] = ['all', '7', '30', '90', 'season'];
@@ -67,7 +71,7 @@ export function parseCabinetFilters(search: string | null): CabinetFilters {
   const opponentClass = params.get('opponentClass');
   return {
     period: pick(params.get('period'), PERIODS) ?? 'all',
-    duos: params.get('duos') === '1',
+    duos: params.get('duos') === '1' ? true : params.get('duos') === '0' ? false : null,
     mmr: pick(params.get('mmr'), MMR) ?? 'TOP_50_PERCENT',
     mode: pick(params.get('mode'), MODES),
     playerClass: isClass(playerClass) ? playerClass : null,
@@ -83,7 +87,7 @@ export function cabinetQuery(filters: Partial<CabinetFilters>): string {
   const merged = { ...DEFAULT_CABINET_FILTERS, ...filters };
   const params = new URLSearchParams();
   if (merged.mode) params.set('mode', merged.mode);
-  if (merged.duos) params.set('duos', '1');
+  if (merged.duos !== null) params.set('duos', merged.duos ? '1' : '0');
   if (merged.period !== 'all') params.set('period', merged.period);
   if (merged.mmr !== 'TOP_50_PERCENT') params.set('mmr', merged.mmr);
   if (merged.playerClass) params.set('class', merged.playerClass);

@@ -72,8 +72,11 @@ test('the Battlegrounds page shows summary, places, rating, linked heroes and la
   assert.match(html, /href="\/me\/battlegrounds\/heroes\/BG20_HERO_242\/\?period=30"/, 'a hero row opens its page with the filters');
   assert.match(html, /aria-sort="descending"><button type="button">Игр/);
   assert.match(html, /<tr data-low="true">/, 'a hero with two games is muted');
-  assert.match(html, /href="\/me\/games\/\?mode=battlegrounds&amp;period=30"/);
+  assert.match(html, /href="\/me\/games\/\?mode=battlegrounds&amp;duos=0&amp;period=30"/, 'the full history of Solo is Solo only');
   assert.match(html, /href="\/me\/games\/0199b2d2-/);
+  const duos = withModes(<CabinetBattlegroundsBody stats={{ ...BATTLEGROUNDS_STATS_FIXTURE, duos: true }} filters={parseCabinetFilters('?duos=1')} />);
+  assert.match(duos, /href="\/me\/games\/\?mode=battlegrounds&amp;duos=1"/);
+  assert.match(duos, /href="\/me\/battlegrounds\/heroes\/BG20_HERO_242\/\?duos=1"/);
   assert.match(html, /подписка на разделы Полей сражений/);
   assert.doesNotMatch(html, /player-stats-vs/, 'no comparison without the subscription');
 });
@@ -117,7 +120,7 @@ test('the hero page compares with the global values only when allowed', () => {
   const paged = renderToStaticMarkup(<CabinetHeroBody answer={HERO_STATS_FIXTURE} games={many} heroCardId="BG20_HERO_242"
     filters={parseCabinetFilters('?period=90')} />);
   assert.doesNotMatch(paged, /player-cabinet-turns__global/);
-  assert.match(paged, /href="\/me\/games\/\?mode=battlegrounds&amp;period=90&amp;hero=BG20_HERO_242"[^>]*>Все 31 игр/);
+  assert.match(paged, /href="\/me\/games\/\?mode=battlegrounds&amp;duos=0&amp;period=90&amp;hero=BG20_HERO_242"[^>]*>Все 31 игр/);
 });
 
 test('a hero without games in the filters shows the empty state, not a 404', () => {
