@@ -27,7 +27,8 @@ function summaryKpis(stats: BattlegroundsStats): CabinetKpi[] {
   if (summary.ratingChange !== null) {
     items.push({ id: 'change', label: 'Изменение', value: formatSigned(summary.ratingChange), tone: signTone(summary.ratingChange) });
   }
-  if (summary.highestRating !== null) items.push({ id: 'best', label: 'Лучший рейтинг', value: formatNumber(summary.highestRating) });
+  // The best rating equal to the current one would show the same number twice.
+  if (summary.highestRating !== null && summary.highestRating !== summary.currentRating) items.push({ id: 'best', label: 'Лучший рейтинг', value: formatNumber(summary.highestRating) });
   items.push({ id: 'time', label: 'В игре', value: formatDuration(summary.timePlayedSeconds) });
   return items;
 }
@@ -44,7 +45,7 @@ export function CabinetBattlegroundsBody({ stats, filters }: { stats: Battlegrou
   return (
     <>
       <CabinetSection id="bg-summary" icon={<Trophy size={15} aria-hidden="true" />} eyebrow="Итоги" title="Результаты за период"
-        description={filters.duos ? 'Игры вдвоём: место команды из четырёх.' : 'Соло: место из восьми игроков.'}>
+        description={stats.duos ? 'Игры вдвоём: место команды из четырёх.' : 'Соло: место из восьми игроков.'}>
         <CabinetKpis items={summaryKpis(stats)} label="Итоги Полей сражений" />
       </CabinetSection>
       <div className="player-cabinet-pair">

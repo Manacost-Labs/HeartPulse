@@ -19,6 +19,7 @@ import { CabinetLayout } from './CabinetLayout';
 import { CabinetFilters, CabinetPageHeader } from './CabinetParts';
 
 const HERO_ID = 'BG20_HERO_242';
+const LOGIN_HREF = '/?login&returnTo=%2Fme%2Fbattlegrounds%2F';
 
 /**
  * Поля сражений and the hero page of `/me/` (docs/specs/player-stats-pages.md, P2)
@@ -32,7 +33,7 @@ function BattlegroundsPages({ page, stats, hero, games, search }: {
   return (
     <div style={{ padding: '1rem', maxWidth: 1200, margin: '0 auto' }}>
       <CabinetLayout current="battlegrounds" accountName="Arena_Fan" state={{ status: 'ready', modes: CABINET_MODES_FIXTURE }}
-        loginHref="/?login&returnTo=%2Fme%2Fbattlegrounds%2F" onRetry={() => {}}>
+        loginHref={LOGIN_HREF} onRetry={() => {}}>
         <CabinetProvider value={{ modes: CABINET_MODES_FIXTURE }}>
           {page === 'mode'
             ? <CabinetPageHeader eyebrow="Моя статистика" title="Поля сражений" description="Места, рейтинг и герои по вашим играм из приложения Hearthpulse." />

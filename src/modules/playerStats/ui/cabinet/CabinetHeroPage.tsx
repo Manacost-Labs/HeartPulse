@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ArrowLeft, ArrowRight, BarChart3, History, Swords, Trophy } from 'lucide-react';
 import { useGameHistory, useHeroStats } from '../../hooks/cabinetData';
 import { useCabinetFilters } from '../../hooks/useCabinetFilters';
@@ -47,7 +48,7 @@ export function CabinetHeroBody({ answer, games, heroCardId, filters }: {
   return (
     <>
       <CabinetSection id="hero-summary" icon={<Trophy size={15} aria-hidden="true" />} eyebrow="Итоги" title="Результаты на герое"
-        description={filters.duos ? 'Игры вдвоём: место команды из четырёх.' : 'Соло: место из восьми игроков.'}>
+        description={answer.duos ? 'Игры вдвоём: место команды из четырёх.' : 'Соло: место из восьми игроков.'}>
         <CabinetGlobalNote availability={answer.global.availability} />
         <div className="player-cabinet-hero-summary">
           <img src={cardImageUrl(heroCardId)} alt="" width={96} height={96} decoding="async" />
@@ -87,7 +88,11 @@ export function CabinetHeroPage({ heroCardId }: { heroCardId: string }) {
   const history = useGameHistory(filters && { ...filters, mode: 'battlegrounds', heroCardId, page: 1, playerClass: null,
     opponentClass: null, deckId: null });
   const withGlobal = answer.data?.global.availability === 'available';
-  const name = answer.data?.cards[heroCardId];
+  // An answer without the hero's games carries no name; keep the one already shown for this hero.
+  const [known, setKnown] = useState<{ heroCardId: string; name: string } | null>(null);
+  const answered = answer.data?.cards[heroCardId] ?? history.data?.cards[heroCardId];
+  if (answered && (known?.heroCardId !== heroCardId || known.name !== answered)) setKnown({ heroCardId, name: answered });
+  const name = answered ?? (known?.heroCardId === heroCardId ? known.name : undefined);
   const back = cabinetHref({ section: 'battlegrounds' }, filters ? { period: filters.period, duos: filters.duos, mmr: filters.mmr } : {});
   return (
     <>
