@@ -50,14 +50,13 @@ test('the deck win rate line is the period rate up to each of the latest games, 
   assert.deepEqual(deckWinrateLine({ games: 4, wins: 2 }, games(['win', 'loss', 'win', 'loss'])), []);
 });
 
-test('opponent archetypes count only recognised archetypes of the latest games', () => {
-  const { rows, sample } = opponentArchetypeRows(CONSTRUCTED_FIXTURE.recentGames);
-  assert.equal(sample, 24);
-  assert.deepEqual(rows.map(row => row.label), ['Spell Mage', 'Cycle Rogue', 'Dragon Priest']);
+test('opponent archetypes are the answer\'s aggregate of the whole period, not its latest games', () => {
+  const rows = opponentArchetypeRows(CONSTRUCTED_FIXTURE);
+  assert.deepEqual(rows.map(row => [row.label, row.playerClass, row.games]), [['Spell Mage', 'MAGE', 11], ['Cycle Rogue', 'ROGUE', 9],
+    ['Dragon Priest', 'PRIEST', 4]]);
+  assert.ok(rows.reduce((sum, row) => sum + row.games, 0) > CONSTRUCTED_FIXTURE.recentGames.filter(game => game.opponentArchetype).length);
   assert.ok(rows.every(row => row.games < 5 ? row.low && row.tone === 0 : !row.low));
-  assert.equal(rows.reduce((sum, row) => sum + row.games, 0), CONSTRUCTED_FIXTURE.recentGames
-    .filter(game => game.opponentArchetype).length);
-  assert.deepEqual(opponentArchetypeRows([]).rows, []);
+  assert.deepEqual(opponentArchetypeRows({}), [], 'an answer of a server before the aggregate has none');
 });
 
 test('opponent classes, the first/coin split and the archetype average come from the answer', () => {

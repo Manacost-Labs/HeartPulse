@@ -101,6 +101,8 @@ export type ConstructedStats = {
   archetypes: Array<WinLoss & { archetype: string; playerClass: HearthstoneClass; globalWinrate: number | null }>;
   classes: Array<WinLoss & { playerClass: HearthstoneClass; globalWinrate: number | null }>;
   opponentClasses: Array<WinLoss & { opponentClass: HearthstoneClass }>;
+  /** Every game of the period with a recognised opponent archetype, most met first; absent from servers before it existed. */
+  opponentArchetypes?: Array<WinLoss & { opponentArchetype: string; opponentClass: HearthstoneClass }>;
   matchups: Array<WinLoss & { playerClass: HearthstoneClass; opponentClass: HearthstoneClass }>;
   recentGames: RecentConstructedGame[];
   global: { availability: GlobalAvailability };

@@ -126,6 +126,8 @@ export type ConstructedStats = {
   archetypes: Array<WinLoss & { archetype: string; playerClass: HearthstoneClass; globalWinrate: number | null }>;
   classes: Array<WinLoss & { playerClass: HearthstoneClass; globalWinrate: number | null }>;
   opponentClasses: Array<WinLoss & { opponentClass: HearthstoneClass }>;
+  /** Every game of the answer whose opponent archetype the tracker recognised, by class and archetype, most met first. */
+  opponentArchetypes: Array<WinLoss & { opponentArchetype: string; opponentClass: HearthstoneClass }>;
   matchups: Array<WinLoss & { playerClass: HearthstoneClass; opponentClass: HearthstoneClass }>;
   recentGames: RecentConstructedGame[];
   global: { availability: GlobalAvailability };

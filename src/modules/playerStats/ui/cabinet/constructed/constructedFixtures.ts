@@ -71,6 +71,11 @@ export const CONSTRUCTED_FIXTURE: ConstructedStats = {
     { opponentClass: 'WARRIOR', games: 9, wins: 4 }, { opponentClass: 'DRUID', games: 8, wins: 6 }, { opponentClass: 'HUNTER', games: 7, wins: 4 },
     { opponentClass: 'PALADIN', games: 4, wins: 2 },
   ],
+  opponentArchetypes: [
+    { opponentArchetype: 'Spell Mage', opponentClass: 'MAGE', games: 11, wins: 7 },
+    { opponentArchetype: 'Cycle Rogue', opponentClass: 'ROGUE', games: 9, wins: 4 },
+    { opponentArchetype: 'Dragon Priest', opponentClass: 'PRIEST', games: 4, wins: 3 },
+  ],
   matchups: [
     { playerClass: 'DEATHKNIGHT', opponentClass: 'MAGE', games: 9, wins: 7 }, { playerClass: 'DEATHKNIGHT', opponentClass: 'ROGUE', games: 8, wins: 3 },
     { playerClass: 'DEATHKNIGHT', opponentClass: 'PRIEST', games: 7, wins: 5 }, { playerClass: 'DEATHKNIGHT', opponentClass: 'WARRIOR', games: 6, wins: 3 },
@@ -113,5 +118,10 @@ export const DECK_FIXTURE: DeckStatsAnswer = {
   matchups: CONSTRUCTED_FIXTURE.matchups.filter(item => item.playerClass === 'DEATHKNIGHT'),
   opponentClasses: CONSTRUCTED_FIXTURE.matchups.filter(item => item.playerClass === 'DEATHKNIGHT')
     .map(({ opponentClass, games, wins }) => ({ opponentClass, games, wins })),
+  opponentArchetypes: [
+    { opponentArchetype: 'Spell Mage', opponentClass: 'MAGE', games: 7, wins: 5 },
+    { opponentArchetype: 'Cycle Rogue', opponentClass: 'ROGUE', games: 6, wins: 2 },
+    { opponentArchetype: 'Dragon Priest', opponentClass: 'PRIEST', games: 3, wins: 2 },
+  ],
   deck: CONSTRUCTED_FIXTURE.decks[0],
 };

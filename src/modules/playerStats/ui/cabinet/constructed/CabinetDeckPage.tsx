@@ -53,7 +53,7 @@ export function CabinetDeckBody({ answer, deck, format, deckId, filters, history
 }) {
   const line = useMemo(() => deckWinrateLine(deck, answer.recentGames), [deck, answer.recentGames]);
   const classes = useMemo(() => opponentClassRows(answer), [answer]);
-  const archetypes = useMemo(() => opponentArchetypeRows(answer.recentGames), [answer.recentGames]);
+  const archetypes = useMemo(() => opponentArchetypeRows(answer), [answer]);
   const global = answer.global.availability === 'available' ? deckGlobalRate(answer, deck) : null;
   const metrics = constructedMetrics(answer, { rank: false });
   if (global !== null) metrics.splice(1, 0, { label: 'Архетип в среднем', value: formatPercent(global), caption: 'по данным Hearthpulse' });
@@ -76,10 +76,10 @@ export function CabinetDeckBody({ answer, deck, format, deckId, filters, history
         description="Нажмите на класс, чтобы открыть игры колоды против него. Меньше 5 игр — без цвета.">
         <CabinetWinrateRows rows={classes} label="Винрейт против классов" href={row => gamesHref(row.playerClass)} />
       </CabinetSection>
-      {archetypes.rows.length ? (
+      {archetypes.length ? (
         <CabinetSection id="cabinet-deck-archetypes" icon={<Swords size={15} aria-hidden="true" />} eyebrow="Соперники" title="Против архетипов"
-          description={`По последним ${archetypes.sample} играм колоды: архетип соперника трекер узнаёт не в каждой игре.`}>
-          <CabinetWinrateRows rows={archetypes.rows} label="Винрейт против архетипов" showClass />
+          description="Все игры колоды за период, где трекер узнал архетип соперника.">
+          <CabinetWinrateRows rows={archetypes} label="Винрейт против архетипов" showClass />
         </CabinetSection>
       ) : null}
       <CabinetLatestGames id="cabinet-deck-games" title="Игры колоды" history={history} allHref={gamesHref()}

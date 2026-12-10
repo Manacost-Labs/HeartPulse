@@ -102,7 +102,7 @@ export function CabinetConstructedBody({ stats, format, filters, history, matchu
   matchupGrid?: (stats: ConstructedStats) => ReactNode;
 }) {
   const decks = useMemo(() => cabinetDeckRows(stats), [stats]);
-  const opponents = useMemo(() => opponentArchetypeRows(stats.recentGames), [stats.recentGames]);
+  const opponents = useMemo(() => opponentArchetypeRows(stats), [stats]);
   const compare = stats.global.availability === 'available';
   return (
     <>
@@ -127,10 +127,10 @@ export function CabinetConstructedBody({ stats, format, filters, history, matchu
           <div className="player-cabinet-heat">{matchupGrid(stats)}</div>
         </CabinetSection>
       ) : null}
-      {opponents.rows.length ? (
+      {opponents.length ? (
         <CabinetSection id="cabinet-constructed-opponents" icon={<Swords size={15} aria-hidden="true" />} eyebrow="Соперники" title="Архетипы соперников"
-          description={`По последним ${formatNumber(opponents.sample)} играм: архетип соперника трекер узнаёт не в каждой игре.`}>
-          <CabinetWinrateRows rows={opponents.rows} label="Архетипы соперников" showClass />
+          description="Все игры за период, где трекер узнал архетип соперника.">
+          <CabinetWinrateRows rows={opponents} label="Архетипы соперников" showClass />
         </CabinetSection>
       ) : null}
       <CabinetLatestGames id="cabinet-constructed-latest" title="Последние игры" history={history}

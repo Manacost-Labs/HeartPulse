@@ -56,25 +56,14 @@ export function opponentClassRows(stats: ConstructedStats): WinrateRow[] {
 }
 
 /**
- * Opponent archetypes among the answer's latest games (`recentGames`, at most
- * 50): the statistics answer counts opponents only by class, so this is a
- * sample of the newest games, not the whole period. Games whose archetype the
- * tracker did not recognise are left out.
+ * Opponent archetypes over every game of the answer (the server's
+ * `opponentArchetypes`), most met first. Games whose archetype the tracker
+ * did not recognise are not in it.
  */
-export function opponentArchetypeRows(games: readonly RecentConstructedGame[]): { rows: WinrateRow[]; sample: number } {
-  const byArchetype = new Map<string, { label: string; playerClass: HearthstoneClass; games: number; wins: number }>();
-  for (const game of games) {
-    const label = game.opponentArchetype?.trim();
-    if (!label) continue;
-    const key = `${game.opponentClass}:${label.toLocaleLowerCase('ru')}`;
-    const entry = byArchetype.get(key) ?? { label, playerClass: game.opponentClass, games: 0, wins: 0 };
-    entry.games += 1;
-    if (game.result === 'win') entry.wins += 1;
-    byArchetype.set(key, entry);
-  }
-  const rows = [...byArchetype.entries()].map(([key, entry]) => row(key, entry.label, entry.playerClass, entry))
+export function opponentArchetypeRows(stats: Pick<ConstructedStats, 'opponentArchetypes'>): WinrateRow[] {
+  return (stats.opponentArchetypes ?? [])
+    .map(entry => row(`${entry.opponentClass}:${entry.opponentArchetype}`, entry.opponentArchetype, entry.opponentClass, entry))
     .sort((left, right) => right.games - left.games || (right.rate ?? 0) - (left.rate ?? 0));
-  return { rows, sample: games.length };
 }
 
 export type SideSplit = Array<{ side: 'first' | 'coin'; label: string; games: number; wins: number; rate: number | null; tone: Tone }>;

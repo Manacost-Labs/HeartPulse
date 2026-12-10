@@ -32,7 +32,8 @@ test('the format page shows the numbers, rank line, decks, matchups, opponents a
   assert.match(html, /<dt>С монетой<\/dt>/);
   assert.match(html, /<dt>Ранг сейчас<\/dt><dd>Алмаз 5<\/dd><dd class="player-cabinet-kpis__caption">лучший: Легенда №4\s210<\/dd>/);
   assert.match(html, /data-testid="heat-grid"/);
-  assert.match(html, /По последним 24 играм/);
+  assert.match(html, /Все игры за период, где трекер узнал архетип соперника/);
+  assert.doesNotMatch(html, /По последним/, 'the archetypes are the whole period, not a sample');
   // At most ten latest games, each opening its own page, and the full history keeps the format and period.
   assert.equal(html.match(/class="player-cabinet-game"/g)?.length, 10);
   assert.match(html, /href="\/me\/games\/0199b2d2-/);
@@ -59,7 +60,7 @@ test('without the subscription the page hides every comparison and says what ope
 });
 
 test('the matchup grid needs the composition and opponent classes; no recognised archetype hides that section', () => {
-  const plain = formatPage({ ...CONSTRUCTED_FIXTURE, recentGames: CONSTRUCTED_FIXTURE.recentGames.map(game => ({ ...game, opponentArchetype: null })),
+  const plain = formatPage({ ...CONSTRUCTED_FIXTURE, opponentArchetypes: [],
     rankSeries: CONSTRUCTED_FIXTURE.rankSeries.slice(0, 1) }, false);
   assert.doesNotMatch(plain, /Ваш класс против классов соперников/);
   assert.doesNotMatch(plain, /Архетипы соперников/);

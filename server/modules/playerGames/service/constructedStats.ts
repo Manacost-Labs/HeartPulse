@@ -60,6 +60,7 @@ export function buildConstructedStats(
   const archetypes = new Map<string, ConstructedStats['archetypes'][number]>();
   const classes = new Map<HearthstoneClass, ConstructedStats['classes'][number]>();
   const opponents = new Map<HearthstoneClass, ConstructedStats['opponentClasses'][number]>();
+  const opponentArchetypes = new Map<string, ConstructedStats['opponentArchetypes'][number]>();
   const matchups = new Map<string, ConstructedStats['matchups'][number]>();
   const first: WinLoss = { games: 0, wins: 0 };
   const coin: WinLoss = { games: 0, wins: 0 };
@@ -82,6 +83,11 @@ export function buildConstructedStats(
     tally(classes, detail.playerClass, () => ({ playerClass: detail.playerClass,
       globalWinrate: globalRate.playerClass(detail.playerClass), games: 0, wins: 0 }), game);
     tally(opponents, detail.opponentClass, () => ({ opponentClass: detail.opponentClass, games: 0, wins: 0 }), game);
+    const opponentArchetype = detail.opponentArchetype?.trim();
+    if (opponentArchetype && archetypeKey(opponentArchetype)) {
+      tally(opponentArchetypes, `${detail.opponentClass}:${archetypeKey(opponentArchetype)}`, () => ({ opponentArchetype,
+        opponentClass: detail.opponentClass, games: 0, wins: 0 }), game);
+    }
     tally(matchups, `${detail.playerClass}:${detail.opponentClass}`, () => ({ playerClass: detail.playerClass,
       opponentClass: detail.opponentClass, games: 0, wins: 0 }), game);
     if (detail.wentFirst !== null) {
@@ -132,6 +138,7 @@ export function buildConstructedStats(
     archetypes: byGames(archetypes),
     classes: byGames(classes),
     opponentClasses: byGames(opponents),
+    opponentArchetypes: byGames(opponentArchetypes),
     matchups: [...matchups.values()],
     recentGames: recentConstructedGames(games),
     global: options.global,

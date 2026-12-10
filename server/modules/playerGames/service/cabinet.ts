@@ -166,7 +166,9 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
 
     async hero(userId: string, query: { period: StatsPeriod; duos: boolean; mmr: GlobalMmrFilter }, heroCardId: string, globalAllowed: boolean) {
       const answer = await stats.load(userId, { mode: 'battlegrounds', ...query }, globalAllowed, null, { heroCardId }) as BattlegroundsStats;
-      return { ...answer, hero: answer.heroes.find(hero => hero.heroCardId === heroCardId) ?? null };
+      // The page names the hero from `cards` even when the filters leave none of its games, so the answer cannot name it.
+      const cards = answer.cards[heroCardId] ? answer.cards : { ...answer.cards, ...await stats.cardNames([heroCardId]) };
+      return { ...answer, cards, hero: answer.heroes.find(hero => hero.heroCardId === heroCardId) ?? null };
     },
 
     async deck(userId: string, query: { mode: 'standard' | 'wild'; period: StatsPeriod }, deckId: string, globalAllowed: boolean) {

@@ -249,4 +249,15 @@ const deckStats = buildConstructedStats([lost, constructedGame('new', 2), constr
   { mode: 'standard', period: 'all', global: { availability: 'none' } }, null);
 assert.deepEqual(deckStats.decks[0].results, ['win', 'win', 'loss']);
 
+// Opponent archetypes count every game of the answer, not only the latest 50 of «Последние игры».
+const met = Array.from({ length: 60 }, (_, index) => {
+  const game = constructedGame(`met-${index}`, 1_000 - index);
+  const opponentArchetype = index % 3 === 0 ? ' cycle rogue ' : index % 3 === 1 ? 'Cycle Rogue' : null;
+  return { ...game, result: index < 10 ? 'loss' as const : 'win' as const, constructed: { ...game.constructed, opponentArchetype } };
+});
+const metStats = buildConstructedStats(met, { mode: 'standard', period: 'all', global: { availability: 'none' } }, null);
+assert.ok(metStats.recentGames.length < met.length, 'the sample is smaller than the period');
+assert.deepEqual(metStats.opponentArchetypes, [{ opponentArchetype: 'cycle rogue', opponentClass: 'ROGUE', games: 40, wins: 33 }],
+  'one archetype across spellings; games without an archetype left out');
+
 console.log('player games routes: ok');

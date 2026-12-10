@@ -146,6 +146,11 @@ try {
   assert.deepEqual(hero.heroes.map((row: { heroCardId: string }) => row.heroCardId), ['BG20_HERO_242']);
   assert.equal((await json('/account/game-stats/battlegrounds/heroes/BG20_HERO_242?duos=1')).games, 1);
   assert.equal((await json('/account/game-stats/battlegrounds/heroes/BG99_HERO_999')).hero, null);
+  // The hero is named even when the filters leave none of its games.
+  const emptyHero = await json('/account/game-stats/battlegrounds/heroes/BG20_HERO_242?period=7');
+  assert.equal(emptyHero.games, 0);
+  assert.equal(emptyHero.cards.BG20_HERO_242, 'name:BG20_HERO_242');
+  assert.equal((await json('/account/game-stats/battlegrounds/heroes/BG99_HERO_999')).cards.BG99_HERO_999, 'name:BG99_HERO_999');
 
   // Pagination: 20 per page.
   store('user-1', Array.from({ length: 22 }, (_, index) => arena(3 + (index % 5), 'win')));
