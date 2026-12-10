@@ -50,9 +50,13 @@ goes into `src/modules/<domain>` behind `public.ts`). `/me/` follows them:
 All addresses end with `/` (`trailingSlash: true`); Nginx sends `/me` to
 `/me/` and every `/me/…` address to Next with `noindex, nofollow` and
 `Cache-Control: no-cache, no-store, must-revalidate`. Titles are
-«<page> — Моя статистика — HearthPulse»; every page is `noindex` through the
-URL policy `player-cabinet` (`src/shared/seo/publicRouteInventory.json`).
+«{страница} — Моя статистика — HearthPulse»
+(`apps/public-web/lib/playerCabinetMetadata.ts`, `robots: noindex, nofollow`).
+Like `/?login`, the section is private and stays
+out of the public SEO registry and the sitemap; the document caching list
+(`documentCaching.mjs`) does not include it, so Next keeps `no-store`.
 
+<!-- markdownlint-disable MD013 -->
 | Address | Page | Built by |
 | --- | --- | --- |
 | `/me/` | Обзор | P1 |
@@ -63,16 +67,32 @@ URL policy `player-cabinet` (`src/shared/seo/publicRouteInventory.json`).
 | `/me/arena/` | Арена | P4 |
 | `/me/games/` | История игр | P4 |
 | `/me/games/<gameId>/` | one game, with its web replay | P4 |
+<!-- markdownlint-enable MD013 -->
 
 Path parameters are checked by the route before anything renders (a real
 404 otherwise): `heroCardId` `[A-Za-z0-9_]{2,64}`, `deckId`
-`[A-Za-z0-9_-]{16}`, `gameId` a tracker event UUID. Until P2–P4 land, each of
+`[A-Za-z0-9_-]{16}`, `gameId` a tracker event UUID. The patterns live once in
+`shared/playerCabinetIds.ts`, read by the API, the module and the routes.
+Until P2–P4 land, each of
 their routes renders `CabinetPlaceholder` («Страница скоро появится» and links
 to Обзор and the mode's sibling pages) inside the shell.
 
 Every address and its query is built by `cabinetPath()` /
 `cabinetHref()` in `src/modules/playerStats/model/cabinetRoutes.ts`; pages
 never write `/me/...` strings by hand.
+
+### Building a page (P2–P4)
+
+Each later page owns its route file and one page component; nothing else in
+the shell changes. Replace `<PlayerCabinetPlaceholderPage …/>` in your
+`app/me/<route>/page.tsx` with your `'use client'` component
+(`apps/public-web/ui/PlayerCabinet<Name>Page.tsx`, composing
+`src/modules/playerStats/public` and, if needed, the Valyro views of
+`src/features/playerStats`). Read filters with `useCabinetFilters()`, data
+with the typed hooks below, render `CabinetPageHeader` (the page's only
+`h1`), `CabinetFilters`, `CabinetSection`s and the shared states. The session
+that removes the last placeholder deletes `PlayerCabinetPlaceholderPage` from
+`ui/PlayerCabinetPages.tsx`.
 
 ### Filters in the address
 
@@ -81,6 +101,7 @@ change is not a Back step); a page number is written with `pushState`.
 Defaults are left out, so the bare address is the default view. Unknown or
 invalid values are ignored (the default applies), never an error page.
 
+<!-- markdownlint-disable MD013 -->
 | Parameter | Values | Default | Pages |
 | --- | --- | --- | --- |
 | `period` | `7`, `30`, `90`, `season`, `all` | `all` | every page |
@@ -91,6 +112,7 @@ invalid values are ignored (the default applies), never an error page.
 | `hero` | hero card id | any | История |
 | `deck` | deck id | any | История |
 | `page` | 2, 3, … | 1 | История |
+<!-- markdownlint-enable MD013 -->
 
 `useCabinetFilters()` reads them (`useLocationSearch`, so Back/Forward and
 other writers are followed) and returns `{ filters, setFilters(patch),
@@ -116,7 +138,7 @@ changes), before a page body renders:
    three outline cards of the account page) and «Установить Hearthpulse»
    (`/download/`).
 5. **Ready** — the page body. A mode without games still opens (its own empty
-   state «В этом режиме пока нет игр»); its navigation item shows no count.
+   state «В этом режиме пока нет игр»).
 6. **Failed** — the counts request failed otherwise: «Не удалось загрузить
    статистику» with «Повторить».
 
@@ -136,13 +158,14 @@ three-part section head (eyebrow with icon, HSDisplay title, one line of
 description), Inter for data with tabular numerals, gold only for small
 accents, green/red only for good/bad numbers. No white panels.
 
-- **Shell** (`CabinetLayout`): page header strip (eyebrow «Моя статистика»,
-  the page title as the page's only `h1`, the account name and a link «Аккаунт»
-  to `/?login`), then two columns from 1024 px: the side navigation (14 rem,
-  sticky under the site header) and the page body.
+- **Shell** (`CabinetLayout`): a red tavern strip («Моя статистика», the
+  account name and a link «Аккаунт» to `/?login`), then two columns from
+  1024 px: the side navigation (14 rem, sticky) and the page body, which
+  opens with the page's `CabinetPageHeader` (its only `h1`).
 - **Side navigation** (`CabinetNav`, a `nav` «Разделы статистики»): Обзор,
   Поля сражений, Стандарт, Вольный, Арена, История игр, each with its mode
-  icon and, when above zero, the mode's game count; the current page (and its
+  icon and no count (`/modes` counts events: Standard and Wild share theirs
+  and Arena's include run records); the current page (and its
   hero/deck/game sub-pages) is marked with `aria-current="page"` and the
   site's embossed plaque with a gold left rule. Plain links (`<a href>`): the
   public navigation bridge turns them into client navigations.
@@ -225,10 +248,14 @@ game and a malformed id all show the same «Игра не найдена» (the 
 
 Exported from `src/modules/playerStats/public.ts`:
 
+<!-- markdownlint-disable MD013 -->
 | Export | Contract |
 | --- | --- |
-| `CabinetLayout` | `{ section, accountName, state, onRetry, children }`: header, navigation and the access states above; renders `children` only in the ready state |
-| `CabinetProvider`, `useCabinet()` | the ready state's data for page bodies: `{ modes: Record<mode, count> }` |
+| `CabinetLayout` | `{ current, accountName, state, loginHref, onRetry, children }`: strip, navigation and the access states above; renders `children` only in the ready state with games. Mounted once by `app/me/layout.tsx` (`PlayerCabinetLayoutClient`); pages never render it |
+| `CabinetProvider`, `useCabinet()` | the ready state's data for page bodies: `{ modes }`, the `/modes` event counts (use only as «played at all», not as game counts) |
+| `CabinetGameRow` | `{ game: HistoryGame, names }`: one game row linking to `/me/games/<id>/`, «Повтор» when `replayId` |
+| `CabinetSkeleton` | `{ blocks? }`: the loading body |
+| `CabinetOverviewPage` | the Обзор page body |
 | `CabinetPageHeader` | `{ eyebrow?, title, description?, actions? }`: the page `h1` block |
 | `CabinetSection` | `{ id, icon, eyebrow, title, description?, actions?, children }`: one framed section with the three-part head |
 | `CabinetFilters` | `{ period, onPeriod, duos?, onDuos?, mmr?, onMmr? }` |
@@ -239,6 +266,7 @@ Exported from `src/modules/playerStats/public.ts`:
 | `useCabinetQuery(url, parse)` | one GET with abort, retry counter and the keep-previous-answer rule of `useGameStats` |
 | `useGameHistory`, `useGameDetail`, `useHeroStats`, `useDeckStats`, `useStatsOverview` | typed hooks over the cabinet API |
 | `cabinetPath`, `cabinetHref`, `parseCabinetFilters`, `cabinetQuery` | the address model |
+<!-- markdownlint-enable MD013 -->
 
 Stories: «Profile/Player cabinet» (shell states, navigation on desktop and
 phone, Обзор with fixtures).
@@ -247,7 +275,7 @@ phone, Обзор with fixtures).
 
 - The account page keeps four tabs; «Моя статистика» becomes «Приложение»
   (`#app`): a link card «Моя статистика» to `/me/`, «Данные приложения»
-  (`#account-tracker-data`) and «Мои повторы» (`#account-replays`).
+  (`#account-tracker-data`) and «Реплеи на сайте» (`#account-replays`).
 - The old anchors `#stats` and `#account-game-stats` replace the address with
   `/me/` (`location.replace`, so Back does not loop). The other old anchors
   keep opening their tab.
@@ -265,8 +293,9 @@ phone, Обзор with fixtures).
   invalid values, payload guards).
 - UI: `tests/player-cabinet-ui.test.tsx` (each shell state, navigation
   current item, Обзор with and without data).
-- Account: `tests/account-tabs-model.test.ts` / existing account tests for the
-  `#stats` redirect and the renamed tab.
-- Next: nginx routing test, route ownership, web vitals templates.
+- Account: `tests/account-dashboard-ui.test.tsx` (the renamed tab, the
+  `#stats` redirect, the played-decks link).
+- Next: `tests/nginx-html-routing.test.mjs`, `tests/public-web-gateway.test.mjs`,
+  `tests/web-vitals-dimensions.test.ts`.
 - Browser review at 390 and 1440 px with seeded data
   (`scripts/dev-seed-player-games.ts`).

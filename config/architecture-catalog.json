@@ -1441,7 +1441,7 @@
       "name": "frontend-player-stats",
       "status": "modular",
       "owner": "identity-platform",
-      "purpose": "Owns the account game-statistics response contract, formatting and the custom rating, rank, placement, combat and board charts; the Valyro composition lives in src/features/playerStats.",
+      "purpose": "Owns the account game-statistics response contract, formatting and the custom rating, rank, placement, combat and board charts, and the statistics section /me/ (address model, cabinet API client and hooks, vendor-free shell and Обзор); the Valyro composition lives in src/features/playerStats.",
       "paths": [
         "src/modules/playerStats"
       ],
@@ -1452,14 +1452,17 @@
       "backendRoutes": [],
       "contracts": [
         "src/modules/playerStats/public.ts",
-        "docs/specs/player-game-stats.md"
+        "docs/specs/player-game-stats.md",
+        "docs/specs/player-stats-pages.md"
       ],
       "jobs": [],
       "cacheNamespaces": [],
       "dataStores": [],
       "externalServices": [],
       "tests": [
-        "tests/player-stats-client.test.ts"
+        "tests/player-stats-client.test.ts",
+        "tests/player-cabinet-model.test.ts",
+        "tests/player-cabinet-ui.test.tsx"
       ],
       "allowedDependencies": [],
       "forbiddenImports": [

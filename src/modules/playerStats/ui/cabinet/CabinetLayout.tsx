@@ -94,7 +94,7 @@ export function CabinetLayout({ current, accountName, state, loginHref, onRetry,
         {state.status !== 'signed-out' ? <a href="/?login"><UserRound size={15} aria-hidden="true" />Аккаунт</a> : null}
       </div>
       <div className="player-cabinet-grid">
-        <CabinetNav current={current} counts={counts} />
+        <CabinetNav current={current} />
         <div className="player-cabinet-body" aria-busy={state.status === 'checking' || undefined}>
           {state.status !== 'ready' ? <StateBody state={state} loginHref={loginHref} onRetry={onRetry} />
             : empty ? (

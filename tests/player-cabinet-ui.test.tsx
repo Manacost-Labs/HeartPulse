@@ -56,13 +56,12 @@ test('switched off, without games and after a failure the shell says so itself',
   assert.match(failed, />Повторить</);
 });
 
-test('the navigation marks the current section and counts games per mode', () => {
+test('the navigation marks the current section, sub-pages included', () => {
   const html = shell({ status: 'ready', modes: CABINET_MODES_FIXTURE }, 'battlegrounds');
   const links = [...html.matchAll(/<a href="(\/me\/[^"]*)"( aria-current="page")?>/g)].map(match => [match[1], Boolean(match[2])]);
   assert.deepEqual(links, [['/me/', false], ['/me/battlegrounds/', true], ['/me/standard/', false], ['/me/wild/', false],
     ['/me/arena/', false], ['/me/games/', false]]);
-  assert.match(html, /aria-label="214 игр">214</);
-  assert.equal(shell({ status: 'checking' }, 'games').match(/<small/g), null, 'no counts before they are known');
+  assert.equal(html.match(/<nav[\s\S]*?<\/nav>/)?.[0].match(/<small/g), null, 'no event counts: they would mislead');
 });
 
 test('Обзор shows every mode, the trends and the latest games linking to their pages', () => {

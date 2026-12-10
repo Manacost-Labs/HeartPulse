@@ -45,6 +45,28 @@ export type PlayerStatsDependencies = {
 
 const isGame = (read: PlayerGame | ArenaRunRecord): read is PlayerGame => 'mode' in read;
 
+/**
+ * The account's newest games (and Arena run records) of these event types
+ * since a period start, newest first, at most `MAX_STATS_GAMES` events;
+ * `truncated` says the limit was reached. Not cached: callers cache what they derive.
+ */
+function readStatisticsGames(loadEvents: LoadStatisticsEvents, now: number, userId: string, types: readonly GameEventType[],
+  period: StatsPeriod, until: number | null) {
+  const since = periodStart(period, until ?? now);
+  const games: PlayerGame[] = [];
+  const runs: ArenaRunRecord[] = [];
+  const events = loadEvents(userId, { types,
+    since: since === null ? null : new Date(since).toISOString(), until: until === null ? null : new Date(until).toISOString(),
+    limit: MAX_STATS_GAMES, minSchemaVersion: 2 });
+  for (const event of events) {
+    const read = statisticsFromEvent(event, now);
+    if (!read) continue;
+    if (isGame(read)) games.push(read);
+    else runs.push(read);
+  }
+  return { games, runs, truncated: events.length >= MAX_STATS_GAMES };
+}
+
 /** Shared by all accounts: global data does not depend on the viewer, only on the query. */
 function createTtlCache(now: () => number) {
   const entries = new Map<string, { expiresAt: number; value: Promise<unknown> }>();
@@ -124,28 +146,6 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
   }
 
   const results = new Map<string, { expiresAt: number; value: PlayerStats }>();
-
-  /**
-   * The account's newest games (and Arena run records) of these event types
-   * since a period start, newest first, at most `MAX_STATS_GAMES` events;
-   * `truncated` says the limit was reached. Not cached: callers cache what they derive.
-   */
-  function readGames(userId: string, types: readonly GameEventType[], period: StatsPeriod, until: number | null = null) {
-    const since = periodStart(period, until ?? now());
-    const games: PlayerGame[] = [];
-    const runs: ArenaRunRecord[] = [];
-    const events = dependencies.loadEvents(userId, { types,
-      since: since === null ? null : new Date(since).toISOString(), until: until === null ? null : new Date(until).toISOString(),
-      limit: MAX_STATS_GAMES, minSchemaVersion: 2 });
-    for (const event of events) {
-      const read = statisticsFromEvent(event, now());
-      if (!read) continue;
-      if (isGame(read)) games.push(read);
-      else runs.push(read);
-    }
-    return { games, runs, truncated: events.length >= MAX_STATS_GAMES };
-  }
-
   return {
     /** Which tabs have data: version 2 game and run events per mode, counted without reading payloads. */
     availableModes(userId: string, until: number | null = null): Record<PlayerGameMode, number> {
@@ -177,7 +177,8 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
       return withReplays(dependencies.replaysOfGames, userId, value);
     },
 
-    readGames,
+    readGames: (userId: string, types: readonly GameEventType[], period: StatsPeriod, until: number | null = null) =>
+      readStatisticsGames(dependencies.loadEvents, now(), userId, types, period, until),
 
     /** Localized card names, or none when the lookup is missing or fails. */
     cardNames: (cardIds: string[]) => attempt(resolveCardNames && (() => resolveCardNames(cardIds))).then(found => found ?? {}),
@@ -192,7 +193,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
 
   async function compute(userId: string, query: PlayerStatsQuery, globalAllowed: boolean, until: number | null = null,
     scope: PlayerStatsScope = null): Promise<PlayerStats> {
-      const { games, runs } = readGames(userId, EVENT_TYPES[query.mode], query.period, until);
+      const { games, runs } = readStatisticsGames(dependencies.loadEvents, now(), userId, EVENT_TYPES[query.mode], query.period, until);
       if (query.mode === 'battlegrounds') {
         const bgGames = games.filter((game): game is Extract<PlayerGame, { mode: 'battlegrounds' }> =>
           game.mode === 'battlegrounds' && game.battlegrounds.duos === query.duos

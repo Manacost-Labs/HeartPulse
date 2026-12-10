@@ -20,13 +20,13 @@ export type CabinetPage =
   | { section: 'games' }
   | { section: 'games'; gameId: string };
 
-export const CABINET_NAV: ReadonlyArray<{ section: CabinetSection; label: string; mode: PlayerStatsMode | null }> = [
-  { section: 'overview', label: 'Обзор', mode: null },
-  { section: 'battlegrounds', label: 'Поля сражений', mode: 'battlegrounds' },
-  { section: 'standard', label: 'Стандарт', mode: 'standard' },
-  { section: 'wild', label: 'Вольный', mode: 'wild' },
-  { section: 'arena', label: 'Арена', mode: 'arena' },
-  { section: 'games', label: 'История игр', mode: null },
+export const CABINET_NAV: ReadonlyArray<{ section: CabinetSection; label: string }> = [
+  { section: 'overview', label: 'Обзор' },
+  { section: 'battlegrounds', label: 'Поля сражений' },
+  { section: 'standard', label: 'Стандарт' },
+  { section: 'wild', label: 'Вольный' },
+  { section: 'arena', label: 'Арена' },
+  { section: 'games', label: 'История игр' },
 ];
 
 

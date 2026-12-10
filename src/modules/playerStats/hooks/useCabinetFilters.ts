@@ -18,8 +18,10 @@ export function useCabinetFilters(): {
   const write = useCallback((next: Partial<CabinetFilters>, push: boolean) => {
     const current = parseCabinetFilters(window.location.search);
     const url = `${window.location.pathname}${cabinetQuery({ ...current, ...next })}`;
-    if (push) window.history.pushState(window.history.state, '', url);
-    else window.history.replaceState(window.history.state, '', url);
+    // `null` state: Next's patched history then syncs its router tree to the new query, so a
+    // later `router.refresh()` keeps it (with Next's own state passed back, it restores the old one).
+    if (push) window.history.pushState(null, '', url);
+    else window.history.replaceState(null, '', url);
   }, []);
   const setFilters = useCallback((patch: Partial<CabinetFilters>) => write({ ...patch, page: 1 }, false), [write]);
   const setPage = useCallback((page: number) => write({ page }, true), [write]);

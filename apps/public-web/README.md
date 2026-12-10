@@ -26,6 +26,7 @@ is a separate administrator workspace and retains its permission gate.
 | `app/layout.tsx`, `app/not-found.tsx`, `app/error.tsx` | Document shell with the site-wide head tags, analytics script and field focus mode; real 404 and the generic error page for every route |
 | `ui/*PageClient.tsx` | Client page: viewer access, data hooks and the legacy view inside `PublicPageShell` |
 | `ui/PublicSupportPage.tsx`, `ui/PublicSupportShell.tsx` | `/faq/`, `/privacy/`, `/terms/`: content rendered on the server, passed as children to the client shell |
+| `app/me/layout.tsx`, `ui/PlayerCabinetLayoutClient.tsx`, `ui/PlayerCabinetPages.tsx` | The signed-in player's statistics section `/me/`: the nested layout keeps the shell (navigation, mode counts, session state) mounted across its pages; each `app/me/**/page.tsx` renders one page body; private, `noindex`, outside the SEO registry ([spec](../../docs/specs/player-stats-pages.md)) |
 | `ui/usePublicAccess.ts` | Shared browser session, subscription and admin state in the persistent layout; shows the remembered viewer of this session at once (`ui/viewerHint.ts`), quietly re-checks on route changes and on a page restored from the back/forward cache (`ui/restoredPageAccess.ts`) |
 | `ui/lazyBattlegrounds.tsx` | The paid Battlegrounds views, loaded only for a viewer who may open them |
 | `ui/lazyPaidView.ts` | On-demand loading of a paid view (`moduleLoader`, `useLoadedModule`, `usePaidViewPrefetch`); Battlegrounds use it |
