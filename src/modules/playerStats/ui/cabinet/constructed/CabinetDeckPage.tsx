@@ -82,7 +82,7 @@ export function CabinetDeckBody({ answer, deck, format, deckId, filters, history
           <CabinetWinrateRows rows={archetypes} label="Винрейт против архетипов" showClass />
         </CabinetSection>
       ) : null}
-      <CabinetLatestGames id="cabinet-deck-games" title="Игры колоды" history={history} allHref={gamesHref()}
+      <CabinetLatestGames id="cabinet-deck-games" title="Игры колоды" history={history} allHref={gamesHref()} opponentFirst
         allLabel={history.data && history.data.pagination.totalItems > 0 ? `Все ${pluralGames(history.data.pagination.totalItems)}` : 'Все игры колоды'} />
     </>
   );

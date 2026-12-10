@@ -70,10 +70,10 @@ export function CabinetCompareNote({ availability }: { availability: Constructed
   return availability === 'unavailable' ? <p className="player-cabinet-muted">Общая статистика сейчас недоступна, поэтому сравнения скрыты.</p> : null;
 }
 
-/** «Последние игры» of a mode or a deck from the game history: rows open `/me/games/<id>/`. */
-export function CabinetLatestGames({ id, title, history, allHref, allLabel }: {
+/** «Последние игры» of a mode or a deck from the game history: rows open `/me/games/<id>/`; a deck's rows name the opponent. */
+export function CabinetLatestGames({ id, title, history, allHref, allLabel, opponentFirst = false }: {
   id: string; title: string; history: { data: GameHistoryPage | null; status: string; retry: () => void; message?: string }; allHref: string;
-  allLabel: string;
+  allLabel: string; opponentFirst?: boolean;
 }) {
   const games = history.data?.games.slice(0, LATEST_ROWS) ?? [];
   return (
@@ -83,7 +83,7 @@ export function CabinetLatestGames({ id, title, history, allHref, allLabel }: {
         : !history.data ? <CabinetSkeleton blocks={1} />
           : games.length ? (
             <ul className="player-cabinet-games">
-              {games.map(game => <CabinetGameRow key={game.id} game={game} names={history.data?.cards ?? {}} />)}
+              {games.map(game => <CabinetGameRow key={game.id} game={game} names={history.data?.cards ?? {}} opponentFirst={opponentFirst} />)}
             </ul>
           ) : <p className="player-cabinet-muted">Игр нет.</p>}
     </CabinetSection>

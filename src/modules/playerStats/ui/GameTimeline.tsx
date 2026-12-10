@@ -20,10 +20,11 @@ function niceTicks(low: number, high: number): number[] {
 
 /**
  * A value after every game, one point per game in play order, like HSReplay's
- * «MMR Over Time». Pointer or arrow keys pick a game and `renderCard` shows it;
- * `describe` is the same game read to screen readers.
+ * «MMR Over Time». Pointer or arrow keys pick a point and `renderCard` shows it;
+ * `describe` is the same point read to screen readers. `pointName` names what a
+ * point is in the keyboard hint, in the accusative («игру», «забег»).
  */
-export function GameTimeline<T extends TimelinePoint>({ points, label, formatValue, ticks, renderCard, describe, leftAxis = 52 }: {
+export function GameTimeline<T extends TimelinePoint>({ points, label, formatValue, ticks, renderCard, describe, leftAxis = 52, pointName = 'игру' }: {
   points: readonly T[];
   label: string;
   formatValue: (value: number) => string;
@@ -32,6 +33,7 @@ export function GameTimeline<T extends TimelinePoint>({ points, label, formatVal
   renderCard: (point: T) => ReactNode;
   describe: (point: T) => string;
   leftAxis?: number;
+  pointName?: string;
 }) {
   const { ref, width } = usePlotWidth();
   const id = useId();
@@ -109,7 +111,7 @@ export function GameTimeline<T extends TimelinePoint>({ points, label, formatVal
         ) : null}
       </svg>
       <p id={`${id}-active`} className="player-stats-visually-hidden" aria-live="polite">
-        {selected ? describe(selected) : 'Стрелки влево и вправо выбирают игру'}
+        {selected ? describe(selected) : `Стрелки влево и вправо выбирают ${pointName}`}
       </p>
       {selected ? (
         <div className="player-stats-timeline__card" style={{ left: cardLeft }} aria-hidden="true">

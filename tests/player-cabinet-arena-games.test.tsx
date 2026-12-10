@@ -72,6 +72,9 @@ test('page numbers keep the first, the last and the neighbours of the current pa
 test('Арена shows the summary, the average-wins line, runs with Underground marked and the classes', () => {
   const html = renderToStaticMarkup(<CabinetArenaBody stats={ARENA_STATS_FIXTURE} latest={ARENA_HISTORY_FIXTURE} filters={filters('?period=30')} />);
   assert.match(html, /Среднее побед после каждого забега/);
+  // The line's points are runs, and its texts say so.
+  assert.match(html, /aria-label="Среднее побед после каждого из 12 забегов"/);
+  assert.match(html, /Стрелки влево и вправо выбирают забег</);
   assert.match(html, /12–1, Паладин/);
   assert.match(html, /Подземелье/);
   assert.match(html, /Показать все забеги \(12\)/);

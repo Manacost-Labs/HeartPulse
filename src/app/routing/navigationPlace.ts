@@ -31,6 +31,7 @@ const FORMAT_SEGMENT = /^\/standard\/(?:cards|archetypes|meta)\/(wild|standard)(
  * Pages outside the menu that still belong to a mode, so the menu shows that mode instead of
  * marking «Главная»: a mode hub highlights no item, the deck pages of Standard and the weekly
  * meta reports sit under «Мета», a Battlegrounds build under «Тир-лист». The path alone decides, so the server marks them.
+ * The player's statistics `/me/` belong to no mode and no item: the menu marks its own «Моя статистика» link instead.
  */
 const OFF_MENU: readonly { path: RegExp; place: NavigationPlace }[] = [
   { path: /^\/standard$/, place: { mode: 'standard', item: null } },
@@ -41,6 +42,7 @@ const OFF_MENU: readonly { path: RegExp; place: NavigationPlace }[] = [
   { path: /^\/battlegrounds\/builds(?:\/|$)/, place: { mode: 'battlegrounds', item: 'bg-tier-list' } },
   { path: /^\/standard\/decks(?:\/|$)/, place: { mode: 'standard', item: 'standard-meta' } },
   { path: /^\/reports\/meta(?:\/|$)/, place: { mode: 'standard', item: 'standard-meta' } },
+  { path: /^\/me(?:\/|$)/, place: { mode: null, item: null } },
 ];
 
 /**

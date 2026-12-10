@@ -5,7 +5,7 @@ import { CLASS_LABELS, MODE_LABELS, cardImageUrl, classIconUrl, formatGameDate, 
 
 const RESULT = { win: 'Победа', loss: 'Поражение', tie: 'Ничья' } as const;
 
-function describe(game: HistoryGame, names: Record<string, string>) {
+function describe(game: HistoryGame, names: Record<string, string>, opponentFirst: boolean) {
   if (game.mode === 'battlegrounds') {
     return {
       art: cardImageUrl(game.heroCardId),
@@ -20,6 +20,17 @@ function describe(game: HistoryGame, names: Record<string, string>) {
   }
   const title = game.mode === 'arena' ? CLASS_LABELS[game.playerClass] : game.deckName ?? game.archetype ?? CLASS_LABELS[game.playerClass];
   const opponent = game.mode === 'arena' ? CLASS_LABELS[game.opponentClass] : game.opponentArchetype ?? CLASS_LABELS[game.opponentClass];
+  if (opponentFirst && game.mode !== 'arena') {
+    return {
+      art: classIconUrl(game.opponentClass),
+      portrait: false,
+      title: `Против: ${opponent}`,
+      detail: `${MODE_LABELS[game.mode]}${game.ranked ? ', рейтинговая' : ', обычная'}`,
+      outcome: RESULT[game.result],
+      tone: game.result,
+      after: game.ranked ? rankLabel(game.rankAfter) : null,
+    };
+  }
   return {
     art: classIconUrl(game.playerClass),
     portrait: false,
@@ -34,9 +45,12 @@ function describe(game: HistoryGame, names: Record<string, string>) {
 /**
  * One game in a list: the whole row opens `/me/games/<id>/`; «Повтор» opens
  * the web replay when the account uploaded one. Used by Обзор and История игр.
+ * `opponentFirst` (one deck's games) names the opponent instead of the deck
+ * every row would repeat. Its columns follow the list's own width
+ * (`.player-cabinet-games` is a size container), not the window's.
  */
-export function CabinetGameRow({ game, names }: { game: HistoryGame; names: Record<string, string> }) {
-  const row = describe(game, names);
+export function CabinetGameRow({ game, names, opponentFirst = false }: { game: HistoryGame; names: Record<string, string>; opponentFirst?: boolean }) {
+  const row = describe(game, names, opponentFirst);
   return (
     <li className="player-cabinet-game" data-result={row.tone}>
       <a className="player-cabinet-game__main" href={gamePath(game.id)}>

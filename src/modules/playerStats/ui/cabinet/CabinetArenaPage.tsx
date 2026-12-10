@@ -58,7 +58,8 @@ function AverageWinsTrend({ runs }: { runs: readonly ArenaRun[] }) {
   return (
     <figure className="player-cabinet-trend">
       <figcaption>Среднее побед после каждого забега</figcaption>
-      <GameTimeline points={points} label={`Среднее побед: ${points.length} забегов`} formatValue={format}
+      <GameTimeline points={points} label={`Среднее побед после каждого из ${points.length} ${pluralRu(points.length, 'забега', 'забегов', 'забегов')}`}
+        formatValue={format} pointName="забег"
         describe={point => `${formatGameDay(point.startedAt)}, ${CLASS_LABELS[point.run.playerClass]} ${score(point.run)}: в среднем ${format(point.value)}`}
         renderCard={point => (
           <div className="player-stats-timeline__card-head">

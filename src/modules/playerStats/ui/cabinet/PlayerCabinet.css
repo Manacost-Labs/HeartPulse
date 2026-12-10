@@ -336,7 +336,8 @@
 .player-cabinet-trend { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; margin: 0; }
 .player-cabinet-trend figcaption { font-weight: 700; }
 
-.player-cabinet-games { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+/* A size container: the side navigation takes part of the row from 1024 px, so the columns follow the list, not the window. */
+.player-cabinet-games { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 0; list-style: none; }
 .player-cabinet-game {
   display: flex;
   align-items: center;
@@ -385,10 +386,10 @@
   text-decoration: none;
 }
 .player-cabinet-game__replay:hover { background: rgba(123, 21, 27, 0.08); }
-@media (max-width: 479px) { .player-cabinet-game__replay span { display: none; } }
-@media (min-width: 900px) {
+@container (max-width: 479px) { .player-cabinet-game__replay span { display: none; } }
+@container (min-width: 760px) {
   .player-cabinet-game__main {
-    grid-template-columns: 40px minmax(0, 1fr) 8.5rem 9rem 9rem;
+    grid-template-columns: 40px minmax(0, 1fr) 7.5rem 8.5rem 8.5rem;
     grid-template-areas: 'art what outcome after time';
   }
   .player-cabinet-game__time { text-align: right; }

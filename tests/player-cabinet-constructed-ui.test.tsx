@@ -78,6 +78,10 @@ test('the deck page compares with the archetype, draws its win rate and links op
   assert.match(html, new RegExp(`href="/me/games/\\?mode=standard&amp;period=30&amp;opponentClass=MAGE&amp;deck=${BLOOD_DK_ID}"`));
   assert.match(html, /<h2[^>]*>Против архетипов<\/h2>/);
   assert.match(html, new RegExp(`href="/me/games/\\?mode=standard&amp;period=30&amp;deck=${BLOOD_DK_ID}">Все 24 игры`));
+  // The deck's own games name the opponent, not the deck every row would repeat.
+  const rows = html.slice(html.indexOf('id="cabinet-deck-games"'));
+  assert.match(rows, /<strong>Против: Spell Mage<\/strong><small>Стандарт, рейтинговая<\/small>/);
+  assert.doesNotMatch(rows, /<strong>Кровь и лёд<\/strong>/);
 });
 
 test('a failed games request keeps the statistics and offers a retry', () => {
