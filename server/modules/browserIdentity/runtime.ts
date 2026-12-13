@@ -121,12 +121,17 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
   // On an account switch oidc-provider emits a same-origin logout form. It only
   // adds the exact auto-submit script hash when an explicit script-src exists.
   router.get('/auth/:uid', async (req, res, next) => {
-    const interaction = await provider.Interaction.find(req.params.uid);
-    const client = options.clients.find(item => item.id === interaction?.params.client_id);
-    if (client && interaction?.result?.login) {
-      res.set('Referrer-Policy', 'same-origin');
-      res.set('Content-Security-Policy', "default-src 'none'; script-src; form-action 'self' "
-        + client.redirectUri + "; frame-ancestors 'none'; base-uri 'none'");
+    try {
+      const interaction = await provider.Interaction.find(req.params.uid);
+      const client = options.clients.find(item => item.id === interaction?.params.client_id);
+      if (client && interaction?.result?.login) {
+        res.set('Referrer-Policy', 'same-origin');
+        res.set('Content-Security-Policy', "default-src 'none'; script-src; form-action 'self' "
+          + client.redirectUri + "; frame-ancestors 'none'; base-uri 'none'");
+      }
+    } catch {
+      res.status(503).type('text').send('Не удалось завершить вход. Вернитесь на сайт и попробуйте ещё раз.');
+      return;
     }
     next();
   });

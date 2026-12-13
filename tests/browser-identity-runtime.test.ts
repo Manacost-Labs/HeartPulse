@@ -604,3 +604,18 @@ test('expired email consent cannot authorize the staging bridge or transfer to p
     assert.equal(harness.database.prepare("SELECT 1 FROM browser_identity_models WHERE model = 'Grant'").get(), undefined);
   } finally { await harness.close(); }
 });
+
+test('unreadable authorization state fails closed without leaking storage errors', async () => {
+  const harness = await startConsentHarness({ deployment: 'production', issuer: PRODUCTION_ISSUER,
+    clientId: 'manacost-reader-production', redirectUri: PRODUCTION_CALLBACK });
+  try {
+    const interaction = await harness.startInteraction();
+    const uid = interaction.pathname.split('/').at(-1);
+    assert.equal(harness.database.prepare("UPDATE browser_identity_models SET payload = 'invalid' WHERE model = 'Interaction'").run().changes, 1);
+    const response = await harness.request('/identity/auth/' + uid, { signal: AbortSignal.timeout(2000) });
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get('location'), null);
+    assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+    assert.equal(await response.text(), 'Не удалось завершить вход. Вернитесь на сайт и попробуйте ещё раз.');
+  } finally { await harness.close(); }
+});
