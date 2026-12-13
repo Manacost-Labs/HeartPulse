@@ -7005,7 +7005,7 @@ const newsletterTestLimiter = rateLimit({
 
 // CORS for same-origin production and local Vite dev server
 app.use((req, res, next) => {
-  if (readerCredentialCors(req, res, next)) return;
+  if (readerCredentialCors(req, res, next, browserIdentity?.readerOrigins)) return;
   const origin = String(req.headers.origin || '');
   if (origin) {
     try {
@@ -8529,6 +8529,7 @@ app.use('/api', createManacostAdminSsoRouter({
 }));
 app.use('/api', createAuthVerificationRouter({
   verificationLimiter: authCodeVerifyLimiter,
+  readerOrigins: browserIdentity?.readerOrigins,
   normalizeEmail,
   isRealEmail,
   verify: (email, code) => {

@@ -16,6 +16,7 @@ export type AuthVerificationRouterDependencies<User> = AuthenticatedPayloadDepen
   normalizeEmail: (value: unknown) => string;
   isRealEmail: (email: string) => boolean;
   verificationLimiter: RequestHandler;
+  readerOrigins?: ReadonlySet<string>;
   verify: (email: string, code: string) => AuthVerificationResult<User>;
   setAuthCookie: (request: Request, response: Response, token: string) => void;
   setPrivateNoStore: (response: Response) => void;
@@ -36,27 +37,29 @@ export function authenticatedUserPayload<User>(
 type ReaderResult = 'ok' | 'invalid' | 'blocked' | 'limited' | 'unavailable';
 
 /** Only the trusted site's full-page form may establish a session. The intent is a tab correlation, never a credential. */
-const readerFormGuard: RequestHandler = (request, response, next) => {
-  response.set({ 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' });
-  const origin = readerOrigin(request);
-  const mode = request.get('Sec-Fetch-Mode');
-  const destination = request.get('Sec-Fetch-Dest');
-  if (!origin || request.originalUrl !== '/api/auth/reader/verify' || request.headers.authorization
-    || (mode && mode !== 'navigate') || (destination && destination !== 'document')) {
-    response.sendStatus(403);
-    return;
-  }
-  const body = request.body;
-  if (!request.is('application/x-www-form-urlencoded') || !body || Object.keys(body).length !== 3
-    || typeof body.email !== 'string' || typeof body.code !== 'string'
-    || typeof body.intent !== 'string' || !/^[a-f0-9]{64}$/.test(body.intent)) {
-    response.sendStatus(400);
-    return;
-  }
-  response.locals.readerResult = (result: ReaderResult) => response.status(303)
-    .set('Location', origin + '/account/#reader-email=' + result + '.' + body.intent).end();
-  next();
-};
+function createReaderFormGuard(allowedOrigins?: ReadonlySet<string>): RequestHandler {
+  return (request, response, next) => {
+    response.set({ 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' });
+    const origin = readerOrigin(request);
+    const mode = request.get('Sec-Fetch-Mode');
+    const destination = request.get('Sec-Fetch-Dest');
+    if (!origin || !allowedOrigins?.has(origin) || request.originalUrl !== '/api/auth/reader/verify' || request.headers.authorization
+      || (mode && mode !== 'navigate') || (destination && destination !== 'document')) {
+      response.sendStatus(403);
+      return;
+    }
+    const body = request.body;
+    if (!request.is('application/x-www-form-urlencoded') || !body || Object.keys(body).length !== 3
+      || typeof body.email !== 'string' || typeof body.code !== 'string'
+      || typeof body.intent !== 'string' || !/^[a-f0-9]{64}$/.test(body.intent)) {
+      response.sendStatus(400);
+      return;
+    }
+    response.locals.readerResult = (result: ReaderResult) => response.status(303)
+      .set('Location', origin + '/account/#reader-email=' + result + '.' + body.intent).end();
+    next();
+  };
+}
 
 export const verificationLimitReached: RateLimitExceededEventHandler = (_request, response, _next, options) => {
   if (response.locals.readerResult) response.locals.readerResult('limited');
@@ -111,6 +114,7 @@ export function createAuthVerificationRouter<User>(
     }
   });
 
+  const readerFormGuard = createReaderFormGuard(dependencies.readerOrigins);
   router.post('/auth/reader/verify', readerFormGuard, dependencies.verificationLimiter, readerVerification(dependencies));
   return router;
 }

@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { readerOrigin } from './readerEmail.js';
+import { isReaderCredentialPath, readerOrigin } from './readerEmail.js';
 
 export type RegistrationInput = {
   email: string;
@@ -42,7 +42,7 @@ function credentialBody(request: Request): Record<string, unknown> | null {
   const value: unknown = request.body;
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   // The legacy session resolver also accepts body.token. A Reader request always requires the email code.
-  if (readerOrigin(request) && 'token' in value) return null;
+  if (readerOrigin(request) && (!isReaderCredentialPath(request) || 'token' in value)) return null;
   return value as Record<string, unknown>;
 }
 

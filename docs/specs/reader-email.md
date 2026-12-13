@@ -4,7 +4,11 @@ The Manacost account page renders the form. The browser sends credentials to
 HearthPulse over HTTPS. WordPress and the Reader backend receive neither a
 password nor a confirmation code. The only supported page origins are
 `https://hs-manacost.ru` and `https://test.hs-manacost.ru`. The mirror has no
-Reader access.
+Reader access. Both credentials and verification require an enabled,
+validated Browser Identity client with the exact Reader ID and callback.
+Production must explicitly enable the staging bridge for the test client.
+The client-side scripts on the form's origin can read the password and code.
+Keep unrelated scripts off this page and never copy form data into telemetry.
 
 ## Request a code
 
