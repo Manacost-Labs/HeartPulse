@@ -11,6 +11,7 @@ let cookieTokens: string[] = [];
 const app = express();
 app.use(express.json());
 app.use('/api', createAuthVerificationRouter({
+  verificationLimiter: (_request, _response, next) => next(),
   normalizeEmail: value => String(value ?? '').trim().toLowerCase(),
   isRealEmail: email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
   verify: () => {

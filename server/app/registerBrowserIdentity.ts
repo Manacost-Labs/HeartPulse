@@ -1,18 +1,18 @@
 import type { Application } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import { createBrowserIdentityRuntime, startIdentityCleanup } from '../modules/browserIdentity/public.js';
+import { createBrowserIdentityRuntime, isExactReaderClient, startIdentityCleanup, type BrowserIdentityOptions } from '../modules/browserIdentity/public.js';
 import { createReaderEntitlementsRouter } from '../modules/readerEntitlements/public.js';
 import { assertReaderPermissionsClient, createReaderPermissionsRouter } from '../modules/readerPermissions/public.js';
 
 /** Opt-in composition only: unset configuration must not change the existing login or public site. */
 export function registerBrowserIdentity({ app, getDatabase, authCookieName, legacyAuthCookieName, environment = process.env }: {
   app: Application; getDatabase: () => DatabaseSync; authCookieName: string; legacyAuthCookieName?: string; environment?: NodeJS.ProcessEnv;
-}): { stop: () => void } | undefined {
+}): { stop: () => void; readerOrigins: ReadonlySet<string> } | undefined {
   if (environment.BROWSER_IDENTITY_ENABLED !== '1') return;
   try {
     const deployment = environment.BROWSER_IDENTITY_DEPLOYMENT;
     if (deployment !== 'production' && deployment !== 'staging') throw new Error('Invalid environment');
-    const clients = JSON.parse(environment.BROWSER_IDENTITY_CLIENTS ?? '[]');
+    const clients: BrowserIdentityOptions['clients'] = JSON.parse(environment.BROWSER_IDENTITY_CLIENTS ?? '[]');
     const runtime = createBrowserIdentityRuntime({
       issuer: environment.BROWSER_IDENTITY_ISSUER ?? '', deployment, database: getDatabase(), authCookieName, legacyAuthCookieName,
       trustedProxy: environment.BROWSER_IDENTITY_TRUST_PROXY === '1',
@@ -41,6 +41,8 @@ export function registerBrowserIdentity({ app, getDatabase, authCookieName, lega
       }));
     }
     app.use('/identity', runtime.router);
-    return startIdentityCleanup(getDatabase());
+    // Only the validated runtime grants email access. Production accepts a staging callback solely with its bridge enabled.
+    const readerOrigins = new Set(clients.filter(isExactReaderClient).map(client => new URL(client.redirectUri).origin));
+    return { ...startIdentityCleanup(getDatabase()), readerOrigins };
   } catch { throw new Error('Browser identity configuration invalid; no secret values are logged'); }
 }

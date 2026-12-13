@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from 'express';
+import { isReaderCredentialPath, readerOrigin } from './readerEmail.js';
 
 export type RegistrationInput = {
   email: string;
@@ -37,8 +38,11 @@ export async function deliverCredentialCode(
 
 const hasControlCharacters = (value: string) => /[\u0000-\u001f\u007f]/.test(value);
 
-function objectBody(value: unknown): Record<string, unknown> | null {
+function credentialBody(request: Request): Record<string, unknown> | null {
+  const value: unknown = request.body;
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  // The legacy session resolver also accepts body.token. A Reader request always requires the email code.
+  if (readerOrigin(request) && (!isReaderCredentialPath(request) || 'token' in value)) return null;
   return value as Record<string, unknown>;
 }
 
@@ -85,7 +89,7 @@ export function createAuthCredentialRouter(dependencies: AuthCredentialRouterDep
 
   router.post('/auth/register', async (request, response) => {
     dependencies.setPrivateNoStore(response);
-    const body = objectBody(request.body);
+    const body = credentialBody(request);
     if (!body) return response.status(400).json({ error: 'Тело запроса должно быть объектом' });
 
     const email = validEmail(body, dependencies);
@@ -126,7 +130,7 @@ export function createAuthCredentialRouter(dependencies: AuthCredentialRouterDep
 
   router.post('/auth/login', async (request, response) => {
     dependencies.setPrivateNoStore(response);
-    const body = objectBody(request.body);
+    const body = credentialBody(request);
     if (!body) return response.status(400).json({ error: 'Тело запроса должно быть объектом' });
 
     const email = validEmail(body, dependencies);

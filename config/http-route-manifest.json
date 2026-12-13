@@ -3,9 +3,9 @@
   "scope": "Authored Express route and middleware registrations under server/",
   "summary": {
     "sourceFiles": 121,
-    "routeRegistrations": 329,
+    "routeRegistrations": 330,
     "middlewareRegistrations": 167,
-    "explicitGuardRouteRegistrations": 76,
+    "explicitGuardRouteRegistrations": 77,
     "unresolvedPaths": 0
   },
   "registrations": [
@@ -1570,6 +1570,24 @@
       "guardSignals": [],
       "source": "server/authVerificationRoutes.ts",
       "sourceOrder": 0
+    },
+    {
+      "kind": "route",
+      "method": "POST",
+      "path": "/auth/reader/verify",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [
+        "readerFormGuard",
+        "dependencies.verificationLimiter"
+      ],
+      "handler": "readerVerification(dependencies)",
+      "guardSignals": [
+        "readerFormGuard",
+        "dependencies.verificationLimiter"
+      ],
+      "source": "server/authVerificationRoutes.ts",
+      "sourceOrder": 1
     },
     {
       "kind": "route",

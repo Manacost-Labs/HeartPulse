@@ -8,6 +8,13 @@ and a profile use the same Manacost visual language, without WordPress accounts.
 Cancellation returns safely without creating a session. Save intent may be
 replayed idempotently after login; comment submission must never be automatic.
 
+## Email forms on Manacost
+
+The [Reader email contract](reader-email.md) lets Manacost render its own
+sign-in, registration and code forms. The browser sends the credentials
+directly to HearthPulse. The existing authorization flow still handles
+consent and the Reader session after verification.
+
 ## Optional Reader entry choice
 
 The Reader BFF may set OIDC `login_hint=manacost:<method>` for `telegram`,
