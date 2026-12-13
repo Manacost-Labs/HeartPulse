@@ -21,7 +21,7 @@ import {
   type AuthUser,
 } from '../model/authUser';
 import { canAccessAdminWorkspace } from '../model/authAccess';
-import { useReaderEntry } from '../hooks/useReaderEntry';
+import { readerLoginStart, useReaderEntry } from '../hooks/useReaderEntry';
 import { useTelegramAuthConfig } from '../hooks/useTelegramAuthConfig';
 import { useAccountSessions } from '../hooks/useAccountSessions';
 import { useAccountPublicProfile } from '../hooks/useAccountPublicProfile';
@@ -495,9 +495,10 @@ export function LoginPanel({
   // Google, Discord, Yandex ID and Patreon sign-in bring the visitor back to the page that sent them
   // here as well; the server checks the address again (safeAuthReturnTo) before it redirects.
   const pageReturn = typeof window === 'undefined' ? '' : pageReturnTo(window.location.search);
-  const socialSignInProviders = pageReturn
-    ? parseSocialLoginProviders(socialLoginProviders).map(item => ({ ...item, authUrl: authUrlWithReturnTo(item.authUrl, pageReturn) }))
-    : socialLoginProviders;
+  const socialSignInProviders = parseSocialLoginProviders(socialLoginProviders).map(item => {
+    if (signInFor && item.provider !== 'patreon') return { ...item, authUrl: readerLoginStart(item.provider) };
+    return pageReturn ? { ...item, authUrl: authUrlWithReturnTo(item.authUrl, pageReturn) } : item;
+  });
 
   // While the session is checked or the card's lazy stylesheet loads, the
   // card's fitted skeleton holds its place (its own eager stylesheet).

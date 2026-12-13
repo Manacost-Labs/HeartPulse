@@ -296,6 +296,8 @@ try {
       await page.goto(`${origin}/real/?login&${method}=error`, { waitUntil: 'networkidle0' });
       await waitForSiteLine();
       assert.equal(httpRequestUrls.filter(url => url === target).length, 1);
+      assert.equal(await page.$eval('.login-provider--google', link => link.getAttribute('href')),
+        '/api/auth/google/start?readerLogin=1', 'manual fallback is also sign-in only');
     }
     await page.evaluate(() => sessionStorage.clear());
   }
