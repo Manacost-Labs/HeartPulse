@@ -173,7 +173,7 @@ import { registerAppUsage, registerAppUsageRateLimit } from './app/registerAppUs
 import { registerCrashReports, registerCrashReportsRateLimit } from './app/registerCrashReports.js';
 import { TRACKER_MAX_BATCH_BYTES } from './modules/trackerIngestion/public.js';
 import { registerTwitchExtension, revokeTwitchAccount, revokeTwitchAccountsOutside, twitchExtensionPreflight, twitchStateStreamRequest } from './app/registerTwitchExtension.js';
-import { READER_SOCIAL_RETURN, READER_SOCIAL_EXPIRED, type StartReaderSocial } from './modules/browserIdentity/public.js';
+import { readerSocialFailure, type StartReaderSocial } from './modules/browserIdentity/public.js';
 import { registerBrowserIdentity } from './app/registerBrowserIdentity.js';
 import { registerPlayerGames, registerPlayerGamesRateLimit } from './app/registerPlayerGames.js';
 import { createPlayerGamesGlobalSources } from './app/playerGamesGlobalSources.js';
@@ -7039,10 +7039,10 @@ app.use(createUploadAuthorizationGuard({
   adminImageAllowed: req => Boolean(adminAuth(req) || contestAdminAuth(req)),
   setPrivateNoStore,
 }));
-const startReaderSocial: StartReaderSocial = async (req, res, method) => {
-  if (method !== 'telegram') return startReaderOAuth(req, res, method);
+const startReaderSocial: StartReaderSocial = async (req, res, method, returnTo) => {
+  if (method !== 'telegram') return startReaderOAuth(req, res, method, returnTo);
   if (!telegramOidcEnabled()) throw new Error('Provider unavailable');
-  return telegramOidcFlow.begin(req, res, { purpose: 'sign-in', returnTo: READER_SOCIAL_RETURN });
+  return telegramOidcFlow.begin(req, res, { purpose: 'sign-in', returnTo });
 };
 const browserIdentity = registerBrowserIdentity({ startReaderSocial, app, getDatabase: db, authCookieName: AUTH_COOKIE_NAME, legacyAuthCookieName: AUTH_LEGACY_COOKIE_NAME });
 registerTrackerIngestionRateLimit(app);
@@ -8405,9 +8405,11 @@ app.get('/api/auth/telegram/callback', async (req, res) => {
         console.warn('[auth] Telegram OIDC callback rejected: missing, expired, or mismatched state');
         return res.redirect('/?login&telegram=error');
       }
-      const reader = oidcState.returnTo === READER_SOCIAL_RETURN && oidcState.purpose === 'sign-in'
+      const expired = readerSocialFailure(oidcState.returnTo);
+      if (expired) failed = expired;
+      const reader = expired && oidcState.purpose === 'sign-in'
         ? browserIdentity?.takeReaderSocial('telegram', oidcState.state) : undefined;
-      if (oidcState.returnTo === READER_SOCIAL_RETURN && !reader) return res.redirect(READER_SOCIAL_EXPIRED);
+      if (expired && !reader) return res.redirect(expired);
       if (reader) failed = reader.failed;
       if (typeof req.query.code !== 'string' || !req.query.code || req.query.error) return res.redirect(failed);
       const activeSession = oidcState.purpose === 'link'

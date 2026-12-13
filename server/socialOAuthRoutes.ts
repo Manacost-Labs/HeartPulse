@@ -2,7 +2,7 @@ import type { Express, NextFunction, Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { decodeSignedStateCookie, encodeSignedStateCookie, safeAuthReturnTo } from './authRedirect.js';
-import { READER_SOCIAL_RETURN, READER_SOCIAL_EXPIRED, type TakeReaderSocial } from './modules/browserIdentity/public.js';
+import { readerSocialFailure, type TakeReaderSocial } from './modules/browserIdentity/public.js';
 import { SOCIAL_PROVIDERS, createSocialAuthorizationUrl, fetchSocialProfile, isSocialProvider, type SocialProfile, type SocialProvider } from './socialOAuth.js';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
@@ -154,12 +154,12 @@ export function registerSocialOAuthRoutes(app: Express, dependencies: Dependenci
     const state = states(dependencies, request, provider).find(item => item.state === String(request.query.state || ''));
     if (!state) return response.redirect(`/?login&${provider}=error`);
     writeStates(dependencies, request, response, provider, states(dependencies, request, provider).filter(item => item.state !== state.state));
-    const reader = state.returnTo === READER_SOCIAL_RETURN && !state.linkUserId
-      ? dependencies.takeReaderSocial?.(provider, state.state) : undefined;
-    if (state.returnTo === READER_SOCIAL_RETURN && !reader) return response.redirect(READER_SOCIAL_EXPIRED);
-    const failed = reader?.failed ?? `/?login&${provider}=error`;
-    if (typeof request.query.code !== 'string' || !request.query.code || request.query.error) return response.redirect(failed);
+    const expired = readerSocialFailure(state.returnTo);
+    const failed = expired ?? `/?login&${provider}=error`;
     try {
+      const reader = expired && !state.linkUserId ? dependencies.takeReaderSocial?.(provider, state.state) : undefined;
+      if (expired && !reader) return response.redirect(expired);
+      if (typeof request.query.code !== 'string' || !request.query.code || request.query.error) return response.redirect(failed);
       const profile = await fetchSocialProfile({ provider, code: String(request.query.code), codeVerifier: state.codeVerifier, clientId: client.clientId, clientSecret: client.clientSecret, redirectUri: callbackUrl(dependencies, provider) });
       if (!profile || (state.linkUserId && dependencies.userAuth(request)?.id !== state.linkUserId)) throw new Error('OAuth profile unavailable');
       const token = upsertUser(dependencies, provider, profile, state.linkUserId || undefined);
@@ -171,5 +171,5 @@ export function registerSocialOAuthRoutes(app: Express, dependencies: Dependenci
   app.get('/api/auth/:provider/start', handler);
   app.get('/api/auth/:provider/callback', handler);
   app.get('/api/auth/social/config', (_request, response) => response.json({ providers: socialLoginProviderConfiguration() }));
-  return (req: Request, res: Response, provider: SocialProvider) => begin(req, res, provider, '', READER_SOCIAL_RETURN);
+  return (req: Request, res: Response, provider: SocialProvider, returnTo: string) => begin(req, res, provider, '', returnTo);
 }

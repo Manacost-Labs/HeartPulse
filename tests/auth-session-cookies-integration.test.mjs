@@ -402,7 +402,7 @@ test('Reader provider buttons bypass the HearthPulse chooser and cancellation re
     const payload = JSON.parse(Buffer.from(decodeURIComponent(flow.split(';')[0].split('=')[1]).split('.')[0], 'base64url'));
     const signed = payload.states.at(-1);
     assert.equal(signed.state, provider.searchParams.get('state'));
-    assert.equal(signed.returnTo, '/identity/reader/social');
+    assert.equal(signed.returnTo, origin === staging ? '/identity/reader/social/staging' : '/identity/reader/social');
     assert.ok(!signed.linkUserId);
     if (method === 'telegram') assert.equal(signed.purpose, 'sign-in');
     const cancel = await get('/api/auth/' + method + '/callback?error=access_denied&state=' + signed.state,

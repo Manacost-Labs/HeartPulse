@@ -4,14 +4,21 @@ import { IdentityStorage } from './storage.js';
 
 type Method = 'telegram' | 'discord' | 'google' | 'yandex';
 type Attempt = { origin: string; state: string; nonce: string; codeChallenge: string };
-export type StartReaderSocial = (request: Request, response: Response, method: Method) => Promise<string>;
+export type StartReaderSocial = (request: Request, response: Response, method: Method, returnTo: string) => Promise<string>;
 export type TakeReaderSocial = (method: Method, state: string) =>
   { failed: string; finish: (token: string) => string } | undefined;
 
 // A signed return path distinguishes expired Reader flows from ordinary provider logins.
 // It never grants access; only an unconsumed provider state can do that.
-export const READER_SOCIAL_RETURN = '/identity/reader/social';
-export const READER_SOCIAL_EXPIRED = 'https://hs-manacost.ru/account/?login=failed';
+const prod = '/identity/reader/social';
+const staging = prod + '/staging';
+
+/** Recover the trusted destination even when the short-lived consent has expired. */
+export function readerSocialFailure(returnTo: string) {
+  if (returnTo === prod) return 'https://hs-manacost.ru/account/?login=failed';
+  if (returnTo === staging) return 'https://test.hs-manacost.ru/account/?login=failed';
+  return undefined;
+}
 
 const model = 'ReaderSocial';
 const valid = (value: unknown): value is string => typeof value === 'string' && /^[a-zA-Z0-9_-]{43}$/.test(value);
@@ -31,7 +38,8 @@ export function readerSocial(router: Router, options: Pick<BrowserIdentityOption
       || !valid(state) || !valid(nonce) || !valid(codeChallenge)
       || !['telegram', 'discord', 'google', 'yandex'].includes(method)) { fail(); return; }
     try {
-      const url = new URL(await start(req, res, method));
+      const marker = origin === 'https://test.hs-manacost.ru' ? staging : prod;
+      const url = new URL(await start(req, res, method, marker));
       const key = url.searchParams.get('state');
       if (url.protocol !== 'https:' || !key || !/^[a-zA-Z0-9_-]{32}$/.test(key)) { fail(); return; }
       storage.upsert(model, method + ':' + key, { reader: { origin, state, nonce, codeChallenge } }, 300);
