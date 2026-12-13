@@ -99,6 +99,7 @@ export function registerPatreonOAuthRoutes<User extends PatreonLinkUser>(
     dependencies.setPrivateNoStore(response);
     const user = dependencies.userAuth(request);
     if (!dependencies.client || user?.blockedAt) return errorRedirect(response);
+    if (request.query.readerLogin === '1' && user) return response.redirect('/?login');
     const state: LinkState = {
       state: randomBytes(24).toString('base64url'),
       userId: user?.id || '',

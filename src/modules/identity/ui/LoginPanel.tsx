@@ -91,6 +91,14 @@ function authUrlWithReturnTo(rawUrl: string, returnTo: string): string {
   }
 }
 
+function signInProviders(providers: unknown[], signInFor?: SignInFor) {
+  const pageReturn = typeof window === 'undefined' ? '' : pageReturnTo(window.location.search);
+  if (!signInFor && !pageReturn) return providers;
+  return parseSocialLoginProviders(providers).map(item => ({
+    ...item, authUrl: signInFor ? readerLoginStart(item.provider) : authUrlWithReturnTo(item.authUrl, pageReturn),
+  }));
+}
+
 function TelegramLoginWidget({
   botUsername,
   authUrl,
@@ -492,13 +500,7 @@ export function LoginPanel({
 
   const telegramLoginUrl = authUrlWithReturnTo(telegramMode === 'legacy-widget' ? telegramCallbackUrl : telegramAuthUrl, coverSsoReturnTo() || (typeof window === 'undefined' ? '' : pageReturnTo(window.location.search)) || '/?login&telegram=ok');
   const patreonLinkUrl = authUrlWithReturnTo('/api/auth/patreon/start', '/?login&patreon=linked');
-  // Google, Discord, Yandex ID and Patreon sign-in bring the visitor back to the page that sent them
-  // here as well; the server checks the address again (safeAuthReturnTo) before it redirects.
-  const pageReturn = typeof window === 'undefined' ? '' : pageReturnTo(window.location.search);
-  const socialSignInProviders = parseSocialLoginProviders(socialLoginProviders).map(item => {
-    if (signInFor && item.provider !== 'patreon') return { ...item, authUrl: readerLoginStart(item.provider) };
-    return pageReturn ? { ...item, authUrl: authUrlWithReturnTo(item.authUrl, pageReturn) } : item;
-  });
+  const socialSignInProviders = signInProviders(socialLoginProviders, signInFor);
 
   // While the session is checked or the card's lazy stylesheet loads, the
   // card's fitted skeleton holds its place (its own eager stylesheet).

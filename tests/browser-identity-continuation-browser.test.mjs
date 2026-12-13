@@ -130,7 +130,7 @@ const server = createServer((request, response) => {
   if (enableProviders && request.url === '/api/auth/telegram/config') {
     response.writeHead(200, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify({ enabled: true, mode: 'oidc', authUrl: '/api/auth/telegram/start',
-      socialProviders: ['google', 'yandex', 'discord'].map(provider => ({ provider, authUrl: '/api/auth/' + provider + '/start' })) }));
+      socialProviders: ['google', 'yandex', 'discord', 'patreon'].map(provider => ({ provider, authUrl: '/api/auth/' + provider + '/start' })) }));
     return;
   }
   if (request.url.startsWith('/api/auth/')) {
@@ -296,8 +296,10 @@ try {
       await page.goto(`${origin}/real/?login&${method}=error`, { waitUntil: 'networkidle0' });
       await waitForSiteLine();
       assert.equal(httpRequestUrls.filter(url => url === target).length, 1);
-      assert.equal(await page.$eval('.login-provider--google', link => link.getAttribute('href')),
-        '/api/auth/google/start?readerLogin=1', 'manual fallback is also sign-in only');
+      for (const provider of ['google', 'discord', 'yandex', 'patreon']) {
+        assert.equal(await page.$eval('.login-provider--' + provider, link => link.getAttribute('href')),
+          '/api/auth/' + provider + '/start?readerLogin=1', 'manual fallback is also sign-in only');
+      }
     }
     await page.evaluate(() => sessionStorage.clear());
   }
