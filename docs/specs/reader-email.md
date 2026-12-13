@@ -24,7 +24,7 @@ automatically retry either request after an unknown outcome.
 ## Confirm the code
 
 Submit a top-level HTML form as `application/x-www-form-urlencoded` to
-`POST /api/auth/reader/verify`. Preserve the Origin header. Send exactly
+`POST /api/auth/reader/verify`. Preserve the Origin header. Both supported forms send
 `email`, a six-digit `code` and a fresh `intent` of 32 random bytes encoded
 as 64 lowercase hex characters. Keep only the intent and a short expiry in
 per-tab storage. Reject requests with a missing or untrusted origin, invalid
@@ -33,11 +33,36 @@ accepted. The standard verification budget and one-use code consumption
 apply. A successful verification sets only the normal HearthPulse host-bound
 session cookie. JavaScript receives no session token.
 
-The HTTP 303 destination is the originating site's
+### Consent on Manacost
+
+Before submission, show the user that confirming signs them into Manacost,
+shares their profile name and identifier and permits sign-in renewal for up to
+30 days, subject to the original session. Include these four additional fields
+together only when the user explicitly confirms this choice.
+
+- `consent` is exactly `reader-30d`.
+- `state`, `nonce` and `codeChallenge` are 43-character base64url values
+  from the Reader backend's fresh browser-bound attempt. Keep the S256
+  verifier on that backend.
+
+On success HearthPulse redirects to its authorization endpoint. It selects the
+registered client and callback from the request origin. A 60-second single-use
+record ties the new canonical session to the complete set of authorization
+parameters. Only a matching interaction may consume that record and proceed
+directly to the standard grant and code exchange. The public login hint alone
+confers no rights. Missing or changed sessions, expired records and replay
+return to the registered site's `/account/?login=failed`. No client-provided
+identity, scope or return URL is accepted. A changed provider account uses
+the provider's logout and resume flow, with the exact script hash and registered
+callback allowed by its response policy.
+
+### Error and legacy returns
+
+For verification errors and the original three-field submission the HTTP 303 destination is the originating site's
 `/account/#reader-email=<result>.<intent>`. The result is `ok`, `invalid`,
 `blocked`, `limited` or `unavailable`. Earlier network, global rate-limit or
 request validation failures may instead produce HTTP errors. Never retry
 verification automatically. Remove the fragment and consume the matching
 unexpired tab intent once. Neither the result nor the intent proves a user's
-identity. Only after a matching success may the site start its existing
+identity. Only after a matching legacy success may the site start its existing
 [same-origin Reader flow](manacost-reader-v1.md), including consent and PKCE.

@@ -262,7 +262,11 @@ async function startConsentHarness(config: {
   const login = () => cookies.set('hp_test_login', token);
   const logout = () => cookies.delete('hp_test_login');
   const close = async () => { await new Promise<void>(resolve => server.close(() => resolve())); database.close(); };
-  return { request, startInteraction, login, logout, close, database, cookies, setCookies, origin: issuerUrl.origin };
+  const emailAttempt = () => runtime.beginReaderEmail({
+    origin: new URL(config.redirectUri).origin, state: randomBytes(32).toString('base64url'),
+    nonce: randomBytes(32).toString('base64url'), codeChallenge: randomBytes(32).toString('base64url'),
+  }, token);
+  return { request, startInteraction, login, logout, close, database, cookies, setCookies, emailAttempt, origin: issuerUrl.origin };
 }
 
 const PRODUCTION_ISSUER = 'https://hearthpulse.net/identity';
@@ -538,5 +542,65 @@ test('client context disappears once the interaction is finished', async () => {
     response = await harness.request(contextUrl);
     assert.equal(response.status, 404, 'a consumed interaction stays hidden');
     assert.equal(await response.text(), '');
+  } finally { await harness.close(); }
+});
+
+test('switching a Reader account permits only the provider-generated resume script and its callback', async () => {
+  const harness = await startConsentHarness({ deployment: 'production', issuer: PRODUCTION_ISSUER,
+    clientId: 'manacost-reader-production', redirectUri: PRODUCTION_CALLBACK });
+  const approve = async () => {
+    const interaction = await harness.startInteraction();
+    const html = await (await harness.request(interaction)).text();
+    const csrf = html.match(/name="csrf" value="([^"]+)"/)![1];
+    const decision = await harness.request(interaction, { method: 'POST', headers: { origin: harness.origin },
+      body: new URLSearchParams({ csrf, decision: 'continue' }) });
+    return harness.request(decision.headers.get('location')!);
+  };
+  try {
+    harness.login();
+    assert.equal((await approve()).status, 303);
+    const token = randomBytes(32).toString('hex');
+    harness.database.prepare('INSERT INTO users VALUES (?, ?, NULL)').run('other', 'Другой');
+    harness.database.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(
+      createHash('sha256').update(token).digest('hex'), 'other', Date.now() + 600_000);
+    harness.cookies.set('hp_test_login', token);
+    const resume = await approve();
+    assert.equal(resume.status, 200);
+    const html = await resume.text();
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+    const csp = resume.headers.get('content-security-policy')!;
+    const scriptPolicy = csp.split(';').map(directive => directive.trim()).find(rule => rule.startsWith('script-src '));
+    assert.ok(scriptPolicy?.includes("'sha256-" + createHash('sha256').update(script).digest('base64') + "'"),
+      'an account switch must not stall on an empty page');
+    assert.ok(!scriptPolicy.includes("'unsafe-inline'"));
+    assert.ok(csp.includes("form-action 'self' " + PRODUCTION_CALLBACK));
+    const action = html.match(/<form method="post" action="([^"]+)"/)![1];
+    const xsrf = html.match(/name="xsrf" value="([^"]+)"/)![1];
+    const confirmed = await harness.request(action, { method: 'POST', headers: { origin: harness.origin },
+      body: new URLSearchParams({ xsrf, logout: 'yes' }) });
+    const callback = await harness.request(confirmed.headers.get('location')!);
+    assert.ok(callback.headers.get('location')?.startsWith(PRODUCTION_CALLBACK + '?code='));
+  } finally { await harness.close(); }
+});
+
+test('expired email consent cannot authorize the staging bridge or transfer to production', async () => {
+  const harness = await startConsentHarness({ deployment: 'production', issuer: PRODUCTION_ISSUER,
+    clientId: 'manacost-reader-staging', redirectUri: STAGING_CALLBACK, stagingBridge: true });
+  const denied = async (target: URL, origin: string) => {
+    const auth = await harness.request(target);
+    const interaction = await harness.request(auth.headers.get('location')!);
+    assert.equal(interaction.status, 303);
+    assert.equal(interaction.headers.get('location'), origin + '/account/?login=failed');
+  };
+  try {
+    harness.login();
+    const url = new URL(harness.emailAttempt());
+    const changed = new URL(url);
+    changed.searchParams.set('client_id', 'manacost-reader-production');
+    changed.searchParams.set('redirect_uri', PRODUCTION_CALLBACK);
+    await denied(changed, 'https://hs-manacost.ru');
+    assert.equal(harness.database.prepare("UPDATE browser_identity_models SET expires_at = 1 WHERE model = 'ReaderEmailConsent'").run().changes, 1);
+    await denied(url, 'https://test.hs-manacost.ru');
+    assert.equal(harness.database.prepare("SELECT 1 FROM browser_identity_models WHERE model = 'Grant'").get(), undefined);
   } finally { await harness.close(); }
 });

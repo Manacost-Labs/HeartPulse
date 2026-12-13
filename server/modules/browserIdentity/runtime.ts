@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { clientPresentation, isExactReaderClient, type BrowserIdentityOptions } from './configuration.js';
 import { createBrowserIdentityProvider, offlineAccessRequested, readerGrantPolicy, REMEMBERED_READER_GRANT_TTL_SECONDS } from './provider.js';
 import { createSessionBindings } from './sessionBindings.js';
+import { createReaderEmailConsent, EMAIL_HINT } from './readerEmail.js';
 import { interactionView } from './interactionView.js';
 
 type RuntimeOptions = Omit<BrowserIdentityOptions, 'resolveAccount' | 'resolveBrowserAccount'> & {
@@ -15,6 +16,7 @@ type RuntimeOptions = Omit<BrowserIdentityOptions, 'resolveAccount' | 'resolveBr
 
 /** This must be mounted before shared body parsers. No WordPress or bearer-token login path is accepted. */
 export function createBrowserIdentityRuntime(options: RuntimeOptions) {
+  const emailConsent = createReaderEmailConsent(options);
   const bindings = createSessionBindings(options.database, options.encryptionKey);
   const origin = new URL(options.issuer).origin;
   const browser = (request: IncomingMessage) => {
@@ -69,32 +71,39 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
       if (!['GET', 'POST'].includes(req.method)) { res.sendStatus(405); return; }
       const interaction = await provider.interactionDetails(req, res);
       if (interaction.uid !== req.params.uid) { res.sendStatus(400); return; }
-      const account = browser(req);
-      if (!account) {
-        res.redirect(303, `/?login#reader_interaction=${encodeURIComponent(interaction.uid)}`); return;
-      }
       const client = options.clients.find(item => item.id === interaction.params.client_id);
       if (!client) { res.sendStatus(400); return; }
+      const account = browser(req);
+      const emailLogin = isExactReaderClient(client) && interaction.params.login_hint === EMAIL_HINT;
+      if (emailLogin && (req.method !== 'GET' || interaction.result || !account
+        || !emailConsent.consume(account.sessionHash, interaction.params))) {
+        res.redirect(303, new URL('/account/?login=failed', client.redirectUri).href); return;
+      }
+      if (!account) {
+        res.redirect(303, '/?login#reader_interaction=' + encodeURIComponent(interaction.uid)); return;
+      }
       const requestedScope = typeof interaction.params.scope === 'string' ? interaction.params.scope : undefined;
       const grantPolicy = readerGrantPolicy(client.id, requestedScope);
-      const expected = csrf(interaction.uid, account.sessionHash);
-      if (req.method === 'GET') {
-        // Native form POSTs need a non-opaque Origin; cross-origin referrers stay suppressed.
-        res.set('Referrer-Policy', 'same-origin');
-        // Browsers also apply form-action to the authorization redirect back to this client.
-        res.set('Content-Security-Policy', `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${client.redirectUri}; frame-ancestors 'none'; base-uri 'none'`);
-        res.type('html').send(interactionView(account.displayName ?? '', clientPresentation(client),
-          expected, grantPolicy.rememberLogin)); return;
+      if (!emailLogin) {
+        const expected = csrf(interaction.uid, account.sessionHash);
+        if (req.method === 'GET') {
+          // Native form POSTs need a non-opaque Origin; cross-origin referrers stay suppressed.
+          res.set('Referrer-Policy', 'same-origin');
+          // Browsers also apply form-action to the authorization redirect back to this client.
+          res.set('Content-Security-Policy', `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${client.redirectUri}; frame-ancestors 'none'; base-uri 'none'`);
+          res.type('html').send(interactionView(account.displayName ?? '', clientPresentation(client),
+            expected, grantPolicy.rememberLogin)); return;
+        }
+        const supplied = typeof req.body?.csrf === 'string' ? req.body.csrf : '';
+        if (req.get('Origin') !== origin || req.get('Sec-Fetch-Site') === 'cross-site'
+          || supplied.length !== expected.length || !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) {
+          res.sendStatus(403); return;
+        }
+        if (req.body.decision === 'deny') {
+          await provider.interactionFinished(req, res, { error: 'access_denied' }, { mergeWithLastSubmission: false }); return;
+        }
+        if (req.body.decision !== 'continue') { res.sendStatus(400); return; }
       }
-      const supplied = typeof req.body?.csrf === 'string' ? req.body.csrf : '';
-      if (req.get('Origin') !== origin || req.get('Sec-Fetch-Site') === 'cross-site'
-        || supplied.length !== expected.length || !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) {
-        res.sendStatus(403); return;
-      }
-      if (req.body.decision === 'deny') {
-        await provider.interactionFinished(req, res, { error: 'access_denied' }, { mergeWithLastSubmission: false }); return;
-      }
-      if (req.body.decision !== 'continue') { res.sendStatus(400); return; }
       if (offlineAccessRequested(requestedScope) && !grantPolicy.rememberLogin) {
         await provider.interactionFinished(req, res, { error: 'invalid_scope',
           error_description: 'offline_access is unavailable for this client' }, { mergeWithLastSubmission: false }); return;
@@ -109,6 +118,18 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
       }, { mergeWithLastSubmission: false });
     } catch { if (!res.headersSent) res.status(400).type('text').send('Вход истёк. Вернитесь на сайт, с которого начали вход, и начните заново.'); }
   });
+  // On an account switch oidc-provider emits a same-origin logout form. It only
+  // adds the exact auto-submit script hash when an explicit script-src exists.
+  router.get('/auth/:uid', async (req, res, next) => {
+    const interaction = await provider.Interaction.find(req.params.uid);
+    const client = options.clients.find(item => item.id === interaction?.params.client_id);
+    if (client && interaction?.result?.login) {
+      res.set('Referrer-Policy', 'same-origin');
+      res.set('Content-Security-Policy', "default-src 'none'; script-src; form-action 'self' "
+        + client.redirectUri + "; frame-ancestors 'none'; base-uri 'none'");
+    }
+    next();
+  });
   router.use(provider.callback());
-  return { router, provider, bindings };
+  return { router, provider, bindings, beginReaderEmail: emailConsent.begin };
 }

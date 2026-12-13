@@ -12,11 +12,18 @@ type AuthenticatedPayloadDependencies<User> = {
   isContestAdmin: (user: User) => boolean;
 };
 
+type ReaderAttempt = { origin: string; state: string; nonce: string; codeChallenge: string };
+
+function validParameter(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-zA-Z0-9_-]{43}$/.test(value);
+}
+
 export type AuthVerificationRouterDependencies<User> = AuthenticatedPayloadDependencies<User> & {
   normalizeEmail: (value: unknown) => string;
   isRealEmail: (email: string) => boolean;
   verificationLimiter: RequestHandler;
   readerOrigins?: ReadonlySet<string>;
+  beginReaderEmail?: (attempt: ReaderAttempt, sessionToken: string) => string;
   verify: (email: string, code: string) => AuthVerificationResult<User>;
   setAuthCookie: (request: Request, response: Response, token: string) => void;
   setPrivateNoStore: (response: Response) => void;
@@ -49,12 +56,17 @@ function createReaderFormGuard(allowedOrigins?: ReadonlySet<string>): RequestHan
       return;
     }
     const body = request.body;
-    if (!request.is('application/x-www-form-urlencoded') || !body || Object.keys(body).length !== 3
+    const direct = body && ['state', 'nonce', 'codeChallenge', 'consent'].some(key => Object.hasOwn(body, key));
+    if (!request.is('application/x-www-form-urlencoded') || !body || Object.keys(body).length !== (direct ? 7 : 3)
       || typeof body.email !== 'string' || typeof body.code !== 'string'
-      || typeof body.intent !== 'string' || !/^[a-f0-9]{64}$/.test(body.intent)) {
-      response.sendStatus(400);
+      || typeof body.intent !== 'string' || !/^[a-f0-9]{64}$/.test(body.intent)
+      || (direct && (body.consent !== 'reader-30d' || !validParameter(body.state)
+        || !validParameter(body.nonce) || !validParameter(body.codeChallenge)))) {
+      if (direct) response.redirect(303, origin + '/account/?login=failed');
+      else response.sendStatus(400);
       return;
     }
+    if (direct) response.locals.readerAttempt = { origin, state: body.state, nonce: body.nonce, codeChallenge: body.codeChallenge };
     response.locals.readerResult = (result: ReaderResult) => response.status(303)
       .set('Location', origin + '/account/#reader-email=' + result + '.' + body.intent).end();
     next();
@@ -69,6 +81,8 @@ export const verificationLimitReached: RateLimitExceededEventHandler = (_request
 function readerVerification<User>(dependencies: AuthVerificationRouterDependencies<User>): RequestHandler {
   return (request, response) => {
     const finish: (result: ReaderResult) => void = response.locals.readerResult;
+    const attempt: ReaderAttempt | undefined = response.locals.readerAttempt;
+    if (attempt && !dependencies.beginReaderEmail) return finish('unavailable');
     const email = dependencies.normalizeEmail(request.body.email);
     if (email.length > 254 || !dependencies.isRealEmail(email) || !/^\d{6}$/.test(request.body.code)) {
       return finish('invalid');
@@ -76,8 +90,10 @@ function readerVerification<User>(dependencies: AuthVerificationRouterDependenci
     try {
       const result = dependencies.verify(email, request.body.code);
       if (result.ok === false) return finish(result.status === 403 ? 'blocked' : 'invalid');
+      const location = attempt && dependencies.beginReaderEmail?.(attempt, result.sessionToken);
       dependencies.setAuthCookie(request, response, result.sessionToken);
-      finish('ok');
+      if (location) response.status(303).set('Location', location).end();
+      else finish('ok');
     } catch {
       finish('unavailable');
     }

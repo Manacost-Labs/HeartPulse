@@ -12,8 +12,10 @@ replayed idempotently after login; comment submission must never be automatic.
 
 The [Reader email contract](reader-email.md) lets Manacost render its own
 sign-in, registration and code forms. The browser sends the credentials
-directly to HearthPulse. The existing authorization flow still handles
-consent and the Reader session after verification.
+directly to HearthPulse. The user may confirm the Reader grant on Manacost along
+with the code. A single-use record binds this approval to the verified session
+and the exact authorization request. Older forms still require the provider
+consent page. Both paths use the same Reader session and code exchange.
 
 ## Optional Reader entry choice
 
