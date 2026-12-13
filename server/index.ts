@@ -8530,6 +8530,7 @@ app.use('/api', createManacostAdminSsoRouter({
 app.use('/api', createAuthVerificationRouter({
   verificationLimiter: authCodeVerifyLimiter,
   readerOrigins: browserIdentity?.readerOrigins,
+  beginReaderEmail: browserIdentity?.beginReaderEmail,
   normalizeEmail,
   isRealEmail,
   verify: (email, code) => {

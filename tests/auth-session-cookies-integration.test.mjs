@@ -13,7 +13,7 @@ const staging = 'https://test.hs-manacost.ru';
 const readerClient = { id: 'manacost-reader-production', secret: randomBytes(32).toString('base64url'), redirectUri: reader + '/reader-auth/callback' };
 const stagingClient = { id: 'manacost-reader-staging', secret: randomBytes(32).toString('base64url'), redirectUri: staging + '/reader-auth/callback' };
 const identityEnvironment = {
-  BROWSER_IDENTITY_ENABLED: '1', BROWSER_IDENTITY_DEPLOYMENT: 'production', BROWSER_IDENTITY_ISSUER: 'https://hearthpulse.net/identity',
+  BROWSER_IDENTITY_ENABLED: '1', BROWSER_IDENTITY_TRUST_PROXY: '1', BROWSER_IDENTITY_DEPLOYMENT: 'production', BROWSER_IDENTITY_ISSUER: 'https://hearthpulse.net/identity',
   BROWSER_IDENTITY_ENCRYPTION_KEY: randomBytes(32).toString('base64url'),
   BROWSER_IDENTITY_COOKIE_KEYS: JSON.stringify([randomBytes(32).toString('base64url')]),
   BROWSER_IDENTITY_JWKS: JSON.stringify({ keys: [generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ format: 'jwk' })] }),
@@ -261,6 +261,79 @@ test('Reader login sends a code and a subsequent block prevents session creation
   assert.equal(blocked.statusCode, 303);
   assert.equal(blocked.headers.location, staging + '/account/#reader-email=blocked.' + intent);
   assert.equal(blocked.headers['set-cookie'], undefined);
+});
+
+test('Reader confirms email and consent once, then exchanges the bound authorization code without a second UI', async () => {
+  const email = 'reader-code@example.test';
+  const registration = backend.request('/api/auth/register',
+    { email, password: 'reader-password-123', name: 'Verified Reader', country: 'Россия', newsletterOptIn: false }, { Origin: reader });
+  const delivery = await backend.smtp.delivery(email);
+  delivery.accept();
+  assert.equal((await registration).status, 200);
+  const verifier = randomBytes(32).toString('base64url');
+  const fields = { email, code: emailedCode(delivery.body), intent, consent: 'reader-30d',
+    state: randomBytes(32).toString('base64url'), nonce: randomBytes(32).toString('base64url'),
+    codeChallenge: createHash('sha256').update(verifier).digest('base64url') };
+  for (const bad of [{ ...fields, consent: '' }, { ...fields, nonce: 'bad' }, { ...fields, codeChallenge: 1 },
+    { ...fields, state: 'x'.repeat(44) }, { ...fields, redirect_uri: readerClient.redirectUri },
+    [...Object.entries(fields), ['state', fields.state]]]) {
+    const rejected = await submitCode(reader, bad);
+    assert.equal(rejected.headers.location, reader + '/account/?login=failed');
+    assert.equal(rejected.headers['set-cookie'], undefined);
+  }
+  const verified = await submitCode(reader, fields);
+  assert.equal(verified.statusCode, 303);
+  const url = new URL(verified.headers.location);
+  assert.equal(url.origin + url.pathname, identityEnvironment.BROWSER_IDENTITY_ISSUER + '/auth');
+  assert.equal(url.searchParams.get('redirect_uri'), readerClient.redirectUri);
+  assert.equal(url.searchParams.get('client_id'), readerClient.id);
+  assert.equal(url.searchParams.get('code_challenge'), fields.codeChallenge);
+  assert.equal(url.searchParams.get('nonce'), fields.nonce);
+  assert.equal(url.searchParams.get('state'), fields.state);
+  assert.ok(!url.href.includes(encodeURIComponent(email)) && !url.searchParams.has('code'));
+  const cookie = verified.headers['set-cookie'].find(value => value.startsWith('__Host-manacost_auth_token=')).split(';')[0];
+  const navigate = async (target, session) => {
+    const jar = new Map();
+    const send = async location => {
+      const current = new URL(location, url);
+      assert.equal(current.origin, url.origin);
+      const response = await get(current.pathname + current.search, {
+        'X-Forwarded-Proto': 'https', 'X-Forwarded-Host': url.host,
+        Cookie: [session, ...jar.values()].filter(Boolean).join('; '),
+      });
+      for (const item of response.headers.getSetCookie()) jar.set(item.split('=')[0], item.split(';')[0]);
+      assert.equal(response.status, 303, 'the verified login should only use redirects');
+      return response.headers.get('location');
+    };
+    const interaction = await send(target);
+    const resume = await send(interaction);
+    return resume === reader + '/account/?login=failed' ? resume : send(resume);
+  };
+  const failed = reader + '/account/?login=failed';
+  for (const param of ['state', 'nonce', 'code_challenge']) {
+    const modified = new URL(url);
+    modified.searchParams.set(param, randomBytes(32).toString('base64url'));
+    assert.equal(await navigate(modified, cookie), failed);
+  }
+  assert.equal(await navigate(url, ''), failed);
+  assert.equal(await navigate(url, '__Host-manacost_auth_token=' + sessionToken), failed);
+  const callback = new URL(await navigate(url, cookie));
+  assert.equal(callback.origin + callback.pathname, readerClient.redirectUri);
+  assert.equal(callback.searchParams.get('state'), fields.state);
+  assert.ok(callback.searchParams.get('code'));
+  assert.equal(await navigate(url, cookie), failed, 'the same proof cannot authorize a second interaction');
+  const exchange = await fetch(backend.origin + '/identity/token', { method: 'POST',
+    headers: { 'X-Forwarded-Proto': 'https', 'X-Forwarded-Host': url.host,
+      Authorization: 'Basic ' + Buffer.from(readerClient.id + ':' + readerClient.secret).toString('base64') },
+    body: new URLSearchParams({ grant_type: 'authorization_code', code: callback.searchParams.get('code'),
+      redirect_uri: readerClient.redirectUri, code_verifier: verifier }) });
+  assert.equal(exchange.status, 200);
+  const tokens = await exchange.json();
+  assert.ok(tokens.refresh_token && tokens.access_token);
+  const claims = JSON.parse(Buffer.from(tokens.id_token.split('.')[1], 'base64url'));
+  assert.equal(claims.nonce, fields.nonce);
+  assert.equal(claims.sub, backend.database.prepare('SELECT id FROM users WHERE email = ?').get(email).id);
+  assert.equal((await submitCode(reader, fields)).headers.location, reader + '/account/#reader-email=invalid.' + intent);
 });
 
 test('Reader and ordinary verification share one attempt budget and keep their own error formats', async () => {
