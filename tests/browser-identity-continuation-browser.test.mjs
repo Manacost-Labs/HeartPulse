@@ -116,6 +116,7 @@ readerIds.forEach((uid, index) => {
 });
 const slowChoice = 'J'.repeat(24);
 clientAnswers[slowChoice] = { ...clientAnswers[readerIds[0]], delay: lateAnswerMs };
+let enableProviders = false;
 const server = createServer((request, response) => {
   httpRequestUrls.push(request.url);
   if (request.url === '/real.js') {
@@ -126,7 +127,7 @@ const server = createServer((request, response) => {
     response.writeHead(200, { 'Content-Type': 'text/css' });
     response.end(realStyles); return;
   }
-  if (request.url === '/api/auth/telegram/config') {
+  if (enableProviders && request.url === '/api/auth/telegram/config') {
     response.writeHead(200, { 'Content-Type': 'application/json' });
     response.end(JSON.stringify({ enabled: true, mode: 'oidc', authUrl: '/api/auth/telegram/start',
       socialProviders: ['google', 'yandex', 'discord'].map(provider => ({ provider, authUrl: '/api/auth/' + provider + '/start' })) }));
@@ -282,6 +283,7 @@ try {
   assert.doesNotMatch(await bodyText(), /Вход через hearthpulse\.net/, 'the real card shows no site without a handle');
 
   // The actual login panel consumes a choice just once. A cancelled attempt leaves the chooser usable.
+  enableProviders = true;
   for (const [index, method] of methods.entries()) {
     await page.goto('about:blank');
     await page.goto(`${origin}/real/?login&checking#reader_interaction=${readerIds[index]}`, { waitUntil: 'domcontentloaded' });
@@ -303,6 +305,12 @@ try {
   await page.type('input[type=email]', 'reader');
   await waitForSiteLine();
   assert.equal(await page.$eval('input[type=email]', input => input.value), 'reader', 'late selection preserves manual input');
+  await page.evaluate(() => sessionStorage.clear());
+
+  enableProviders = false;
+  await page.goto(`${origin}/real/?login#reader_interaction=${readerIds[0]}`, { waitUntil: 'networkidle0' });
+  await waitForSiteLine();
+  assert.match(await bodyText(), /Вход в HearthPulse/, 'disabled provider leaves the ordinary sign-in card usable');
   await page.evaluate(() => sessionStorage.clear());
 
   // Only a guest is looked up: nothing while the session is still being checked, nothing for someone already signed in.
