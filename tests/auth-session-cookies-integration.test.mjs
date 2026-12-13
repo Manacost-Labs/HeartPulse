@@ -42,6 +42,9 @@ const post = (path, headers = {}) => fetch(`${backend.origin}${path}`, {
 before(async () => {
   backend = await startCredentialBackend({ env: {
     APP_URL, ...identityEnvironment,
+    ...Object.fromEntries(['GOOGLE', 'DISCORD', 'YANDEX'].flatMap(name => [
+      [name + '_OAUTH_CLIENT_ID', 'fixture'], [name + '_OAUTH_CLIENT_SECRET', randomBytes(32).toString('hex')],
+    ])),
     TELEGRAM_OIDC_CLIENT_ID: '123456',
     TELEGRAM_OIDC_CLIENT_SECRET: 'integration-oidc-client-secret-0123456789',
     TELEGRAM_AUTH_BOT_TOKEN: '123456:integration-bot-token',
@@ -379,3 +382,32 @@ for (const [mode, overrides, denied] of [
     } finally { await target.close(); }
   });
 }
+
+test('Reader provider buttons bypass the HearthPulse chooser and cancellation returns to the right site', async () => {
+  const hosts = { google: 'accounts.google.com', discord: 'discord.com', telegram: 'oauth.telegram.org', yandex: 'oauth.yandex.ru' };
+  const cookie = '__Host-manacost_auth_token=' + sessionToken;
+  for (const [method, host] of Object.entries(hosts)) {
+    const origin = method === 'yandex' ? staging : reader;
+    const start = await fetch(backend.origin + '/identity/reader/social', {
+      method: 'POST', redirect: 'manual', headers: { origin, cookie, 'sec-fetch-site': 'cross-site' },
+      body: new URLSearchParams({ method, consent: 'reader-30d', state: randomBytes(32).toString('base64url'),
+        nonce: randomBytes(32).toString('base64url'), codeChallenge: randomBytes(32).toString('base64url') }),
+    });
+    assert.equal(start.status, 303);
+    const provider = new URL(start.headers.get('location'));
+    assert.equal(provider.hostname, host);
+    assert.equal(provider.searchParams.get('redirect_uri'), APP_URL + '/api/auth/' + method + '/callback');
+    const flow = start.headers.getSetCookie().find(value => value.includes('Max-Age=600;'));
+    assert.ok(flow);
+    const payload = JSON.parse(Buffer.from(decodeURIComponent(flow.split(';')[0].split('=')[1]).split('.')[0], 'base64url'));
+    const signed = payload.states.at(-1);
+    assert.equal(signed.state, provider.searchParams.get('state'));
+    assert.equal(signed.returnTo, '/identity/reader/social');
+    assert.ok(!signed.linkUserId);
+    if (method === 'telegram') assert.equal(signed.purpose, 'sign-in');
+    const cancel = await get('/api/auth/' + method + '/callback?error=access_denied&state=' + signed.state,
+      { Cookie: cookie + '; ' + flow.split(';')[0] });
+    assert.equal(cancel.headers.get('location'), origin + '/account/?login=failed');
+    assert.ok(!cancel.headers.getSetCookie().some(value => value.includes('auth_token=')));
+  }
+});
