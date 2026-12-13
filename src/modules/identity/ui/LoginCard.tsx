@@ -35,7 +35,7 @@ export type LoginCardProps = {
  * The site the guest signs in for. `'unnamed'` keeps the neutral words and the place for the name while the server has
  * not answered, and after it failed to: the card never shows a name it did not get from the server.
  */
-export type SignInFor = { name: string; host: string } | 'unnamed';
+export type SignInFor = { name: string; host: string; method?: string } | 'unnamed';
 
 const TITLES: Record<LoginMode, string> = {
   login: 'Вход в HearthPulse',

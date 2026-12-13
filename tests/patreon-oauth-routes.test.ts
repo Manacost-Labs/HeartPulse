@@ -53,6 +53,12 @@ try {
   assert.match(String(anonymous.headers.get('location')), /^https:\/\/www\.patreon\.com\/oauth2\/authorize/);
   assert.equal(anonymous.headers.get('cache-control'), 'private, no-store');
 
+  const reader = await fetch(`${origin}/api/auth/patreon/start?readerLogin=1`, {
+    redirect: 'manual', headers: { 'X-User': 'user-42' },
+  });
+  assert.equal(reader.headers.get('location'), '/?login');
+  assert.equal(reader.headers.get('set-cookie'), null, 'a Reader fallback must never initiate linking');
+
   const start = await fetch(`${origin}/api/auth/patreon/start?returnTo=/profile`, {
     redirect: 'manual',
     headers: { 'X-User': 'user-42' },

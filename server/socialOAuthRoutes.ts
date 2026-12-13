@@ -135,9 +135,12 @@ export function registerSocialOAuthRoutes(app: Express, dependencies: Dependenci
     if (!enabled(provider)) return response.redirect(`/?login&${provider}=error`);
     const client = clients[provider];
     if (request.path.endsWith('/start')) {
+      const linkUserId = dependencies.userAuth(request)?.id || '';
+      // A Reader sign-in must never link a provider if another tab signed in since the guest check.
+      if (request.query.readerLogin === '1' && linkUserId) return response.redirect('/?login');
       const state = randomBytes(24).toString('base64url');
       const codeVerifier = randomBytes(48).toString('base64url');
-      const value: State = { state, codeVerifier, returnTo: safeAuthReturnTo(request.query.returnTo), linkUserId: dependencies.userAuth(request)?.id || '', expiresAt: Date.now() + STATE_TTL_MS };
+      const value: State = { state, codeVerifier, returnTo: safeAuthReturnTo(request.query.returnTo), linkUserId, expiresAt: Date.now() + STATE_TTL_MS };
       writeStates(dependencies, request, response, provider, [...states(dependencies, request, provider), value].slice(-4));
       return response.redirect(createSocialAuthorizationUrl({ provider, clientId: client.clientId, redirectUri: callbackUrl(dependencies, provider), state, codeChallenge: dependencies.sha256Base64Url(codeVerifier) }));
     }
