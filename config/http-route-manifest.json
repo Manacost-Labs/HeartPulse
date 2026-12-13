@@ -4680,7 +4680,7 @@
       "pathKind": "string",
       "receiver": "router",
       "middleware": [],
-      "handler": "<inline-handler>",
+      "handler": "resumePolicy(...)",
       "guardSignals": [],
       "source": "server/modules/browserIdentity/runtime.ts",
       "sourceOrder": 4
