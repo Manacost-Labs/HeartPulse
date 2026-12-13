@@ -321,8 +321,8 @@ import {
   resolveUserPublicProfileId,
 } from './modules/publicProfile/public.js';
 import { completePasswordReset, createPasswordResetRouter } from './passwordResetRoutes.js';
-import { authenticatedUserPayload, createAuthVerificationRouter } from './authVerificationRoutes.js';
-import { createAuthCredentialRouter, createCredentialCodeIssuer, createCredentialRepository, createCredentialService } from './modules/accountCredentials/public.js';
+import { authenticatedUserPayload, createAuthVerificationRouter, verificationLimitReached } from './authVerificationRoutes.js';
+import { createAuthCredentialRouter, createCredentialCodeIssuer, createCredentialRepository, createCredentialService, readerCredentialCors } from './modules/accountCredentials/public.js';
 import { addBoundedAuthSession, authTokenCandidates, cookieValues } from './authSessions.js';
 import { sendLocalSmtpMessage } from './localSmtp.js';
 
@@ -6959,6 +6959,7 @@ const telegramBotWebhookPreAuthLimiter = rateLimit({
 app.use('/api/auth/telegram/bot/webhook', telegramBotWebhookPreAuthLimiter, telegramBotWebhookGuard);
 
 const authCodeVerifyLimiter = rateLimit({
+  handler: verificationLimitReached,
   windowMs: 15 * 60_000,
   max: 30,
   standardHeaders: true,
@@ -7004,6 +7005,7 @@ const newsletterTestLimiter = rateLimit({
 
 // CORS for same-origin production and local Vite dev server
 app.use((req, res, next) => {
+  if (readerCredentialCors(req, res, next)) return;
   const origin = String(req.headers.origin || '');
   if (origin) {
     try {
@@ -8526,6 +8528,7 @@ app.use('/api', createManacostAdminSsoRouter({
     : MANACOST_GATE_SNAPSHOT.canMemberAccessHost(userId, host)),
 }));
 app.use('/api', createAuthVerificationRouter({
+  verificationLimiter: authCodeVerifyLimiter,
   normalizeEmail,
   isRealEmail,
   verify: (email, code) => {

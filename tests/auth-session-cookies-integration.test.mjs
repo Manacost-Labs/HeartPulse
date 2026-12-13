@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { request } from 'node:http';
 import { after, before, test } from 'node:test';
 import { startCredentialBackend } from './helpers/credentialBackend.mjs';
 
@@ -132,4 +133,138 @@ test('the account page learns which sign-in methods the account already uses', a
   assert.deepEqual(before.providers.filter(provider => provider !== 'email'), []);
   assert.deepEqual(after.providers.filter(provider => provider !== 'email'), ['telegram']);
   assert.equal((await get('/api/account/linked-providers')).status, 401);
+});
+
+const reader = 'https://hs-manacost.ru';
+const staging = 'https://test.hs-manacost.ru';
+const intent = 'a1'.repeat(32);
+const readerVerify = '/api/auth/reader/verify';
+
+test('Reader preflight allows only JSON credential requests from the two exact sites', async () => {
+  const options = (path, origin, method = 'POST', headers = 'content-type') => fetch(backend.origin + path, {
+    method: 'OPTIONS',
+    headers: { Origin: origin, 'Access-Control-Request-Method': method, 'Access-Control-Request-Headers': headers },
+  });
+  for (const [path, origin] of [['/api/auth/login', reader], ['/api/auth/register', staging]]) {
+    const response = await options(path, origin);
+    assert.equal(response.status, 204);
+    assert.equal(response.headers.get('access-control-allow-origin'), origin);
+    assert.equal(response.headers.get('access-control-allow-methods'), 'POST');
+    assert.equal(response.headers.get('access-control-allow-headers'), 'Content-Type');
+    assert.equal(response.headers.has('access-control-allow-credentials'), false);
+    assert.match(response.headers.get('vary'), /Origin/i);
+  }
+  for (const args of [
+    ['/api/auth/login', 'https://hs-manacost.com'], ['/api/auth/login', reader + '.example.org'],
+    ['/api/auth/login/', reader], ['/api/auth/me', reader], [readerVerify, reader], ['/api/auth/verify', reader],
+    ['/api/auth/login', reader, 'PUT'], ['/api/auth/register', reader, 'POST', 'content-type,authorization'],
+  ]) assert.equal((await options(...args)).headers.has('access-control-allow-origin'), false);
+});
+
+test('Reader requests cannot use a session from headers or the legacy token field', async () => {
+  const input = { email: 'cookies@example.test', password: 'test-password-123' };
+  const cookie = '__Host-manacost_auth_token=' + sessionToken;
+  for (const headers of [{ Cookie: cookie }, { Authorization: 'Bearer ' + sessionToken }, { 'Content-Type': 'text/plain' }]) {
+    const response = await backend.request('/api/auth/login', input, { Origin: reader, ...headers });
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.has('set-cookie'), false);
+  }
+  const response = await backend.request('/api/auth/login', { ...input, token: sessionToken }, { Origin: reader });
+  assert.equal(response.status, 400);
+  assert.equal(response.headers.has('set-cookie'), false);
+  const denied = await backend.request('/api/auth/login', { ...input, password: 'wrong' }, { Origin: reader });
+  assert.equal(denied.status, 401);
+  assert.equal(denied.headers.get('access-control-allow-origin'), reader);
+  assert.equal(denied.headers.has('set-cookie'), false);
+});
+
+// A form navigation carries different Fetch Metadata from programmatic fetch().
+async function submitCode(origin, fields, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = request(backend.origin + readerVerify, { method: 'POST', signal: AbortSignal.timeout(8000), headers: {
+      Origin: origin, 'Content-Type': 'application/x-www-form-urlencoded', 'Sec-Fetch-Site': 'cross-site',
+      'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', ...headers,
+    } }, response => {
+      response.resume();
+      response.once('end', () => resolve(response));
+    });
+    req.on('error', reject);
+    req.end(new URLSearchParams(fields).toString());
+  });
+}
+
+test('Reader verification accepts only the native form and no caller-supplied return URL', async () => {
+  const fields = { email: 'form@example.test', code: '123456', intent };
+  for (const args of [
+    ['null', fields], [reader + '.example.org', fields], ['https://hs-manacost.com', fields],
+    [reader, fields, { 'Sec-Fetch-Mode': 'cors' }], [reader, fields, { 'Sec-Fetch-Dest': 'iframe' }],
+    [reader, { ...fields, returnTo: 'https://example.org/' }], [reader, { ...fields, intent: 'bad' }],
+    [reader, [...Object.entries(fields), ['intent', intent]]],
+  ]) {
+    const response = await submitCode(...args);
+    assert.ok([400, 403].includes(response.statusCode));
+    assert.equal(response.headers.location, undefined);
+    assert.equal(response.headers['set-cookie'], undefined);
+  }
+});
+
+test('Reader registration verifies once and redirect without disclosing identity or sessions', async () => {
+  const email = 'reader@example.test';
+  const registration = backend.request('/api/auth/register',
+    { email, password: 'reader-password-123', name: 'Reader', country: 'Россия', newsletterOptIn: false }, { Origin: reader });
+  const delivery = await backend.smtp.delivery(email);
+  delivery.accept();
+  const response = await registration;
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('access-control-allow-origin'), reader);
+  assert.equal(response.headers.has('set-cookie'), false);
+  assert.equal((await response.json()).success, true);
+  const fields = { email, code: emailedCode(delivery.body), intent };
+  const verified = await submitCode(reader, fields);
+  assert.equal(verified.statusCode, 303);
+  assert.equal(verified.headers.location, reader + '/account/#reader-email=ok.' + intent);
+  assert.equal(verified.headers['access-control-allow-origin'], undefined);
+  assert.match(verified.headers['cache-control'], /no-store/);
+  const cookie = verified.headers['set-cookie'].find(value => value.startsWith('__Host-manacost_auth_token='));
+  assert.ok(cookie?.includes('HttpOnly; SameSite=Lax; Secure'));
+  const me = await get('/api/auth/me', { Cookie: cookie.split(';')[0] });
+  assert.equal((await me.json()).user.email, email);
+  const replay = await submitCode(reader, fields);
+  assert.equal(replay.headers.location, reader + '/account/#reader-email=invalid.' + intent);
+  assert.equal(replay.headers['set-cookie'], undefined);
+});
+
+test('Reader login sends a code and a subsequent block prevents session creation', async () => {
+  const email = 'reader-login@example.test';
+  backend.database.prepare(`INSERT INTO users (id, email, name, password_hash, created_at, updated_at)
+    SELECT 'reader-login', ?, name, password_hash, created_at, updated_at FROM users WHERE email = ?`)
+    .run(email, 'cookies@example.test');
+  const login = backend.request('/api/auth/login', { email, password: 'test-password-123' }, { Origin: staging });
+  const delivery = await backend.smtp.delivery(email);
+  delivery.accept();
+  const response = await login;
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('access-control-allow-origin'), staging);
+  assert.equal(response.headers.has('set-cookie'), false);
+  assert.equal((await response.json()).success, true);
+  backend.database.prepare('UPDATE users SET blocked_at = ? WHERE email = ?').run(new Date().toISOString(), email);
+  const blocked = await submitCode(staging, { email, code: emailedCode(delivery.body), intent });
+  assert.equal(blocked.statusCode, 303);
+  assert.equal(blocked.headers.location, staging + '/account/#reader-email=blocked.' + intent);
+  assert.equal(blocked.headers['set-cookie'], undefined);
+});
+
+test('Reader and ordinary verification share one attempt budget and keep their own error formats', async () => {
+  const fields = { email: 'ratelimit@example.test', code: '123456', intent };
+  for (let i = 0; i < 30; i++) {
+    const response = await backend.request('/api/auth/verify', fields, { Origin: APP_URL });
+    assert.equal(response.status, 401);
+  }
+  const limited = await submitCode(staging, fields);
+  assert.equal(limited.statusCode, 303);
+  assert.equal(limited.headers.location, staging + '/account/#reader-email=limited.' + intent);
+  assert.equal(limited.headers['set-cookie'], undefined);
+  const sameOrigin = await backend.request('/api/auth/verify', fields, { Origin: APP_URL });
+  assert.equal(sameOrigin.status, 429);
+  assert.match((await sameOrigin.json()).error, /Слишком много/);
 });
