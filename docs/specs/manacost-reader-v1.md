@@ -17,6 +17,24 @@ with the code. A single-use record binds this approval to the verified session
 and the exact authorization request. Older forms still require the provider
 consent page. Both paths use the same Reader session and code exchange.
 
+## Native social entry on Manacost
+
+The Reader shows the profile ID, name and up to 30 days of access beside the
+provider buttons. A click prepares a browser-bound Reader attempt and submits
+a top-level URL-encoded POST to `/identity/reader/social` with `method`
+(`telegram`, `google`, `discord`, `yandex`), `consent=reader-30d`, `state`,
+`nonce` and `codeChallenge`. Only exact enabled Reader origins are accepted.
+No user identifier, callback URL or linking target is accepted from the form.
+
+A 303 goes directly to the chosen provider. Its signed browser state and PKCE
+checks remain mandatory. A five-minute encrypted, single-use record binds the
+provider and state to the Reader request. On cancellation the valid callback
+returns to Manacost with `login=failed`. Only successful external authentication
+can bind a grant to the newly issued session. The usual one-minute proof
+includes every OIDC parameter and the session hash. The existing Reader
+callback validates its own attempt and returns to the original page. No
+HearthPulse page or automatic account linking is part of this flow.
+
 ## Optional Reader entry choice
 
 The Reader BFF may set OIDC `login_hint=manacost:<method>` for `telegram`,

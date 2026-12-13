@@ -173,6 +173,7 @@ import { registerAppUsage, registerAppUsageRateLimit } from './app/registerAppUs
 import { registerCrashReports, registerCrashReportsRateLimit } from './app/registerCrashReports.js';
 import { TRACKER_MAX_BATCH_BYTES } from './modules/trackerIngestion/public.js';
 import { registerTwitchExtension, revokeTwitchAccount, revokeTwitchAccountsOutside, twitchExtensionPreflight, twitchStateStreamRequest } from './app/registerTwitchExtension.js';
+import { READER_SOCIAL_RETURN, READER_SOCIAL_EXPIRED, type StartReaderSocial } from './modules/browserIdentity/public.js';
 import { registerBrowserIdentity } from './app/registerBrowserIdentity.js';
 import { registerPlayerGames, registerPlayerGamesRateLimit } from './app/registerPlayerGames.js';
 import { createPlayerGamesGlobalSources } from './app/playerGamesGlobalSources.js';
@@ -7038,7 +7039,12 @@ app.use(createUploadAuthorizationGuard({
   adminImageAllowed: req => Boolean(adminAuth(req) || contestAdminAuth(req)),
   setPrivateNoStore,
 }));
-const browserIdentity = registerBrowserIdentity({ app, getDatabase: db, authCookieName: AUTH_COOKIE_NAME, legacyAuthCookieName: AUTH_LEGACY_COOKIE_NAME });
+const startReaderSocial: StartReaderSocial = async (req, res, method) => {
+  if (method !== 'telegram') return startReaderOAuth(req, res, method);
+  if (!telegramOidcEnabled()) throw new Error('Provider unavailable');
+  return telegramOidcFlow.begin(req, res, { purpose: 'sign-in', returnTo: READER_SOCIAL_RETURN });
+};
+const browserIdentity = registerBrowserIdentity({ startReaderSocial, app, getDatabase: db, authCookieName: AUTH_COOKIE_NAME, legacyAuthCookieName: AUTH_LEGACY_COOKIE_NAME });
 registerTrackerIngestionRateLimit(app);
 registerReplaySharesRateLimit(app);
 registerAppUsageRateLimit(app);
@@ -8136,7 +8142,7 @@ app.get('/api/auth/telegram/config', (req, res) => {
     ],
   });
 });
-registerSocialOAuthRoutes(app, { appUrl: APP_URL, cookieValue, cookieSecure: telegramOidcCookieSecure, cookieDomain: req => legacyArenaCookieDomain(req, APP_URL), setPrivateNoStore, userAuth, setAuthCookie, loadAuthStore, saveAuthStore, createAuthSession, identityOwner, database: db, sha256, hashSecret, sha256Base64Url });
+const startReaderOAuth = registerSocialOAuthRoutes(app, { takeReaderSocial: browserIdentity?.takeReaderSocial, appUrl: APP_URL, cookieValue, cookieSecure: telegramOidcCookieSecure, cookieDomain: req => legacyArenaCookieDomain(req, APP_URL), setPrivateNoStore, userAuth, setAuthCookie, loadAuthStore, saveAuthStore, createAuthSession, identityOwner, database: db, sha256, hashSecret, sha256Base64Url });
 registerPatreonOAuthRoutes(app, {
   appUrl: APP_URL,
   client: PATREON_CLIENT,
@@ -8390,7 +8396,8 @@ app.post('/api/auth/telegram/link-start', async (req, res) => {
 
 app.get('/api/auth/telegram/callback', async (req, res) => {
   setPrivateNoStore(res);
-  if (telegramOidcEnabled() && req.query.code) {
+  if (telegramOidcEnabled() && (req.query.code || req.query.state)) {
+    let failed = '/?login&telegram=error';
     const requestedState = String(req.query.state ?? '');
     try {
       const oidcState = telegramOidcFlow.take(req, res, requestedState);
@@ -8398,6 +8405,11 @@ app.get('/api/auth/telegram/callback', async (req, res) => {
         console.warn('[auth] Telegram OIDC callback rejected: missing, expired, or mismatched state');
         return res.redirect('/?login&telegram=error');
       }
+      const reader = oidcState.returnTo === READER_SOCIAL_RETURN && oidcState.purpose === 'sign-in'
+        ? browserIdentity?.takeReaderSocial('telegram', oidcState.state) : undefined;
+      if (oidcState.returnTo === READER_SOCIAL_RETURN && !reader) return res.redirect(READER_SOCIAL_EXPIRED);
+      if (reader) failed = reader.failed;
+      if (typeof req.query.code !== 'string' || !req.query.code || req.query.error) return res.redirect(failed);
       const activeSession = oidcState.purpose === 'link'
         ? authenticatedSessionFromRequest(req)
         : null;
@@ -8445,11 +8457,12 @@ app.get('/api/auth/telegram/callback', async (req, res) => {
       });
       applyKhaSubscriptionSnapshot(user, khaProfile);
       await refreshSubscriptionAfterTelegramAuth(user);
+      const destination = reader ? reader.finish(token) : safeAuthReturnTo(oidcState.returnTo);
       if (token) setAuthCookie(req, res, token);
-      return res.redirect(safeAuthReturnTo(oidcState.returnTo));
-    } catch (err) {
-      console.warn('[auth] Telegram OIDC callback failed:', err);
-      return res.redirect('/?login&telegram=error');
+      return res.redirect(destination);
+    } catch {
+      console.warn('[auth] Telegram OIDC callback failed');
+      return res.redirect(failed);
     }
   }
 

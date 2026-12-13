@@ -5,10 +5,12 @@ import rateLimit from 'express-rate-limit';
 import { clientPresentation, isExactReaderClient, type BrowserIdentityOptions } from './configuration.js';
 import { createBrowserIdentityProvider, offlineAccessRequested, readerGrantPolicy, REMEMBERED_READER_GRANT_TTL_SECONDS } from './provider.js';
 import { createSessionBindings } from './sessionBindings.js';
-import { createReaderEmailConsent, EMAIL_HINT } from './readerEmail.js';
+import { readerSocial, type StartReaderSocial } from './readerSocial.js';
+import { createReaderEmailConsent, EMAIL_HINT, SOCIAL_HINT } from './readerEmail.js';
 import { interactionView } from './interactionView.js';
 
 type RuntimeOptions = Omit<BrowserIdentityOptions, 'resolveAccount' | 'resolveBrowserAccount'> & {
+  startReaderSocial?: StartReaderSocial;
   authCookieName: string;
   legacyAuthCookieName?: string;
   trustedProxy: boolean;
@@ -50,6 +52,8 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
     next();
   });
   router.use(rateLimit({ windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false }));
+  const takeReaderSocial = readerSocial(router, options, options.startReaderSocial,
+    (attempt, token) => emailConsent.begin(attempt, token, SOCIAL_HINT));
   const csrf = (uid: string, parent: string) => createHmac('sha256', options.cookieKeys[0]).update(`${uid}:${parent}`).digest('base64url');
   // Guests need the destination name on the login card before they have a HearthPulse session, so this
   // answers for this browser's live interaction only (the interaction cookie is scoped to its uid path).
@@ -74,8 +78,9 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
       const client = options.clients.find(item => item.id === interaction.params.client_id);
       if (!client) { res.sendStatus(400); return; }
       const account = browser(req);
-      const emailLogin = isExactReaderClient(client) && interaction.params.login_hint === EMAIL_HINT;
-      if (emailLogin && (req.method !== 'GET' || interaction.result || !account
+      const readerApproved = isExactReaderClient(client) &&
+        (interaction.params.login_hint === EMAIL_HINT || interaction.params.login_hint === SOCIAL_HINT);
+      if (readerApproved && (req.method !== 'GET' || interaction.result || !account
         || !emailConsent.consume(account.sessionHash, interaction.params))) {
         res.redirect(303, new URL('/account/?login=failed', client.redirectUri).href); return;
       }
@@ -84,7 +89,7 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
       }
       const requestedScope = typeof interaction.params.scope === 'string' ? interaction.params.scope : undefined;
       const grantPolicy = readerGrantPolicy(client.id, requestedScope);
-      if (!emailLogin) {
+      if (!readerApproved) {
         const expected = csrf(interaction.uid, account.sessionHash);
         if (req.method === 'GET') {
           // Native form POSTs need a non-opaque Origin; cross-origin referrers stay suppressed.
@@ -120,7 +125,7 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
   });
   router.get('/auth/:uid', resumePolicy(provider, options.clients));
   router.use(provider.callback());
-  return { router, provider, bindings, beginReaderEmail: emailConsent.begin };
+  return { router, provider, bindings, takeReaderSocial, beginReaderEmail: emailConsent.begin };
 }
 
 function resumePolicy(

@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "scope": "Authored Express route and middleware registrations under server/",
   "summary": {
-    "sourceFiles": 121,
-    "routeRegistrations": 331,
+    "sourceFiles": 122,
+    "routeRegistrations": 332,
     "middlewareRegistrations": 167,
     "explicitGuardRouteRegistrations": 77,
     "unresolvedPaths": 0
@@ -4618,6 +4618,20 @@
       "guardSignals": [],
       "source": "server/modules/battlegroundLibrary/publicRoutes.ts",
       "sourceOrder": 1
+    },
+    {
+      "kind": "route",
+      "method": "POST",
+      "path": "/reader/social",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [
+        "urlencoded(...)"
+      ],
+      "handler": "<inline-handler>",
+      "guardSignals": [],
+      "source": "server/modules/browserIdentity/readerSocial.ts",
+      "sourceOrder": 0
     },
     {
       "kind": "middleware",

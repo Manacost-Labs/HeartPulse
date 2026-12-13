@@ -232,6 +232,8 @@ async function startConsentHarness(config: {
     encryptionKey: randomBytes(32), authCookieName: 'hp_test_login', trustedProxy: true, cookieKeys: [randomBytes(32).toString('base64url')],
     signingKeys: { keys: [{ ...generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ format: 'jwk' }), kid: 'test', use: 'sig', alg: 'RS256' }] },
     allowStagingClient: config.stagingBridge,
+    startReaderSocial: async (_req, _res, method) =>
+      'https://login.example/' + method + '?state=' + randomBytes(24).toString('base64url'),
     clients });
   const app = express(); app.set('trust proxy', 'loopback'); app.use('/identity', runtime.router);
   const server = createServer(app);
@@ -266,7 +268,7 @@ async function startConsentHarness(config: {
     origin: new URL(config.redirectUri).origin, state: randomBytes(32).toString('base64url'),
     nonce: randomBytes(32).toString('base64url'), codeChallenge: randomBytes(32).toString('base64url'),
   }, token);
-  return { request, startInteraction, login, logout, close, database, cookies, setCookies, emailAttempt, origin: issuerUrl.origin };
+  return { request, startInteraction, take: runtime.takeReaderSocial, token, login, logout, close, database, cookies, setCookies, emailAttempt, origin: issuerUrl.origin };
 }
 
 const PRODUCTION_ISSUER = 'https://hearthpulse.net/identity';
@@ -619,4 +621,46 @@ test('unreadable authorization state fails closed without leaking storage errors
     assert.match(response.headers.get('cache-control') ?? '', /no-store/);
     assert.equal(await response.text(), 'Не удалось завершить вход. Вернитесь на сайт и попробуйте ещё раз.');
   } finally { await harness.close(); }
+});
+
+test('Reader social consent requires exact origin, method, fresh provider state and verified session', async () => {
+  const h = await startConsentHarness({ deployment: 'production', issuer: PRODUCTION_ISSUER,
+    clientId: 'manacost-reader-production', redirectUri: PRODUCTION_CALLBACK });
+  const origin = new URL(PRODUCTION_CALLBACK).origin;
+  const post = (method: string, from = origin, consent = 'reader-30d') => h.request('/identity/reader/social', {
+    method: 'POST', headers: { origin: from }, body: new URLSearchParams({ method, consent,
+      state: randomBytes(32).toString('base64url'), nonce: 'n'.repeat(43), codeChallenge: 'a'.repeat(43) }),
+  });
+  try {
+    for (const bad of ['https://other.invalid', 'null', 'https://test.hs-manacost.ru']) {
+      assert.equal((await post('google', bad)).status, 403);
+    }
+    assert.equal((await post('google', origin, '')).headers.get('location'), origin + '/account/?login=failed');
+    assert.equal((await post('patreon')).headers.get('location'), origin + '/account/?login=failed');
+    h.login();
+    for (const method of ['google', 'telegram', 'discord', 'yandex'] as const) {
+      const start = await post(method);
+      assert.equal(start.status, 303);
+      const target = new URL(start.headers.get('location')!);
+      assert.equal(target.pathname, '/' + method);
+      const providerState = target.searchParams.get('state')!;
+      assert.equal(h.take(method === 'telegram' ? 'google' : 'telegram', providerState), undefined);
+      const pending = h.take(method, providerState)!;
+      assert.equal(pending.failed, origin + '/account/?login=failed');
+      assert.equal(h.take(method, providerState), undefined);
+      const grant = new URL(pending.finish(h.token));
+      const auth = await h.request(grant);
+      const interaction = await h.request(auth.headers.get('location')!);
+      assert.equal(interaction.status, 303);
+      const resume = await h.request(interaction.headers.get('location')!);
+      const destination = new URL(resume.headers.get('location')!);
+      assert.equal(destination.origin + destination.pathname, PRODUCTION_CALLBACK);
+      assert.equal(destination.searchParams.get('state'), grant.searchParams.get('state'));
+      assert.ok(destination.searchParams.get('code'));
+    }
+    const last = await post('google');
+    const key = new URL(last.headers.get('location')!).searchParams.get('state')!;
+    h.database.prepare("UPDATE browser_identity_models SET expires_at = 0 WHERE model = 'ReaderSocial'").run();
+    assert.equal(h.take('google', key), undefined);
+  } finally { await h.close(); }
 });
