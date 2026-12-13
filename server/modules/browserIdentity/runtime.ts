@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import { Router, urlencoded } from 'express';
+import { Router, urlencoded, type RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
 import { clientPresentation, isExactReaderClient, type BrowserIdentityOptions } from './configuration.js';
 import { createBrowserIdentityProvider, offlineAccessRequested, readerGrantPolicy, REMEMBERED_READER_GRANT_TTL_SECONDS } from './provider.js';
@@ -118,12 +118,20 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
       }, { mergeWithLastSubmission: false });
     } catch { if (!res.headersSent) res.status(400).type('text').send('Вход истёк. Вернитесь на сайт, с которого начали вход, и начните заново.'); }
   });
+  router.get('/auth/:uid', resumePolicy(provider, options.clients));
+  router.use(provider.callback());
+  return { router, provider, bindings, beginReaderEmail: emailConsent.begin };
+}
+
+function resumePolicy(
+  provider: ReturnType<typeof createBrowserIdentityProvider>, clients: RuntimeOptions['clients'],
+): RequestHandler<{ uid: string }> {
   // On an account switch oidc-provider emits a same-origin logout form. It only
   // adds the exact auto-submit script hash when an explicit script-src exists.
-  router.get('/auth/:uid', async (req, res, next) => {
+  return async (req, res, next) => {
     try {
       const interaction = await provider.Interaction.find(req.params.uid);
-      const client = options.clients.find(item => item.id === interaction?.params.client_id);
+      const client = clients.find(item => item.id === interaction?.params.client_id);
       if (client && interaction?.result?.login) {
         res.set('Referrer-Policy', 'same-origin');
         res.set('Content-Security-Policy', "default-src 'none'; script-src; form-action 'self' "
@@ -134,7 +142,5 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
       return;
     }
     next();
-  });
-  router.use(provider.callback());
-  return { router, provider, bindings, beginReaderEmail: emailConsent.begin };
+  };
 }
