@@ -567,7 +567,8 @@ test('switching a Reader account permits only the provider-generated resume scri
     const resume = await approve();
     assert.equal(resume.status, 200);
     const html = await resume.text();
-    const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
+    const script = html.match(/<script>([\s\S]*?)<\/script>/i)?.[1];
+    assert.ok(script, 'the account switch must include the auto-submit script');
     const csp = resume.headers.get('content-security-policy')!;
     const scriptPolicy = csp.split(';').map(directive => directive.trim()).find(rule => rule.startsWith('script-src '));
     assert.ok(scriptPolicy?.includes("'sha256-" + createHash('sha256').update(script).digest('base64') + "'"),

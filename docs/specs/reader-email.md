@@ -24,7 +24,7 @@ automatically retry either request after an unknown outcome.
 ## Confirm the code
 
 Submit a top-level HTML form as `application/x-www-form-urlencoded` to
-`POST /api/auth/reader/verify`. Preserve the Origin header. Both supported forms send
+`POST /api/auth/reader/verify`. Preserve the Origin header. Both forms send
 `email`, a six-digit `code` and a fresh `intent` of 32 random bytes encoded
 as 64 lowercase hex characters. Keep only the intent and a short expiry in
 per-tab storage. Reject requests with a missing or untrusted origin, invalid
@@ -58,7 +58,8 @@ callback allowed by its response policy.
 
 ### Error and legacy returns
 
-For verification errors and the original three-field submission the HTTP 303 destination is the originating site's
+For verification errors and the original three-field submission, the HTTP
+303 destination is the originating site's
 `/account/#reader-email=<result>.<intent>`. The result is `ok`, `invalid`,
 `blocked`, `limited` or `unavailable`. Earlier network, global rate-limit or
 request validation failures may instead produce HTTP errors. Never retry
