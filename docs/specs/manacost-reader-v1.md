@@ -8,6 +8,17 @@ and a profile use the same Manacost visual language, without WordPress accounts.
 Cancellation returns safely without creating a session. Save intent may be
 replayed idempotently after login; comment submission must never be automatic.
 
+## Optional Reader entry choice
+
+The Reader BFF may set OIDC `login_hint=manacost:<method>` for `telegram`,
+`google`, `discord`, `yandex` or `register`. Only the exact Reader clients can
+receive this optional `method` in the browser-bound guest interaction's existing
+`GET /identity/interaction/:uid/client` response. A fresh, remembered interaction
+can open the enabled sign-in provider once or select email registration. On
+failure, cancellation or late responses the ordinary chooser remains available.
+A Reader start cannot initiate account linking. Credentials remain with
+HearthPulse and its providers. Session validation and explicit consent still apply.
+
 ## Security acceptance criteria
 
 - Static, confidential clients; separate staging configuration except the

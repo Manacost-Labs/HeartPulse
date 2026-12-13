@@ -12,25 +12,26 @@ export function pendingReaderInteraction(storageSource: StoragePort | (() => Sto
   } catch { return null; }
 }
 
+export function readerInteractionFragment(search: string, hash: string): string | null {
+  const params = new URLSearchParams(search);
+  if (!params.has('login') || params.has('reader_interaction')) return null;
+  return /^#reader_interaction=([A-Za-z0-9_-]{20,128})$/.exec(hash)?.[1] ?? null;
+}
+
 /**
  * The handle this visit brings, known before the fragment is captured: the one in `/?login#reader_interaction=…`
  * (only where `readerAuthContinuation` would store it) or the one already remembered. Writes nothing.
  */
 export function incomingReaderInteraction(search: string, hash: string, storageSource: StoragePort | (() => StoragePort), now = Date.now()): string | null {
-  const params = new URLSearchParams(search);
-  const fragment = /^#reader_interaction=([A-Za-z0-9_-]{20,128})$/.exec(hash);
-  if (fragment && params.has('login') && !params.has('reader_interaction')) return fragment[1];
-  return pendingReaderInteraction(storageSource, now);
+  return readerInteractionFragment(search, hash) ?? pendingReaderInteraction(storageSource, now);
 }
 
 /** Only a short-lived interaction handle survives social-login navigation; it is not an authentication credential. */
 export function readerAuthContinuation(search: string, storageSource: StoragePort | (() => StoragePort), authenticated: boolean, now = Date.now(), hash = ''): string | null {
   try {
     const storage = typeof storageSource === 'function' ? storageSource() : storageSource;
-    const params = new URLSearchParams(search);
-    const fragment = /^#reader_interaction=([A-Za-z0-9_-]{20,128})$/.exec(hash);
-    const uid = fragment?.[1];
-    if (params.has('login') && !params.has('reader_interaction') && uid) {
+    const uid = readerInteractionFragment(search, hash);
+    if (uid) {
       storage.setItem(key, JSON.stringify({ uid, expiresAt: now + 600_000 }));
     }
     const remembered = JSON.parse(storage.getItem(key) ?? 'null');

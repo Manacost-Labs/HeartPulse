@@ -2,7 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { Router, urlencoded } from 'express';
 import rateLimit from 'express-rate-limit';
-import { clientPresentation, type BrowserIdentityOptions } from './configuration.js';
+import { clientPresentation, isExactReaderClient, type BrowserIdentityOptions } from './configuration.js';
 import { createBrowserIdentityProvider, offlineAccessRequested, readerGrantPolicy, REMEMBERED_READER_GRANT_TTL_SECONDS } from './provider.js';
 import { createSessionBindings } from './sessionBindings.js';
 import { interactionView } from './interactionView.js';
@@ -58,7 +58,10 @@ export function createBrowserIdentityRuntime(options: RuntimeOptions) {
       const client = options.clients.find(item => item.id === interaction.params.client_id);
       if (interaction.uid !== req.params.uid || interaction.result || !client) { res.status(404).end(); return; }
       const { displayName, host } = clientPresentation(client);
-      res.json({ name: displayName, host });
+      const hint = interaction.params.login_hint;
+      const method = isExactReaderClient(client) && typeof hint === 'string' && !browser(req)
+        ? /^manacost:(telegram|google|discord|yandex|register)$/.exec(hint)?.[1] : undefined;
+      res.json({ name: displayName, host, method });
     } catch { if (!res.headersSent) res.status(404).end(); }
   });
   router.all('/interaction/:uid', urlencoded({ extended: false, limit: '4kb' }), async (req, res) => {

@@ -250,11 +250,12 @@ async function startConsentHarness(config: {
     }
     return result;
   };
-  const startInteraction = async () => {
+  const startInteraction = async (hint?: string) => {
     const verifier = randomBytes(32).toString('base64url');
     const params = new URLSearchParams({ client_id: config.clientId, redirect_uri: config.redirectUri, response_type: 'code',
       scope: 'openid profile', prompt: 'login consent', state: 'state', nonce: 'nonce',
       code_challenge: createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256' });
+    if (hint) params.set('login_hint', hint);
     const response = await request(`${config.issuer}/auth?${params}`);
     return new URL(response.headers.get('location')!, config.issuer);
   };
@@ -389,6 +390,28 @@ test('GET interaction client context returns only name and host for a live inter
   } finally { await harness.close(); }
 });
 
+test('Reader login hints select only a guest entry, never an identity or consent', async () => {
+  const harness = await startConsentHarness({ deployment: 'production', issuer: PRODUCTION_ISSUER,
+    clientId: 'manacost-reader-production', redirectUri: PRODUCTION_CALLBACK });
+  const site = { name: 'Манакост', host: 'hs-manacost.ru' };
+  try {
+    for (const method of ['google', 'telegram', 'yandex', 'discord', 'register']) {
+      const url = await harness.startInteraction(`manacost:${method}`);
+      const context = url.pathname + '/client';
+      assert.deepEqual(await (await harness.request(context)).json(), { ...site, method });
+      assert.match((await harness.request(url)).headers.get('location')!, /^\/\?login#reader_interaction=[\w-]+$/);
+      harness.login();
+      assert.deepEqual(await (await harness.request(context)).json(), site);
+      assert.match(await (await harness.request(url)).text(), /name="csrf"/);
+      harness.logout();
+    }
+    for (const hint of ['google', 'manacost:patreon', 'manacost:google/extra', 'manacost:https://example.org']) {
+      const url = await harness.startInteraction(hint);
+      assert.deepEqual(await (await harness.request(url.pathname + '/client')).json(), site);
+    }
+  } finally { await harness.close(); }
+});
+
 test('with the staging bridge both clients are named by their own interaction', async () => {
   const harness = await startConsentHarness({ deployment: 'production', issuer: PRODUCTION_ISSUER, stagingBridge: true,
     clientId: 'manacost-reader-staging', redirectUri: STAGING_CALLBACK });
@@ -405,7 +428,7 @@ test('Manacost Studio is named on the login card and the consent page without re
   const harness = await startConsentHarness({ deployment: 'production', issuer: PRODUCTION_ISSUER,
     clientId: 'manacost-studio', redirectUri: 'https://studio.manacost.app/auth/callback' });
   try {
-    const interactionUrl = await harness.startInteraction();
+    const interactionUrl = await harness.startInteraction('manacost:google');
     assert.equal(await (await harness.request(`${interactionUrl.pathname}/client`)).text(),
       '{"name":"Манакост Студия","host":"studio.manacost.app"}');
     harness.login();

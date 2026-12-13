@@ -109,6 +109,13 @@ const clientAnswers = {
   // A name that imitates another host, with the real host last: the host must never be the part that is cut.
   [lateDecoyInteraction]: { status: 200, body: { name: decoyName, host: 'evil.example' }, delay: lateAnswerMs },
 };
+const methods = ['google', 'telegram', 'yandex', 'discord', 'register'];
+const readerIds = methods.map((_, index) => String(index).repeat(24));
+readerIds.forEach((uid, index) => {
+  clientAnswers[uid] = { status: 200, body: { ...clientAnswers[interaction].body, method: methods[index] } };
+});
+const slowChoice = 'J'.repeat(24);
+clientAnswers[slowChoice] = { ...clientAnswers[readerIds[0]], delay: lateAnswerMs };
 const server = createServer((request, response) => {
   httpRequestUrls.push(request.url);
   if (request.url === '/real.js') {
@@ -118,6 +125,12 @@ const server = createServer((request, response) => {
   if (request.url === '/real.css') {
     response.writeHead(200, { 'Content-Type': 'text/css' });
     response.end(realStyles); return;
+  }
+  if (request.url === '/api/auth/telegram/config') {
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ enabled: true, mode: 'oidc', authUrl: '/api/auth/telegram/start',
+      socialProviders: ['google', 'yandex', 'discord'].map(provider => ({ provider, authUrl: '/api/auth/' + provider + '/start' })) }));
+    return;
   }
   if (request.url.startsWith('/api/auth/')) {
     response.writeHead(200, { 'Content-Type': 'application/json' });
@@ -267,6 +280,30 @@ try {
   await page.goto(`${origin}/real/?login`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('h1');
   assert.doesNotMatch(await bodyText(), /Вход через hearthpulse\.net/, 'the real card shows no site without a handle');
+
+  // The actual login panel consumes a choice just once. A cancelled attempt leaves the chooser usable.
+  for (const [index, method] of methods.entries()) {
+    await page.goto('about:blank');
+    await page.goto(`${origin}/real/?login&checking#reader_interaction=${readerIds[index]}`, { waitUntil: 'domcontentloaded' });
+    if (method === 'register') {
+      await page.waitForFunction(() => document.body.innerText.includes('Создать аккаунт'), { timeout: 5000 });
+    } else {
+      const target = `/api/auth/${method}/start?readerLogin=1`;
+      await page.waitForFunction(expected => location.pathname + location.search === expected, { timeout: 5000 }, target);
+      assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('hp_reader_interaction')).uid), readerIds[index]);
+      await page.goto(`${origin}/real/?login&${method}=error`, { waitUntil: 'networkidle0' });
+      await waitForSiteLine();
+      assert.equal(httpRequestUrls.filter(url => url === target).length, 1);
+    }
+    await page.evaluate(() => sessionStorage.clear());
+  }
+
+  await page.goto(`${origin}/real/?login#reader_interaction=${slowChoice}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('input[type=email]');
+  await page.type('input[type=email]', 'reader');
+  await waitForSiteLine();
+  assert.equal(await page.$eval('input[type=email]', input => input.value), 'reader', 'late selection preserves manual input');
+  await page.evaluate(() => sessionStorage.clear());
 
   // Only a guest is looked up: nothing while the session is still being checked, nothing for someone already signed in.
   await page.goto('about:blank');

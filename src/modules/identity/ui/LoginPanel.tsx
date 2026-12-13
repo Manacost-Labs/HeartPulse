@@ -21,6 +21,7 @@ import {
   type AuthUser,
 } from '../model/authUser';
 import { canAccessAdminWorkspace } from '../model/authAccess';
+import { useReaderEntry } from '../hooks/useReaderEntry';
 import { useTelegramAuthConfig } from '../hooks/useTelegramAuthConfig';
 import { useAccountSessions } from '../hooks/useAccountSessions';
 import { useAccountPublicProfile } from '../hooks/useAccountPublicProfile';
@@ -210,6 +211,8 @@ export function LoginPanel({
     enabled: telegramEnabled,
     socialProviders: socialLoginProviders,
   } = useTelegramAuthConfig();
+  useReaderEntry(!authUser && !authChecking && authStep === 'password' && typeof signInFor === 'object' ? signInFor.method : undefined,
+    telegramEnabled && telegramMode === 'oidc', socialLoginProviders, setAuthMode);
   const [subscription, setSubscription] = useState<SubscriptionStatus | null>(null);
   const [subscriptionLoading, setSubscriptionLoading] = useState(false);
   const [subscriptionChecked, setSubscriptionChecked] = useState(false);
