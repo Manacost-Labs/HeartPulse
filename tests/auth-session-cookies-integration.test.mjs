@@ -40,7 +40,8 @@ const post = (path, headers = {}) => fetch(`${backend.origin}${path}`, {
 });
 
 before(async () => {
-  backend = await startCredentialBackend({ env: {
+  backend = await startCredentialBackend({ externalOrigin: 'http://127.0.0.1:1', env: {
+    CODEX_TEST_READER_OAUTH: '1',
     APP_URL, ...identityEnvironment,
     ...Object.fromEntries(['GOOGLE', 'DISCORD', 'YANDEX'].flatMap(name => [
       [name + '_OAUTH_CLIENT_ID', 'fixture'], [name + '_OAUTH_CLIENT_SECRET', randomBytes(32).toString('hex')],
@@ -191,9 +192,9 @@ test('Reader requests cannot use a session from headers or the legacy token fiel
 });
 
 // A form navigation carries different Fetch Metadata from programmatic fetch().
-async function submitCode(origin, fields, headers = {}, target = backend) {
+async function submitCode(origin, fields, headers = {}, target = backend, path = readerVerify) {
   return new Promise((resolve, reject) => {
-    const req = request(target.origin + readerVerify, { method: 'POST', signal: AbortSignal.timeout(8000), headers: {
+    const req = request(target.origin + path, { method: 'POST', signal: AbortSignal.timeout(8000), headers: {
       Origin: origin, 'Content-Type': 'application/x-www-form-urlencoded', 'Sec-Fetch-Site': 'cross-site',
       'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document', ...headers,
     } }, response => {
@@ -388,16 +389,14 @@ test('Reader provider buttons bypass the HearthPulse chooser and cancellation re
   const cookie = '__Host-manacost_auth_token=' + sessionToken;
   for (const [method, host] of Object.entries(hosts)) {
     const origin = method === 'yandex' ? staging : reader;
-    const start = await fetch(backend.origin + '/identity/reader/social', {
-      method: 'POST', redirect: 'manual', headers: { origin, cookie, 'sec-fetch-site': 'cross-site' },
-      body: new URLSearchParams({ method, consent: 'reader-30d', state: randomBytes(32).toString('base64url'),
-        nonce: randomBytes(32).toString('base64url'), codeChallenge: randomBytes(32).toString('base64url') }),
-    });
-    assert.equal(start.status, 303);
-    const provider = new URL(start.headers.get('location'));
+    const start = await submitCode(origin, { method, consent: 'reader-30d', state: randomBytes(32).toString('base64url'),
+      nonce: randomBytes(32).toString('base64url'), codeChallenge: randomBytes(32).toString('base64url') },
+    { Cookie: cookie }, backend, '/identity/reader/social');
+    assert.equal(start.statusCode, 303);
+    const provider = new URL(start.headers.location);
     assert.equal(provider.hostname, host);
     assert.equal(provider.searchParams.get('redirect_uri'), APP_URL + '/api/auth/' + method + '/callback');
-    const flow = start.headers.getSetCookie().find(value => value.includes('Max-Age=600;'));
+    const flow = start.headers['set-cookie'].find(value => value.includes('Max-Age=600;'));
     assert.ok(flow);
     const payload = JSON.parse(Buffer.from(decodeURIComponent(flow.split(';')[0].split('=')[1]).split('.')[0], 'base64url'));
     const signed = payload.states.at(-1);
@@ -410,4 +409,27 @@ test('Reader provider buttons bypass the HearthPulse chooser and cancellation re
     assert.equal(cancel.headers.get('location'), origin + '/account/?login=failed');
     assert.ok(!cancel.headers.getSetCookie().some(value => value.includes('auth_token=')));
   }
+});
+
+test('Reader requires a top-level form and a fresh Google profile even with an existing HearthPulse session', async () => {
+  const prior = '__Host-manacost_auth_token=' + sessionToken;
+  const state = randomBytes(32).toString('base64url');
+  const begin = (dest, mode) => submitCode(reader, { method: 'google', consent: 'reader-30d', state,
+    nonce: randomBytes(32).toString('base64url'), codeChallenge: randomBytes(32).toString('base64url') },
+  { Cookie: prior, 'Sec-Fetch-Dest': dest, 'Sec-Fetch-Mode': mode }, backend, '/identity/reader/social');
+  assert.equal((await begin('iframe', 'navigate')).statusCode, 403);
+  assert.equal((await begin('document', 'cors')).statusCode, 403);
+  const started = await begin('document', 'navigate');
+  const providerState = new URL(started.headers.location).searchParams.get('state');
+  const flow = started.headers['set-cookie'].find(value => value.startsWith('manacost_google_oauth=')).split(';')[0];
+  const callback = () => get('/api/auth/google/callback?code=local-code&state=' + providerState, { cookie: prior + '; ' + flow });
+  const result = await callback();
+  const next = new URL(result.headers.get('location'));
+  assert.equal(next.origin + next.pathname, 'https://hearthpulse.net/identity/auth');
+  assert.equal(next.searchParams.get('state'), state);
+  const fresh = result.headers.getSetCookie().find(value => value.startsWith('__Host-manacost_auth_token=')).split(';')[0];
+  assert.ok(fresh !== prior);
+  const profile = await (await get('/api/auth/me', { cookie: fresh })).json();
+  assert.equal(profile.user?.name, 'Google Reader');
+  assert.equal((await callback()).headers.get('location'), reader + '/account/?login=failed');
 });

@@ -30,7 +30,12 @@ export function readerSocial(router: Router, options: Pick<BrowserIdentityOption
   const origins = new Set(options.clients.filter(isExactReaderClient).map(client => new URL(client.redirectUri).origin));
   router.post('/reader/social', urlencoded({ extended: false, limit: '2kb' }), async (req, res) => {
     const origin = req.headers.origin;
-    if (!origin || !origins.has(origin)) { res.sendStatus(403); return; }
+    const mode = req.get('Sec-Fetch-Mode');
+    const destination = req.get('Sec-Fetch-Dest');
+    if (!origin || !origins.has(origin) || req.headers.authorization
+      || (mode && mode !== 'navigate') || (destination && destination !== 'document')) {
+      res.sendStatus(403); return;
+    }
     const fail = () => res.redirect(303, origin + '/account/?login=failed');
     const { method, consent, state, nonce, codeChallenge } = req.body ?? {};
     if (!start || req.url !== '/reader/social' || !req.is('application/x-www-form-urlencoded')

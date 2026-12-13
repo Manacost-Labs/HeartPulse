@@ -235,7 +235,13 @@ async function startConsentHarness(config: {
     startReaderSocial: async (_req, _res, method) =>
       'https://login.example/' + method + '?state=' + randomBytes(24).toString('base64url'),
     clients });
-  const app = express(); app.set('trust proxy', 'loopback'); app.use('/identity', runtime.router);
+  const app = express(); app.set('trust proxy', 'loopback');
+  // Node fetch forces 'cors'. The cookie integration tests cover the unmodified HTTP headers.
+  app.post('/identity/reader/social', (req, _res, next) => {
+    req.headers['sec-fetch-mode'] = 'navigate';
+    next();
+  });
+  app.use('/identity', runtime.router);
   const server = createServer(app);
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   const address = server.address(); if (!address || typeof address === 'string') throw new Error('Missing port');
