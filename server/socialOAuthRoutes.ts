@@ -2,6 +2,7 @@ import type { Express, NextFunction, Request, Response } from 'express';
 import { randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { decodeSignedStateCookie, encodeSignedStateCookie, safeAuthReturnTo } from './authRedirect.js';
+import { readerSocialFailure, type TakeReaderSocial } from './modules/browserIdentity/public.js';
 import { SOCIAL_PROVIDERS, createSocialAuthorizationUrl, fetchSocialProfile, isSocialProvider, type SocialProfile, type SocialProvider } from './socialOAuth.js';
 
 const STATE_TTL_MS = 10 * 60 * 1000;
@@ -20,6 +21,7 @@ type AuthStore = {
 };
 
 type Dependencies = {
+  takeReaderSocial?: TakeReaderSocial;
   appUrl: string;
   cookieValue: (request: Request, name: string) => string;
   cookieSecure: (request: Request) => boolean;
@@ -127,6 +129,15 @@ function upsertUser(dependencies: Dependencies, provider: SocialProvider, profil
 }
 
 export function registerSocialOAuthRoutes(app: Express, dependencies: Dependencies) {
+  function begin(request: Request, response: Response, provider: SocialProvider, linkUserId: string, returnTo: string) {
+    if (!enabled(provider)) throw new Error('Provider unavailable');
+    const client = clients[provider];
+    const state = randomBytes(24).toString('base64url');
+    const codeVerifier = randomBytes(48).toString('base64url');
+    const value: State = { state, codeVerifier, returnTo, linkUserId, expiresAt: Date.now() + STATE_TTL_MS };
+    writeStates(dependencies, request, response, provider, [...states(dependencies, request, provider), value].slice(-4));
+    return createSocialAuthorizationUrl({ provider, clientId: client.clientId, redirectUri: callbackUrl(dependencies, provider), state, codeChallenge: dependencies.sha256Base64Url(codeVerifier) });
+  }
   const handler = async (request: Request, response: Response, next: NextFunction) => {
     const providerValue = String(request.params.provider || '');
     if (!isSocialProvider(providerValue)) return next();
@@ -138,23 +149,27 @@ export function registerSocialOAuthRoutes(app: Express, dependencies: Dependenci
       const linkUserId = dependencies.userAuth(request)?.id || '';
       // A Reader sign-in must never link a provider if another tab signed in since the guest check.
       if (request.query.readerLogin === '1' && linkUserId) return response.redirect('/?login');
-      const state = randomBytes(24).toString('base64url');
-      const codeVerifier = randomBytes(48).toString('base64url');
-      const value: State = { state, codeVerifier, returnTo: safeAuthReturnTo(request.query.returnTo), linkUserId, expiresAt: Date.now() + STATE_TTL_MS };
-      writeStates(dependencies, request, response, provider, [...states(dependencies, request, provider), value].slice(-4));
-      return response.redirect(createSocialAuthorizationUrl({ provider, clientId: client.clientId, redirectUri: callbackUrl(dependencies, provider), state, codeChallenge: dependencies.sha256Base64Url(codeVerifier) }));
+      return response.redirect(begin(request, response, provider, linkUserId, safeAuthReturnTo(request.query.returnTo)));
     }
     const state = states(dependencies, request, provider).find(item => item.state === String(request.query.state || ''));
-    if (!state || !request.query.code) return response.redirect(`/?login&${provider}=error`);
+    if (!state) return response.redirect(`/?login&${provider}=error`);
     writeStates(dependencies, request, response, provider, states(dependencies, request, provider).filter(item => item.state !== state.state));
+    const expired = readerSocialFailure(state.returnTo);
+    const failed = expired ?? `/?login&${provider}=error`;
     try {
+      const reader = expired && !state.linkUserId ? dependencies.takeReaderSocial?.(provider, state.state) : undefined;
+      if (expired && !reader) return response.redirect(expired);
+      if (typeof request.query.code !== 'string' || !request.query.code || request.query.error) return response.redirect(failed);
       const profile = await fetchSocialProfile({ provider, code: String(request.query.code), codeVerifier: state.codeVerifier, clientId: client.clientId, clientSecret: client.clientSecret, redirectUri: callbackUrl(dependencies, provider) });
       if (!profile || (state.linkUserId && dependencies.userAuth(request)?.id !== state.linkUserId)) throw new Error('OAuth profile unavailable');
-      dependencies.setAuthCookie(request, response, upsertUser(dependencies, provider, profile, state.linkUserId || undefined));
-      return response.redirect(safeAuthReturnTo(state.returnTo));
-    } catch { return response.redirect(`/?login&${provider}=error`); }
+      const token = upsertUser(dependencies, provider, profile, state.linkUserId || undefined);
+      const destination = reader ? reader.finish(token) : safeAuthReturnTo(state.returnTo);
+      dependencies.setAuthCookie(request, response, token);
+      return response.redirect(destination);
+    } catch { return response.redirect(failed); }
   };
   app.get('/api/auth/:provider/start', handler);
   app.get('/api/auth/:provider/callback', handler);
   app.get('/api/auth/social/config', (_request, response) => response.json({ providers: socialLoginProviderConfiguration() }));
+  return (req: Request, res: Response, provider: SocialProvider, returnTo: string) => begin(req, res, provider, '', returnTo);
 }

@@ -6,6 +6,18 @@ const nativeFetch = globalThis.fetch;
 globalThis.fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
   if (['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) return nativeFetch(input, init);
+  if (process.env.CODEX_TEST_READER_OAUTH === '1') {
+    if (url.href === 'https://oauth.telegram.org/.well-known/openid-configuration') {
+      return Promise.resolve(Response.json({ issuer: url.origin, authorization_endpoint: url.origin + '/auth',
+        token_endpoint: url.origin + '/token', jwks_uri: url.origin + '/keys' }));
+    }
+    if (url.href === 'https://oauth2.googleapis.com/token' && init?.body.get('code') === 'local-code') {
+      return Promise.resolve(Response.json({ access_token: 'fixture' }));
+    }
+    if (url.href === 'https://openidconnect.googleapis.com/v1/userinfo' && init?.headers.Authorization === 'Bearer fixture') {
+      return Promise.resolve(Response.json({ sub: 'synthetic-google', name: 'Google Reader' }));
+    }
+  }
   if (url.hostname === 'api.kolodahearthstone.com') {
     return nativeFetch(new URL(url.pathname + url.search, target), init);
   }

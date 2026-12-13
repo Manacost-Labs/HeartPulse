@@ -1,11 +1,12 @@
 import type { Application } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
-import { createBrowserIdentityRuntime, isExactReaderClient, startIdentityCleanup, type BrowserIdentityOptions } from '../modules/browserIdentity/public.js';
+import { createBrowserIdentityRuntime, isExactReaderClient, startIdentityCleanup, type BrowserIdentityOptions, type StartReaderSocial } from '../modules/browserIdentity/public.js';
 import { createReaderEntitlementsRouter } from '../modules/readerEntitlements/public.js';
 import { assertReaderPermissionsClient, createReaderPermissionsRouter } from '../modules/readerPermissions/public.js';
 
 /** Opt-in composition only: unset configuration must not change the existing login or public site. */
-export function registerBrowserIdentity({ app, getDatabase, authCookieName, legacyAuthCookieName, environment = process.env }: {
+export function registerBrowserIdentity({ app, getDatabase, authCookieName, legacyAuthCookieName, startReaderSocial, environment = process.env }: {
+  startReaderSocial?: StartReaderSocial;
   app: Application; getDatabase: () => DatabaseSync; authCookieName: string; legacyAuthCookieName?: string; environment?: NodeJS.ProcessEnv;
 }) {
   if (environment.BROWSER_IDENTITY_ENABLED !== '1') return;
@@ -14,7 +15,7 @@ export function registerBrowserIdentity({ app, getDatabase, authCookieName, lega
     if (deployment !== 'production' && deployment !== 'staging') throw new Error('Invalid environment');
     const clients: BrowserIdentityOptions['clients'] = JSON.parse(environment.BROWSER_IDENTITY_CLIENTS ?? '[]');
     const runtime = createBrowserIdentityRuntime({
-      issuer: environment.BROWSER_IDENTITY_ISSUER ?? '', deployment, database: getDatabase(), authCookieName, legacyAuthCookieName,
+      startReaderSocial, issuer: environment.BROWSER_IDENTITY_ISSUER ?? '', deployment, database: getDatabase(), authCookieName, legacyAuthCookieName,
       trustedProxy: environment.BROWSER_IDENTITY_TRUST_PROXY === '1',
       allowStagingClient: environment.BROWSER_IDENTITY_ALLOW_STAGING_CLIENT === '1',
       encryptionKey: Buffer.from(environment.BROWSER_IDENTITY_ENCRYPTION_KEY ?? '', 'base64url'),
@@ -43,6 +44,6 @@ export function registerBrowserIdentity({ app, getDatabase, authCookieName, lega
     app.use('/identity', runtime.router);
     // Only the validated runtime grants email access. Production accepts a staging callback solely with its bridge enabled.
     const readerOrigins = new Set(clients.filter(isExactReaderClient).map(client => new URL(client.redirectUri).origin));
-    return { ...startIdentityCleanup(getDatabase()), readerOrigins, beginReaderEmail: runtime.beginReaderEmail };
+    return { ...startIdentityCleanup(getDatabase()), readerOrigins, takeReaderSocial: runtime.takeReaderSocial, beginReaderEmail: runtime.beginReaderEmail };
   } catch { throw new Error('Browser identity configuration invalid; no secret values are logged'); }
 }
