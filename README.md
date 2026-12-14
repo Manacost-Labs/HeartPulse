@@ -90,8 +90,8 @@
 
 | Режим | Что есть |
 | --- | --- |
-| [Стандарт](https://hearthpulse.net/standard/) | [Мета](https://hearthpulse.net/standard/meta/) и [матчапы](https://hearthpulse.net/standard/matchups/) по рангам и периодам, [архетипы](https://hearthpulse.net/standard/archetypes/), [лучшие колоды](https://hearthpulse.net/standard/decks/) и [фан-колоды](https://hearthpulse.net/standard/fun-decks/), [карты](https://hearthpulse.net/standard/cards/) со статистикой и историей изменений, [«Сборка»](https://hearthpulse.net/standard/assemble/), [Vicious Syndicate Gold](https://hearthpulse.net/standard/vicious-gold/), [конструктор колод](https://hearthpulse.net/standard/deck-builder/), [патчноуты](https://hearthpulse.net/standard/patches/) |
-| [Вольный](https://hearthpulse.net/wild/) | [Мета](https://hearthpulse.net/standard/meta/wild/), [архетипы](https://hearthpulse.net/standard/archetypes/wild/), [матчапы](https://hearthpulse.net/standard/matchups/?format=wild), [карты](https://hearthpulse.net/standard/cards/wild/), [«Сборка»](https://hearthpulse.net/standard/assemble/?format=wild) и [конструктор](https://hearthpulse.net/standard/deck-builder/?format=wild) в формате Вольного |
+| [Стандарт](https://hearthpulse.net/standard/) | [Мета](https://hearthpulse.net/standard/meta/) и [матчапы](https://hearthpulse.net/standard/matchups/) по рангам и периодам, [архетипы](https://hearthpulse.net/standard/archetypes/), [лучшие колоды](https://hearthpulse.net/standard/decks/) и [фан-колоды](https://hearthpulse.net/standard/fun-decks/), [карты](https://hearthpulse.net/standard/cards/) со статистикой и историей изменений, [Vicious Syndicate Gold](https://hearthpulse.net/standard/vicious-gold/), [конструктор колод](https://hearthpulse.net/standard/deck-builder/), [патчноуты](https://hearthpulse.net/standard/patches/) |
+| [Вольный](https://hearthpulse.net/wild/) | [Мета](https://hearthpulse.net/standard/meta/wild/), [архетипы](https://hearthpulse.net/standard/archetypes/wild/), [матчапы](https://hearthpulse.net/standard/matchups/?format=wild), [карты](https://hearthpulse.net/standard/cards/wild/) и [конструктор](https://hearthpulse.net/standard/deck-builder/?format=wild) в формате Вольного |
 | [Арена](https://hearthpulse.net/arena/) | [Тир-лист карт](https://hearthpulse.net/tierlist/), [винрейты классов](https://hearthpulse.net/classes/), [легендарки](https://hearthpulse.net/legendaries/) |
 | [Поля сражений](https://hearthpulse.net/battlegrounds/) | [Герои](https://hearthpulse.net/heroes/), [библиотека](https://hearthpulse.net/library/), [тир-лист](https://hearthpulse.net/battlegrounds/tier-list/), [стратегии](https://hearthpulse.net/battlegrounds/strategies/), [конструктор тир-листа](https://hearthpulse.net/battlegrounds/tier-builder/) |
 
@@ -129,19 +129,6 @@
   </tr>
   <tr>
     <td align="center" colspan="2">Карта: статистика и история изменений по патчам</td>
-  </tr>
-  <tr>
-    <td width="72%">
-      <img src="docs/screenshots/assemble-desktop.webp"
-        alt="Инструмент «Сборка»: выбор карты">
-    </td>
-    <td width="28%">
-      <img src="docs/screenshots/assemble-mobile.webp"
-        alt="«Сборка» на телефоне">
-    </td>
-  </tr>
-  <tr>
-    <td align="center" colspan="2">«Сборка»: какие основы выпадают и какой вариант выбрать</td>
   </tr>
 </table>
 

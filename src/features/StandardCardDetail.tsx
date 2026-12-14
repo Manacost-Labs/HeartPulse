@@ -700,7 +700,7 @@ function DetailPage({ format, cardId, initialCard, initialSearch, navigatePath, 
       )}
 
       {choiceKind && <React.Suspense fallback={null}><CardChoicesSection key={`card-choices:${format}:${card.card_id}`} format={format} cardId={card.card_id} kind={choiceKind} /></React.Suspense>}
-      {hasAssemble && <CardAssembleTeaser key={`card-assemble:${format}:${card.card_id}`} format={format} cardId={card.card_id} onNavigate={navigatePath} />}
+      {hasAssemble && <CardAssembleTeaser key={`card-assemble:${format}:${card.card_id}`} format={format} cardId={card.card_id} />}
 
       {/* A section without data is not printed: no «не указаны / не найдена» filler at the foot of the page. */}
       {(mechanics.length > 0 || patchEntries.length > 0) && <section className={`constructed-card-detail__lower-grid${mechanics.length && patchEntries.length ? '' : ' constructed-card-detail__lower-grid--one'}`}>

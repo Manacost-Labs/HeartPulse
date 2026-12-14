@@ -102,7 +102,6 @@ test('the Wild list has the pages of the issue and no VS Gold', () => {
     ['wild-fun-decks', '/standard/fun-decks?format=wild'],
     ['wild-cards', '/standard/cards/wild'],
     ['wild-deck-builder', '/standard/deck-builder?format=wild'],
-    ['wild-assemble', '/standard/assemble?format=wild'],
   ]);
   assert.equal(WILD_NAVIGATION_ITEMS.some(item => String(item.twin) === 'standard-vicious-gold'), false);
   assert.deepEqual(NAVIGATION_MODES.map(mode => mode.id), ['standard', 'wild', 'arena', 'battlegrounds', 'community'], 'the banners are in this order');
@@ -111,7 +110,7 @@ test('the Wild list has the pages of the issue and no VS Gold', () => {
 test('a Wild item has the access of its twin', () => {
   assert.deepEqual(WILD_NAVIGATION_ITEMS.map(item => [item.id, item.entitlement]), [
     ['wild-meta', 'standard'], ['wild-matchups', 'standard'], ['wild-archetypes', 'standard'], ['wild-fun-decks', 'standard'],
-    ['wild-cards', null], ['wild-deck-builder', null], ['wild-assemble', null],
+    ['wild-cards', null], ['wild-deck-builder', null],
   ]);
   assert.equal(pathOfMenuItem('wild-cards'), '/standard/cards/wild');
   assert.equal(pathOfMenuItem('standard-cards'), '/standard/cards');

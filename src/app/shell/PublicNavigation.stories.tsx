@@ -106,7 +106,7 @@ export const BattlegroundsMode: Story = {
   },
 };
 
-const patchBadge: NavigationBadges = { 'standard-assemble': { label: 'Новый', title: 'Новый раздел' } };
+const patchBadge: NavigationBadges = { 'standard-cards': { label: 'Новый', title: 'Новый раздел' } };
 
 export const NewPatchBadge: Story = {
   args: {

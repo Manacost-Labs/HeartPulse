@@ -17,6 +17,7 @@ import { rememberCardProjection, lastGoodCardProjection, forgetCardProjection } 
 import { CATALOG_READ_DEADLINE_MS } from './lib/publicCatalogCache';
 import { probePublicData } from './lib/publicDataProbe';
 import { isPublicHomeDocument, PUBLIC_DOCUMENT_CACHE_CONTROL, PUBLIC_DOCUMENT_RESPONSE_HEADERS } from './documentCaching.mjs';
+import { EXTERNAL_REDIRECT_CACHE_CONTROL, externalRedirectTarget } from './externalRedirects.mjs';
 
 type BattlegroundDetailProbe =
   | { type: 'hero'; dbfId: string; apiPath: string }
@@ -209,6 +210,15 @@ async function redirectPublicNickname(url: NextRequest['nextUrl'], method: strin
 }
 
 export async function proxy(request: NextRequest) {
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    // A page that moved to another site: one permanent hop, before any page or data read.
+    const moved = externalRedirectTarget(request.nextUrl.pathname, request.nextUrl.searchParams);
+    if (moved) {
+      const redirect = NextResponse.redirect(moved, 301);
+      redirect.headers.set('Cache-Control', EXTERNAL_REDIRECT_CACHE_CONTROL);
+      return redirect;
+    }
+  }
   const route = constructedCardRoute(request.nextUrl.pathname);
   const headers = new Headers(request.headers);
   // Ignore client-supplied values; page and metadata receive one URL-derived identity.
@@ -259,4 +269,6 @@ export async function proxy(request: NextRequest) {
 }
 export const config = { matcher: ['/', '/standard/cards/:path*', '/heroes/:path*', '/library/:path*', '/cosmetics/:path*', '/u/:path*',
   '/leaderboards/:path*', '/streamers/:path*', '/standard/archetypes/:path*', '/standard/fun-decks/:path*',
-  '/standard/decks/:path*', '/me/:path*'] };
+  '/standard/decks/:path*', '/me/:path*',
+  // Pages moved to another site (externalRedirects.mjs); each `from` there needs its entry here.
+  '/standard/assemble/:path*'] };

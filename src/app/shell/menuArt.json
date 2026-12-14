@@ -1,5 +1,5 @@
 {
-  "version": "ec52bc8a89",
+  "version": "60ab7e4360",
   "icons": [
     "admin-panel",
     "articles",
@@ -24,7 +24,6 @@
     "mode-community",
     "mode-standard",
     "mode-wild",
-    "standard-assemble",
     "standard-cards",
     "standard-matchups",
     "standard-meta",

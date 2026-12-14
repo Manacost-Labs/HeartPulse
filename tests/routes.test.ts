@@ -29,7 +29,6 @@ const EXPECTED_ROUTE_PATHS = [
   ['standard-vicious-gold', '/standard/vicious-gold'],
   ['standard-cards', '/standard/cards'],
   ['deck-builder', '/standard/deck-builder'],
-  ['standard-assemble', '/standard/assemble'],
   ['winrates', '/classes'],
   ['tierlist', '/tierlist'],
   ['legendaries', '/legendaries'],
