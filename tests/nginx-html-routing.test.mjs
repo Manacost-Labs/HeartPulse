@@ -504,6 +504,17 @@ for (const route of inventory.routes) {
     expectRegexAction(`${path}/`, 'return 301', `${route.id} permanent redirect with the slash`);
     continue;
   }
+  if (route.kind === 'external-redirect') {
+    // A page moved to another site: nginx only adds the canonical slash (query kept) and hands the slash form to
+    // Next.js, whose proxy answers the 301 to `redirectTarget` (apps/public-web/externalRedirects.mjs).
+    assert.equal(route.expectedStatus, 301, `${route.id} inventory redirect status`);
+    assert.match(route.redirectTarget || '', /^https:\/\/(?!hearthpulse\.net\/)/, `${route.id} leaves the site`);
+    expectRegexAction(path, 'return 301', `${route.id} canonical slash`);
+    assert.match(firstMatchingRegexLocation(path)?.body || '', /\$uri\/\$is_args\$args;/,
+      `${route.id} must keep the query on the slash hop`);
+    expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} reaches the Next.js proxy`);
+    continue;
+  }
   if (route.kind === 'redirect') {
     assert.equal(route.expectedStatus, 302, `${route.id} inventory redirect status`);
     expectRegexAction(path, 'proxy_pass http://127.0.0.1:3101;', route.id);

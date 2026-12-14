@@ -13,10 +13,13 @@
  *   the target understands. Every other key or value is dropped, so tracking or
  *   stale state never reaches the new site.
  *
+ * Rules must not carry the `g` or `y` flag (a stateful `.test`); compiling an
+ * entry with one throws.
+ *
  * Every `from` must also be covered by the literal `config.matcher` of
  * `proxy.ts` (Next.js cannot read it from here);
  * `tests/external-page-redirects.test.mjs` fails when one is missing, and the
- * route inventory marks each moved route `kind: "redirect"`. See
+ * route inventory marks each moved route `kind: "external-redirect"`. See
  * docs/specs/external-page-redirects.md.
  */
 
@@ -40,7 +43,14 @@ export const EXTERNAL_REDIRECT_CACHE_CONTROL = 'public, max-age=86400';
 
 const PARAM_SEGMENT = /^:([A-Za-z][A-Za-z0-9]*)$/;
 
+/** A `g` or `y` RegExp keeps `lastIndex` between `.test` calls, so the same value would pass and fail alternately. */
+function assertStateless(rule, where) {
+  if (rule instanceof RegExp && (rule.global || rule.sticky)) throw new Error(`${where}: a RegExp with the g or y flag is stateful`);
+}
+
 function compile(entry) {
+  for (const [name, rule] of Object.entries(entry.params ?? {})) assertStateless(rule, `${entry.from} :${name}`);
+  for (const rule of entry.query ?? []) assertStateless(rule.match, `${entry.from} ?${rule.from}`);
   const names = [];
   const source = entry.from.split('/').map(segment => {
     const param = segment.match(PARAM_SEGMENT);

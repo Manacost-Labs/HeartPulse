@@ -563,13 +563,14 @@
     {
       "id": "standard-assemble",
       "pattern": "/standard/assemble",
-      "kind": "redirect",
+      "kind": "external-redirect",
       "owner": "traditional-data",
       "indexPolicy": "noindex-follow",
       "canonicalPolicy": "none",
       "sitemap": false,
-      "htmlStrategy": "redirect",
+      "htmlStrategy": "external-redirect",
       "expectedStatus": 301,
+      "redirectTarget": "https://hs-manacost.ru/standard/assemble/",
       "criticality": "P2",
       "mobileFixture": "standard-assemble",
       "entitlement": null

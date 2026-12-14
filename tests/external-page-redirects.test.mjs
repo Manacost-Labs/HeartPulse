@@ -4,6 +4,8 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { EXTERNAL_PAGE_REDIRECTS, externalRedirectTarget } from '../apps/public-web/externalRedirects.mjs';
 import { createPublicSeoModel } from '../scripts/lib/public-seo-model.mjs';
+import { DATA_PAGES } from '../scripts/lib/post-deploy-data-pages.mjs';
+import { WEB_VITAL_ROUTE_TEMPLATES } from '../shared/webVitalsDimensions.ts';
 import { startNextServer } from '../scripts/lib/next-server.mjs';
 
 const ASSEMBLE = 'https://hs-manacost.ru/standard/assemble/';
@@ -37,6 +39,15 @@ test('a path parameter is substituted only when its rule accepts it', () => {
   assert.equal(externalRedirectTarget('/x/1/', new URLSearchParams(), [{ from: '/x/:id', to: 'https://hs-manacost.ru/x/:id/' }]), null);
 });
 
+test('a stateful RegExp (g or y flag) is refused, not trusted', () => {
+  const entry = rule => [{ from: '/x/:id', to: 'https://hs-manacost.ru/x/:id/', params: { id: rule } }];
+  assert.throws(() => externalRedirectTarget('/x/1/', new URLSearchParams(), entry(/^\d+$/g)), /stateful/);
+  assert.throws(() => externalRedirectTarget('/x/1/', new URLSearchParams(), entry(/^\d+$/y)), /stateful/);
+  assert.throws(() => externalRedirectTarget('/a/', new URLSearchParams(),
+    [{ from: '/a', to: 'https://hs-manacost.ru/a/', query: [{ from: 'q', match: /^x$/g }] }]), /stateful/);
+  assert.equal(externalRedirectTarget('/x/1/', new URLSearchParams(), entry(/^\d+$/)), 'https://hs-manacost.ru/x/1/');
+});
+
 test('every moved path reaches the proxy and is a permanent redirect in the route inventory, outside the sitemap', () => {
   const proxy = readFileSync('apps/public-web/proxy.ts', 'utf8');
   const matcher = [...proxy.slice(proxy.indexOf('export const config')).matchAll(/'([^']+)'/g)].map(match => match[1]);
@@ -50,11 +61,34 @@ test('every moved path reaches the proxy and is a permanent redirect in the rout
     assert.ok(covered(from), `${from} must be in the proxy matcher`);
     const route = inventory.routes.find(item => item.pattern === from);
     assert.ok(route, `${from} stays in the route inventory`);
-    assert.deepEqual([route.kind, route.htmlStrategy, route.expectedStatus, route.sitemap, route.canonicalPolicy],
-      ['redirect', 'redirect', 301, false, 'none'], `${from} is a permanent redirect`);
+    assert.deepEqual([route.kind, route.htmlStrategy, route.expectedStatus, route.sitemap, route.canonicalPolicy, route.redirectTarget],
+      ['external-redirect', 'external-redirect', 301, false, 'none', to], `${from} is a permanent redirect to the new site`);
     assert.equal(seo.seoPages.has(from), false, `${from} has no SEO page`);
     assert.doesNotMatch(sitemap, new RegExp(`hearthpulse\\.net${from}/`), `${from} is not in the sitemap`);
     assert.equal(existsSync(`apps/public-web/app${from.replace(/:([A-Za-z]+)/g, '[$1]')}/page.tsx`), false, `${from} has no page left`);
+  }
+});
+
+test('no warm-up, revalidation, screenshot, SEO or web-vitals list requests a moved page', () => {
+  const moved = path => {
+    const url = new URL(path, 'https://hearthpulse.net');
+    return externalRedirectTarget(url.pathname, url.searchParams) !== null;
+  };
+  // Lists inside sources that cannot be imported outside Next.js: their quoted absolute paths.
+  const quotedPaths = file => [...readFileSync(file, 'utf8').matchAll(/['`](\/[^'`\s]*)['`]/g)].map(match => match[1]);
+  const seo = createPublicSeoModel();
+  const structured = JSON.parse(readFileSync('config/public-seo-structured-data.json', 'utf8'));
+  const lists = {
+    'post-deploy warm-up (DATA_PAGES)': DATA_PAGES.map(page => page.path),
+    'revalidate route': quotedPaths('apps/public-web/app/health/next/revalidate/route.ts'),
+    'README screenshots': quotedPaths('scripts/capture-github-screenshots.mjs'),
+    'SEO pages': [...seo.seoPages.keys()],
+    'structured data': Object.keys(structured.pages),
+    'web-vitals routes': [...WEB_VITAL_ROUTE_TEMPLATES],
+  };
+  for (const [name, paths] of Object.entries(lists)) {
+    assert.ok(paths.length > 0, `${name}: the list was read`);
+    assert.deepEqual(paths.filter(moved), [], `${name} must not request a page that moved to another site`);
   }
 });
 

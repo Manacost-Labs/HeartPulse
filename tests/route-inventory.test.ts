@@ -12,11 +12,12 @@ import {
   meetsSampleThreshold,
 } from '../shared/seoIndexThreshold';
 import { projectConstructedArchetypeSitemapCatalog } from '../server/entitySitemapProjections';
+import { EXTERNAL_PAGE_REDIRECTS } from '../apps/public-web/externalRedirects.mjs';
 
 type InventoryRoute = {
   id: string;
   pattern: string;
-  kind: 'static' | 'listing' | 'detail' | 'redirect' | 'legacy' | 'fallback';
+  kind: 'static' | 'listing' | 'detail' | 'redirect' | 'external-redirect' | 'legacy' | 'fallback';
   owner: string;
   indexPolicy: 'index' | 'noindex-follow' | 'noindex-nofollow';
   canonicalPolicy: 'self' | 'clean-path' | 'none';
@@ -26,6 +27,8 @@ type InventoryRoute = {
   criticality: 'P0' | 'P1' | 'P2';
   mobileFixture: string;
   entitlement: string | null;
+  /** `external-redirect` only: the page on the other site (`apps/public-web/externalRedirects.mjs`). */
+  redirectTarget?: string;
   pathParameters?: Record<string, {
     allowedValues?: string[];
     pattern?: string;
@@ -72,7 +75,7 @@ for (const route of TABS) {
   assert.equal(policy.entitlement, route.entitlement, `${route.id} entitlement must match the navigation registry`);
 }
 
-const allowedKinds = new Set(['static', 'listing', 'detail', 'redirect', 'legacy', 'fallback']);
+const allowedKinds = new Set(['static', 'listing', 'detail', 'redirect', 'external-redirect', 'legacy', 'fallback']);
 const allowedIndexPolicies = new Set(['index', 'noindex-follow', 'noindex-nofollow']);
 const allowedCanonicalPolicies = new Set(['self', 'clean-path', 'none']);
 const allowedStatuses = new Set([200, 301, 302, 404, 410]);
@@ -87,6 +90,16 @@ for (const route of inventory.routes) {
   assert.ok(route.owner.trim(), `${route.id} must have an owner`);
   assert.ok(route.htmlStrategy.trim(), `${route.id} must have an HTML strategy`);
   assert.ok(route.mobileFixture.trim(), `${route.id} must have a mobile fixture`);
+  if (route.kind === 'external-redirect') {
+    // A page moved to another site: one permanent redirect owned by `externalRedirects.mjs`, never indexed here.
+    const moved = EXTERNAL_PAGE_REDIRECTS.find(entry => entry.from === route.pattern);
+    assert.ok(moved, `${route.id} must be in EXTERNAL_PAGE_REDIRECTS`);
+    assert.deepEqual([route.htmlStrategy, route.expectedStatus, route.redirectTarget, route.canonicalPolicy, route.sitemap],
+      ['external-redirect', 301, moved.to, 'none', false], `${route.id} is a permanent redirect to ${moved.to}`);
+    assert.notEqual(new URL(moved.to).hostname, new URL(inventory.canonicalOrigin).hostname, `${route.id} leaves the site`);
+  } else {
+    assert.equal(route.redirectTarget, undefined, `${route.id}: only an external redirect names a target`);
+  }
   if (route.indexPolicy === 'index') {
     assert.equal(route.canonicalPolicy, 'self', `${route.id} must be self-canonical when indexable`);
     assert.equal(route.sitemap, true, `${route.id} must be eligible for sitemap generation`);

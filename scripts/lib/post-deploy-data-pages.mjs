@@ -80,7 +80,6 @@ export const DATA_PAGES = [
   // answers. The marker is a card of the class, as on /tierlist/. Words: not measured.
   ...['death-knight', 'demon-hunter', 'druid', 'hunter', 'mage', 'paladin', 'priest', 'rogue', 'shaman', 'warlock', 'warrior',
     'neutral'].map(slug => ({ path: `/tierlist/${slug}/`, marker: 'hs-tier-card', copyWords: 0, dataWords: 0 })),
-  { path: '/standard/assemble/?format=wild', marker: 'assemble-title', copyWords: 0, dataWords: 0 },
   { path: '/', marker: 'home-orbit-class__copy', copyWords: 363, dataWords: 433 },
 ];
 
