@@ -32,9 +32,6 @@
     "/standard/archetypes/": {
       "cssGzipBytes": 768
     },
-    "/standard/assemble/": {
-      "cssGzipBytes": 320
-    },
     "/standard/cards/standard/": {
       "cssGzipBytes": 192
     },
