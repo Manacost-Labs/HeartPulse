@@ -67,7 +67,6 @@ export const WEB_VITAL_ROUTE_TEMPLATES = [
   '/reports/meta/[date]/',
   '/standard/',
   '/standard/archetypes/',
-  '/standard/assemble/',
   '/standard/archetypes/[format]/[archetypeSlug]/',
   '/standard/archetypes/wild/',
   '/standard/cards/',

@@ -4,8 +4,10 @@
 BE_229 BE_257 BE_262 BE_553 BE_571 BE_702 BE_740 BE_851`) have the keyword
 «Собирает»: the game offers two donor minions for a random base minion, and the
 player takes one half of a donor (its trigger or its effect) while the other
-half comes from the base. This spec covers the data layer; the UI section is
-HeartPulse#494.
+half comes from the base. This spec covers the data layer and the card page's
+block. The tool page `/standard/assemble/` moved to hs-manacost.ru and is now a
+permanent redirect (`docs/specs/external-page-redirects.md`); its section, picker
+and their client model were removed.
 
 ## Data
 
@@ -57,23 +59,16 @@ missing | ready | error`; ordinary cards send no request).
   «зверя», «дракона»…; «Assemble a minion/mech/beast…»): «Собирает всё, что
   плохо лежит», «Пересобирает существо» and «Disassemble a minion» are not the
   keyword. HSJ marks none of the 13 cards with the mechanic.
-- `assembleOptionsOfBase(base)`: «Лучшие сборки», every donor option by pick rate
-  descending, small samples last.
-- `assembleMeanWinrate(base)` / `assembleWinrateTone(value, base)`: winrate
-  tone against the average of the base's real samples (the thresholds of
-  `cardChoiceWinrateTone`); percent format is `formatChoicePercent`
-  (re-exported from the Assemble model).
-- `bestOfOffered(base, donorA, donorB)` («Мне предложили»): the best of the four
-  variants of two donors by winrate among variants with a real sample; if all
-  are small samples, the best of them with `lowSample: true`; a tie goes to the
-  higher pick rate. `null` when a donor is not in the loaded donors of the base
-  or no variant has a winrate.
+- `assembleBestBase(data)`: the base with the highest winrate among bases with
+  a real sample (`null` without one), named by the card page's block.
 
 ## List (HeartPulse#533)
 
 `GET /api/card-assemble/:format` (two path segments; `/:format/:cardId` is the
-card route) proxies hs-data-api `/v1/hsreplay/assemble/cards?format=` for the
-tool page `/standard/assemble/`. Answer, typed as `CardAssembleListData`:
+card route) proxies hs-data-api `/v1/hsreplay/assemble/cards?format=`. It fed
+the removed tool page and has no in-app reader now; it stays a public API route
+(`config/http-route-manifest.json`) until it is retired on its own. Answer, typed
+as `CardAssembleListData`:
 
 ```json
 {
@@ -103,12 +98,14 @@ tool page `/standard/assemble/`. Answer, typed as `CardAssembleListData`:
 The page of each of the 13 cards (`isAssembleCard(card)`) shows
 `CardAssembleTeaser` (`src/features/CardAssembleTeaser.tsx`), not the full
 section:
-an emblem (the menu icon), the heading «Сборка», one line «Пул N существ ·
+an emblem (`public/menu/icons/standard-assemble-120.webp`, kept for this block
+after the menu item went), the heading «Сборка», one line «Пул N существ ·
 лучшая база — <имя> <винрейт>» and a big button «Открыть инструмент сборки».
 
-- The button is a plain link `/standard/assemble/?card=<id>` (`&format=wild` on
-  `/standard/cards/wild/…`). It is in the server HTML and works without
-  JavaScript; with it the card page navigates softly (`navigatePath`).
+- The button is a plain link to the tool on hs-manacost.ru:
+  `https://hs-manacost.ru/standard/assemble/?card=<id>`, or
+  `?format=wild&card=<id>` on `/standard/cards/wild/…` (`assemblePageHref`).
+  It is in the server HTML and is an ordinary cross-site navigation.
 - The figures come from the same `useCardAssemble(format, cardId, 'top', true)`
   request as before (`?base=top`), so the traffic does not grow. The best base is
   `assembleBestBase(data)`. Until the answer, and on a 404, `not_collected`,
@@ -118,47 +115,3 @@ an emblem (the menu icon), the heading «Сборка», one line «Пул N с�
 - The block is not lazy (its link belongs to the HTML) and brings its own small
   CSS. The lazy `CardAssembleLazy` and its stylesheets are gone from the card
   routes (approval `designer-494-card-assemble.json` removed).
-
-## Section (HeartPulse#494)
-
-The full section lives on the tool page (`docs/specs/assemble-tool.md`):
-`CardAssembleSection` is open to everyone, like «Что берут из Открытия».
-
-- Header: pool size, mean winrate after assembling, the best base by
-  winrate among real samples, and the period.
-- «Что выпало?»: round portraits of the bases, most offered first. The first 24
-  are shown, «Показать всех» opens the rest, a search field appears above 20.
-  A tap loads that base's donors (`base=<dbf>`); the ribbon stays on screen.
-- «Лучшие сборки»: one plate per donor option, ten at first and «Показать
-  все». The base's half is ink, the donor's half a gold marker, a stitched
-  seam between them; screen readers get «От донора»/«От базы» prefixes.
-- «Мне предложили»: two slots and the donors of the base that have HSReplay
-  winrate data. Two chosen give their four builds, the best (`bestOfOffered`)
-  first, glowing and marked «Лучший выбор».
-- `missing` (404) renders nothing; `no_data` or no bases says «Мало данных»;
-  an error keeps a retry button.
-
-## Offered: the full donor pool (HeartPulse#515)
-
-`data.donor_pool_status` and `bases[].donor_pool[]` (hs-data-api#160) pass
-the projection allowlist: `{ state, classDependent, playerClass }` and per
-donor `{ card, hasStats, options }` with exactly two halves (`effect`,
-`trigger`) and their texts. The proxy and its cache are unchanged (no new
-parameters). A pool is only kept when the status is `ok`; a broken,
-missing or empty pool is `null` and the section behaves as before.
-
-- «Мне предложили» offers every donor of the pool, donors with statistics
-  first, then those that never met the base (`hasStats: false`), marked «не
-  встречался в играх». Search and the «Показать всех» grid are the same.
-- Donors without statistics can be chosen; their two texts show «Нет данных»
-  and no percentages or bars. «Лучший выбор» only compares variants with
-  statistics. If neither donor has statistics, the section says so in words
-  and in the `aria-live` region, and shows the four texts.
-- The pool of the neutral F3TCH3R depends on the player's class
-  (`classDependent`). «За какой класс играете?» (11 class crests) filters
-  the base ribbon (the class's bases and neutral ones) and the donors
-  (the class and neutral ones); without a class «Мне предложили» asks for
-  one. The filter is client side. Class cards (BE_702) and Raj (BE_004) show
-  the pool as the API sent it.
-- `mismatch`, `unavailable` or no pool: only donors with winrate data, as
-  in HeartPulse#494, and no class choice.

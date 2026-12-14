@@ -21,7 +21,6 @@ const SHOTS = [
     ready: ['Статистика', 'Изменения по патчам'],
     desktop: { ...DESKTOP, height: 1500 },
   },
-  { name: 'assemble', path: '/standard/assemble/', ready: ['Данные HSReplay', 'Пул '] },
 ];
 
 await mkdir(outputDirectory, { recursive: true });

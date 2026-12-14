@@ -3,12 +3,8 @@ import { readFileSync } from 'node:fs';
 import express from 'express';
 import { createCardAssembleRouter, projectCardAssemble, projectCardAssembleList, type CardAssembleListPayload } from '../server/modules/constructedCards/public.js';
 import {
-  assembleFullText, assembleMeanWinrate, assembleOptionsOfBase, assembleWinrateTone, bestOfOffered, isAssembleCard,
-  type AssembleBase, type AssembleDonor, type AssembleOption, type CardAssembleData, type CardAssembleListData,
+  assembleBestBase, isAssembleCard, type AssembleBase, type CardAssembleData, type CardAssembleListData,
 } from '../src/modules/constructedCards/model/cardAssemble.js';
-import {
-  assembleBasesForClass, assembleClassDependent, assembleOfferedDonors, assembleOfferedVariants,
-} from '../src/modules/constructedCards/model/cardAssemblePool.js';
 
 // Contract fixture of hs-data-api #136 (`/v1/hsreplay/assemble`, F3TCH3R): shape per the contract, numbers illustrative except Cairne's.
 const CONTRACT = JSON.parse(readFileSync(new URL('./fixtures/card-assemble-contract-be044.json', import.meta.url), 'utf8'));
@@ -36,7 +32,6 @@ assert.deepEqual(cairne.options[0], {
   text: { trigger: 'В конце вашего хода', effect: 'призывает Бейна Кровавое Копыто 5/5.', locale: 'ru' },
   pickRate: 84.3, winRate: 69.5, picks: 398, lowSample: false, undervalued: false,
 });
-assert.equal(assembleFullText(cairne.options[0].text), 'В конце вашего хода призывает Бейна Кровавое Копыто 5/5.');
 assert.equal(cairne.options[1].lowSample, true);
 // `text.ru: null` falls back to English, flagged by the locale.
 const duck = projected.bases[0].donors![2];
@@ -278,68 +273,13 @@ assert.equal(isAssembleCard({ text: { ru: '<b>Собирательство</b> 2
 assert.equal(isAssembleCard({ text: { ru: '<b>Боевой клич:</b> наносит 2 ед. урона.', en: null }, mechanics: ['BATTLECRY'] }), false);
 assert.equal(isAssembleCard(null), false);
 
-// «Лучшие сборки»: by pick rate, small samples last.
+// The card page's block names the best base: the highest winrate among real samples, none without one.
 const base = projected.bases[0] as AssembleBase;
-const flat = assembleOptionsOfBase(base).map(item => `${item.donor.card.cardId}:${item.option.half}`);
-assert.deepEqual(flat, [
-  'CORE_EX1_110:effect', 'JAIL_007:effect', 'EDR_492:effect', 'BE_550:trigger', 'BE_550:effect', 'JAIL_007:trigger',
-  'EDR_492:trigger', 'CORE_EX1_110:trigger',
-]);
-assert.deepEqual(assembleOptionsOfBase(projected.bases[1]), [], 'donors not loaded');
-
-// Winrate tone against the base's own average of real samples.
-const mean = assembleMeanWinrate(base);
-assert.equal(Math.round((mean ?? 0) * 100) / 100, 54.5);
-assert.equal(assembleWinrateTone(69.5, base), 'positive');
-assert.equal(assembleWinrateTone(47, base), 'negative');
-assert.equal(assembleWinrateTone(54, base), 'neutral');
-assert.equal(assembleWinrateTone(null, base), 'neutral');
-assert.equal(assembleMeanWinrate(projected.bases[1]), null);
-
-// «Мне предложили»: the best of the four variants of two donors.
-const offered = bestOfOffered(base, 'CORE_EX1_110', 'JAIL_007');
-assert.ok(offered);
-assert.equal(offered.variants.length, 4);
-assert.equal(offered.best.donor.card.cardId, 'CORE_EX1_110');
-assert.equal(offered.best.option.half, 'effect');
-assert.equal(assembleFullText(offered.best.option.text), 'В конце вашего хода призывает Бейна Кровавое Копыто 5/5.');
-assert.equal(offered.lowSample, false);
-assert.equal(bestOfOffered(base, base.donors![0], base.donors![1])?.best.option.winRate, 69.5, 'donor objects work too');
-assert.equal(bestOfOffered(base, 'CORE_EX1_110', 'CORE_EX1_110'), null, 'one donor twice is not a pair');
-assert.equal(bestOfOffered(base, 'CORE_EX1_110', 'NO_SUCH_DONOR'), null);
-assert.equal(bestOfOffered(projected.bases[1], 'CORE_EX1_110', 'JAIL_007'), null, 'donors not loaded');
-// A low-sample variant with the top winrate does not win while a real sample exists.
-const solidWins = bestOfOffered(base, 'EDR_492', 'BE_550');
-assert.equal(solidWins?.best.donor.card.cardId, 'EDR_492');
-assert.equal(solidWins?.best.option.winRate, 54.1);
-
-const option = (half: 'effect' | 'trigger', winRate: number | null, pickRate: number | null, lowSample: boolean): AssembleOption => ({
-  half, text: null, winRate, pickRate, picks: null, lowSample, undervalued: false,
-});
-const donorOf = (cardId: string, options: AssembleOption[]): AssembleDonor => ({
-  card: { cardId, dbfId: 1, name: cardId, cost: null, cardClass: null, rarity: null },
-  offerRate: null, pickRate: null, winRate: null, picks: null, lowSample: false, options,
-});
-const baseOf = (donors: AssembleDonor[]): AssembleBase => ({ ...base, donors });
-// All small samples: the best winrate, flagged.
-const weak = baseOf([
-  donorOf('A_ONE', [option('effect', 60, 5, true), option('trigger', 52, 4, true)]),
-  donorOf('B_TWO', [option('effect', 58, 9, true), option('trigger', 41, 1, true)]),
-]);
-const weakBest = bestOfOffered(weak, 'A_ONE', 'B_TWO');
-assert.equal(weakBest?.lowSample, true);
-assert.equal(weakBest?.best.donor.card.cardId, 'A_ONE');
-assert.equal(weakBest?.best.option.winRate, 60);
-// A tie in winrate goes to the higher pick rate.
-const tie = baseOf([
-  donorOf('A_ONE', [option('effect', 55, 20, false), option('trigger', 50, 4, false)]),
-  donorOf('B_TWO', [option('effect', 55, 31, false), option('trigger', 50, 1, false)]),
-]);
-assert.equal(bestOfOffered(tie, 'A_ONE', 'B_TWO')?.best.donor.card.cardId, 'B_TWO');
-assert.equal(bestOfOffered(tie, 'B_TWO', 'A_ONE')?.best.donor.card.cardId, 'B_TWO', 'order of the pair does not matter');
-// No winrate anywhere: nothing to recommend.
-const blank = baseOf([donorOf('A_ONE', [option('effect', null, 5, false)]), donorOf('B_TWO', [option('effect', null, 5, false)])]);
-assert.equal(bestOfOffered(blank, 'A_ONE', 'B_TWO'), null);
+const baseWith = (cardId: string, winRate: number | null, lowSample: boolean): AssembleBase => ({ ...base, card: { ...base.card, cardId }, winRate, lowSample });
+const assembled = (bases: AssembleBase[]) => ({ ...projected, bases }) as unknown as CardAssembleData;
+assert.equal(assembleBestBase(assembled([baseWith('A', 51, false), baseWith('B', 70, true), baseWith('C', 55, false)]))?.card.cardId, 'C');
+assert.equal(assembleBestBase(assembled([baseWith('A', 70, true), baseWith('B', null, false)])), null);
+assert.equal(assembleBestBase(assembled([])), null);
 
 // Full donor pool of hs-data-api #160/#161: `bases[].donor_pool[]` and `data.donor_pool_status`.
 const poolCard = (id: string, dbf: number, cardClass: string, name = id) => ({ card_id: id, dbf_id: dbf, name, name_ru: name, card_class: cardClass, cost: 4, type: 'MINION', rarity: 'COMMON' });
@@ -389,31 +329,6 @@ assert.equal(projectCardAssemble(poolBody('ok', Array.from({ length: 801 }, (_, 
 const state = projectCardAssemble(poolBody('weird', poolRows));
 assert.equal(state?.donorPoolStatus, null);
 assert.equal(state?.bases[0].donorPool, null);
-
-// Model: the pool of the chosen class and neutral donors, with statistics first.
-const poolData = projectCardAssemble(poolBody('ok', poolRows)) as unknown as CardAssembleData;
-const poolBase = poolData.bases[0] as CardAssembleData['bases'][number];
-assert.equal(assembleClassDependent(poolData), true);
-assert.deepEqual(assembleOfferedDonors(poolData, poolBase, null), [], 'the class is needed first');
-const mage = assembleOfferedDonors(poolData, poolBase, 'MAGE');
-assert.deepEqual(mage.map(donor => [donor.card.cardId, donor.noStats === true]), [['CORE_EX1_110', false], ['MAGE_ONE', true], ['NEUTRAL_TWO', true]]);
-const bare = mage[1];
-assert.equal(bare?.options.every(option => option.winRate === null && option.pickRate === null), true);
-assert.equal(bare?.options[0]?.text?.effect, 'эффект MAGE_ONE');
-// A class card (not class dependent) keeps every donor of its pool.
-const fixed = projectCardAssemble(poolBody('ok', poolRows, false)) as unknown as CardAssembleData;
-assert.equal(assembleOfferedDonors(fixed, fixed.bases[0] as CardAssembleData['bases'][number], null).length, 4);
-// No pool: the donors with winrate data, as before.
-const mismatch = projectCardAssemble(poolBody('mismatch', poolRows)) as unknown as CardAssembleData;
-assert.equal(assembleClassDependent(mismatch), false);
-assert.ok(assembleOfferedDonors(mismatch, mismatch.bases[0] as CardAssembleData['bases'][number], null).every(donor => !donor.noStats));
-// Variants: four, those without percentages last.
-const [first, second] = [mage[0], mage[1]];
-assert.deepEqual(assembleOfferedVariants(first as never, second as never).map(variant => variant.donor.card.cardId), ['CORE_EX1_110', 'CORE_EX1_110', 'MAGE_ONE', 'MAGE_ONE']);
-// Bases of a class: its own and neutral ones; all without a class.
-const bases = [{ card: { cardClass: 'MAGE' } }, { card: { cardClass: 'ROGUE' } }, { card: { cardClass: 'NEUTRAL' } }] as never[];
-assert.equal(assembleBasesForClass(bases, 'MAGE').length, 2);
-assert.equal(assembleBasesForClass(bases, null).length, 3);
 
 // Stale-while-revalidate: an expired answer is served at once, renewed in the background by one read per key, and a failed renewal keeps it.
 {

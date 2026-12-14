@@ -13,7 +13,7 @@ type PathParameterConstraint = {
 type PublicRoutePolicy = {
   id: string;
   pattern: string;
-  kind: 'static' | 'listing' | 'detail' | 'redirect' | 'legacy' | 'fallback';
+  kind: 'static' | 'listing' | 'detail' | 'redirect' | 'external-redirect' | 'legacy' | 'fallback';
   indexPolicy: PublicIndexPolicy;
   canonicalPolicy: PublicCanonicalPolicy;
   pathParameters?: Record<string, PathParameterConstraint>;

@@ -41,7 +41,7 @@ export const PUBLIC_DOCUMENT_SOURCES = [
   '/:family(cosmetics|guides-archive|heroes|library)/:path*/',
   '/reports/meta/:path*/',
   '/tierlist/:class/',
-  '/standard/:section(archetypes|assemble|cards|decks|fun-decks|matchups|meta|patches|radar|vicious-gold)/:path*/',
+  '/standard/:section(archetypes|cards|decks|fun-decks|matchups|meta|patches|radar|vicious-gold)/:path*/',
 ];
 
 /** `headers()` entries of `next.config.mjs`. */
