@@ -5,6 +5,7 @@ import { count, decimal, instantDateLabel, mmrLabel, percent, periodLabel, repor
 import { pluralRu } from '@/src/shared/text/pluralRu';
 import { ArchetypeName } from './MetaReportStandard';
 
+/** Arena and Battlegrounds moved to hs-manacost.ru: the live link of their sections leads there. */
 function Note({ section, href, live }: { section: ReportSection<unknown>; href: string; live: string }) {
   return <p className="meta-report__note">{sectionNote(section)}. <a href={href}>{live}</a></p>;
 }
@@ -65,7 +66,7 @@ export function MetaReportArena({ view, section }: { view: ArenaView | null; sec
       Мало данных (меньше {REPORT_MIN_ARENA_SAMPLE} {unit}), без места в рейтинге:{' '}
       {view.lowSample.map(item => `${item.name} (${count(item.sample)})`).join(', ')}.
     </p> : null}
-    <Note section={section} href="/classes/" live="Классы Арены сейчас" />
+    <Note section={section} href="https://hs-manacost.ru/arena/class-tier-list/" live="Классы Арены сейчас" />
   </section>;
 }
 
@@ -77,12 +78,12 @@ export function MetaReportHeroes({ heroes, section, mmr }: { heroes: ReportHero[
     <p>Одиночная игра{rating ? `, рейтинг «${rating}»` : ''}, по среднему месту</p>
     <ol className="meta-report__list">
       {heroes.map(hero => <li key={hero.dbfId}>
-        <a href={`/heroes/${hero.dbfId}/`}>{hero.name}</a>
+        {hero.name}
         {` — ${hero.tier ? `тир ${hero.tier}, ` : ''}среднее место ${hero.avgPlacement === null ? '—' : decimal(hero.avgPlacement, 2)}`}
         {`, топ-4 ${percent(hero.top4Rate)}`}
       </li>)}
     </ol>
-    <Note section={section} href="/heroes/" live="Герои сейчас" />
+    <Note section={section} href="https://hs-manacost.ru/battleground/heroes/" live="Герои сейчас" />
   </section>;
 }
 

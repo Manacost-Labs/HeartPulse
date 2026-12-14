@@ -15,8 +15,7 @@ if (!chromiumPath) throw new Error('Chromium/Chrome executable is required for t
 // Closing a lightbox flickered on desktop: the page scroll lock hid the classic
 // scrollbar, so the page reflowed 15 px wider under the dialog and jumped back
 // on the frame it closed, and the sticky search header, carried away with the
-// fixed body, popped back in. The hero media lightbox also vanished in one
-// frame instead of fading out. Every frame from the press to well after the
+// fixed body, popped back in. Every frame from the press to well after the
 // close is sampled here; Chrome is launched with real (not hidden) scrollbars.
 let storybook;
 let browser;
@@ -117,80 +116,3 @@ for (const [name, viewport] of [
     assert.equal(afterClose.viewportWidth, baseline.viewportWidth);
   });
 }
-
-/**
- * The opacity of the hero media lightbox on every frame after Escape, until it
- * has been gone a while, and the CSS transition that fades it out. A busy
- * runner renders few, late frames: the CPU is slowed down for the close, as on
- * CI, where a close timed from the key press unmounted the lightbox while it
- * was still a fifth visible. The frames can then skip the whole 200 ms fade,
- * so the fade is read from the transition itself: when it started on the
- * document timeline, how long it runs, and when the lightbox left the page.
- */
-async function heroLightboxClose({ reducedMotion }) {
-  const page = await browser.newPage();
-  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
-  if (reducedMotion) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
-  await openStory(page, storybook.storyUrl('battlegrounds-hero-detail--navigable-detail'));
-  // The detail renders again once its statistics arrive; press the settled card.
-  await page.waitForSelector('[role="tablist"][aria-label="Статистика героя"]');
-  await page.waitForSelector('.bg-hero-action-card', { visible: true });
-  await page.click('.bg-hero-action-card');
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.bg-hero-media-lightbox')).opacity === '1');
-  const cdp = await page.createCDPSession();
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
-  const { opacities, fade } = await page.evaluate(() => new Promise(resolve => {
-    const lightbox = document.querySelector('.bg-hero-media-lightbox');
-    const samples = [];
-    let goneFor = 0;
-    let transition = null;
-    const fade = { start: null, duration: null, to: null, removedAt: null };
-    // Read while the transition runs: removing the lightbox cancels it.
-    const readFade = () => {
-      transition ??= lightbox.getAnimations().find(animation => animation.transitionProperty === 'opacity') ?? null;
-      if (!transition || fade.start !== null || transition.startTime === null) return;
-      fade.start = transition.startTime;
-      fade.duration = transition.effect.getComputedTiming().duration;
-      fade.to = Number(transition.effect.getKeyframes().at(-1)?.opacity);
-    };
-    const removal = new MutationObserver(() => {
-      if (lightbox.isConnected) return;
-      fade.removedAt = performance.now();
-      readFade();
-      removal.disconnect();
-    });
-    removal.observe(document.body, { childList: true, subtree: true });
-    lightbox.addEventListener('transitionstart', readFade);
-    const sample = () => {
-      const current = document.querySelector('.bg-hero-media-lightbox');
-      if (current) readFade();
-      samples.push(current ? Number(getComputedStyle(current).opacity) : null);
-      goneFor = current ? 0 : goneFor + 1;
-      if (goneFor < 5 && samples.length < 300) requestAnimationFrame(sample);
-      else resolve({ opacities: samples, fade });
-    };
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    requestAnimationFrame(sample);
-  }));
-  const bodyLocked = await page.evaluate(() => document.body.style.position);
-  await page.close();
-  return { opacities, fade, bodyLocked };
-}
-
-test('the hero media lightbox fades out before it unmounts', async () => {
-  const { opacities, fade, bodyLocked } = await heroLightboxClose({ reducedMotion: false });
-  const detail = `frames ${opacities.join(', ')}; transition ${JSON.stringify(fade)}`;
-  assert.ok(fade.start !== null && fade.duration >= 150 && fade.to === 0,
-    `the lightbox must fade out over a visible transition instead of vanishing: ${detail}`);
-  assert.ok(fade.removedAt !== null && fade.removedAt >= fade.start + fade.duration,
-    `the lightbox unmounts only once its fade has run to the end: ${detail}`);
-  const shown = opacities.filter(opacity => opacity !== null);
-  assert.ok(shown.every((opacity, index) => index === 0 || opacity <= shown[index - 1] + 0.001), `the fade must only fall: ${shown.join(', ')}`);
-  assert.equal(bodyLocked, '', 'the page scroll lock is released');
-});
-
-test('under reduced motion the hero media lightbox closes at once', async () => {
-  const { opacities } = await heroLightboxClose({ reducedMotion: true });
-  const closedAt = opacities.indexOf(null);
-  assert.ok(closedAt >= 0 && closedAt <= 3, `the lightbox must close within a few frames: ${opacities.join(', ')}`);
-});

@@ -80,25 +80,6 @@ function guideDetail(variant) {
   return { ...guideItem(0, variant), keywords: null, replyCount: 3, contentHtml, fallbackText: '', sourceUrl: null };
 }
 
-const ARENA_CLASSES = [
-  // The ids /api/winrates returns (server/data/winrates.json); each one has a class icon.
-  ['mage', 'Маг', '#2b5c85'], ['demon-hunter', 'Охотник на демонов', '#556d24'], ['death-knight', 'Рыцарь смерти', '#1f252d'],
-  ['druid', 'Друид', '#8b4d25'], ['hunter', 'Охотник', '#3f792f'], ['paladin', 'Паладин', '#a77816'],
-  ['priest', 'Жрец', '#6e6862'], ['rogue', 'Разбойник', '#55545b'], ['shaman', 'Шаман', '#2f4f8f'],
-  ['warlock', 'Чернокнижник', '#6a3f8c'], ['warrior', 'Воин', '#8f2f2f'],
-];
-
-const TIER_SECTIONS = [...ARENA_CLASSES.map(([id, name]) => [id, name]), ['any', 'Нейтральные']];
-function tierList() {
-  const cards = ['S', 'A'].flatMap(tier => Array.from({ length: 12 }, (_, index) => ({
-    cardId: `TIER_${tier}_${index + 1}`, name: `Карта ${tier}${index + 1}`, score: tier === 'S' ? 90 : 80, rarity: 'common', classKey: 'any' })));
-  return { source: 'hsreplay.net', updatedAt: NOW,
-    sections: TIER_SECTIONS.map(([id, name]) => ({ id, name, color: '#745133', textDark: true, totalCards: cards.length, tiers: [
-      { tier: 'S', label: 'Отлично', description: '', cards: cards.slice(0, 12) },
-      { tier: 'A', label: 'Хорошо', description: '', cards: cards.slice(12) }] })),
-    cards: Object.fromEntries(cards.map(card => [card.cardId, { cost: 3, type: 'MINION', imageHa: '', imageRu: media(512, 776, card.cardId) }])) };
-}
-
 const json = body => ({ body });
 
 const COSMETICS_DETAIL_PARTS = [
@@ -208,32 +189,4 @@ export const SKELETON_ROUTES = [
       { name: 'card 1 cover', skeleton: '.guide-archive-card-skeleton .guide-archive-card-media', loaded: 'a.guide-archive-card .guide-archive-card-media', check: 'fixed', top: false },
     ],
   },
-  {
-    // «Охотник на демонов» (second) wraps in the 10rem name column from 640 px; its row stays 68 px.
-    id: 'arena-classes', path: '/classes/',
-    respond: url => url.pathname === '/api/winrates' ? json({ source: 'hsreplay', updatedAt: NOW,
-      classes: ARENA_CLASSES.map(([id, name, color], index) => ({ id, name, color, winrate: 55 - index * 0.8, games: 12000 - index * 300 })) }) : undefined,
-    hold: (url, { browser }) => browser && url.pathname === '/api/winrates',
-    skeleton: '.arena-classes-loading', loaded: 'ol.arena-classes-board .arena-class-row',
-    parts: [
-      { name: 'board', skeleton: '.arena-classes-loading', loaded: 'ol.arena-classes-board', check: 'fixed' },
-      ...[0, 1, 2].map(index => ({ name: `row ${index + 1}`, index, check: 'fixed',
-        skeleton: '.arena-classes-loading .arena-class-row', loaded: 'ol.arena-classes-board .arena-class-row' })),
-    ],
-  },
-  {
-    id: 'arena-tierlist', path: '/tierlist/',
-    respond: url => url.pathname === '/api/tierlist' ? json(tierList()) : undefined,
-    hold: (url, { browser }) => browser && url.pathname === '/api/tierlist',
-    skeleton: '.tierlist-skeleton .tierlist-card-grid', loaded: '.tierlist-card-grid .hs-tier-card',
-    parts: [
-      { name: 'controls', skeleton: '.tierlist-skeleton .arena-tier-controls', loaded: '.arena-tier-controls', check: 'fixed' },
-      ...[0, 1].map(index => ({ name: `tier ${index + 1}`, index, check: 'fixed',
-        skeleton: '.tierlist-skeleton .tierlist-group', loaded: '.tierlist-groups > .tierlist-group' })),
-      { name: 'card 1', skeleton: '.tierlist-skeleton-cell', loaded: '.tierlist-card-grid > .anim-scale-in', check: 'fixed' },
-    ],
-  },
-  // `/legendaries/` has no client list fetch to hold: the open groups arrive in the
-  // server HTML from /api/legendaries/public (#437/#438), and subscriber metrics fill
-  // in without swapping the list, so the route has no loading skeleton to measure.
 ];

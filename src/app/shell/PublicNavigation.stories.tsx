@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { ARENA_TABS, COMMUNITY_TABS, WILD_TABS, modeOfTab, type TabId } from '../routing/navigationRoutes';
+import { COMMUNITY_TABS, WILD_TABS, modeOfTab, type TabId } from '../routing/navigationRoutes';
 import type { MenuItemId } from '../routing/navigationPlace';
 import '../../parchment-theme.css';
 import { PublicNavigation } from './PublicNavigation';
@@ -51,7 +51,6 @@ function PublicNavigationPreview({
       compact={compact}
       badges={badges}
       onToggleCompact={() => setCompact(value => !value)}
-      visibleArenaTabs={ARENA_TABS}
       visibleCommunityTabs={COMMUNITY_TABS}
       appIsContestAdmin={false}
       wantsLogin={false}
@@ -94,15 +93,8 @@ export const DesktopCurrentPage: Story = {
 
 export const MobileDrawer: Story = {
   args: {
-    activeTab: 'bg-heroes',
+    activeTab: 'articles',
     mobileMenuOpen: true,
-  },
-};
-
-export const BattlegroundsMode: Story = {
-  args: {
-    activeTab: 'bg-strategies',
-    mobileMenuOpen: false,
   },
 };
 
@@ -118,19 +110,19 @@ export const NewPatchBadge: Story = {
 
 export const CompactRail: Story = {
   args: {
-    activeTab: 'tierlist',
+    activeTab: 'standard-matchups',
     mobileMenuOpen: false,
     compact: true,
     badges: patchBadge,
   },
   play: async ({ canvasElement }) => {
     const sidebar = within(canvasElement.querySelector('.arena-sidebar') as HTMLElement);
-    const tierList = canvasElement.querySelector<HTMLAnchorElement>('.arena-sidebar a[href="/tierlist/"]');
-    if (!tierList) throw new Error('Arena tier-list link is missing');
-    await expect(sidebar.getByRole('link', { name: 'Тир-лист', current: 'page' })).toBe(tierList);
-    await userEvent.hover(tierList);
+    const matchups = canvasElement.querySelector<HTMLAnchorElement>('.arena-sidebar .hp-nav-list[data-for="standard"] a[href="/standard/matchups/"]');
+    if (!matchups) throw new Error('Standard matchups link is missing');
+    await expect(sidebar.getByRole('link', { name: 'Матчапы', current: 'page' })).toBe(matchups);
+    await userEvent.hover(matchups);
     const tooltip = canvasElement.querySelector('.arena-nav-tooltip');
-    await waitFor(() => expect(tooltip).toHaveTextContent('Тир-лист · Арена'));
+    await waitFor(() => expect(tooltip).toHaveTextContent('Матчапы · Стандарт'));
     await userEvent.click(sidebar.getByRole('button', { name: 'Развернуть меню' }));
     await expect(sidebar.getByRole('button', { name: 'Свернуть меню' })).toHaveAttribute('aria-pressed', 'false');
   },
@@ -151,7 +143,7 @@ export const ModePanel: Story = {
     await userEvent.click(button);
     const panel = canvasElement.querySelector('.arena-sidebar details.hp-mode') as HTMLDetailsElement;
     await expect(panel.open).toBe(true);
-    await expect(canvasElement.querySelectorAll('.arena-sidebar [data-mode-card]')).toHaveLength(5);
+    await expect(canvasElement.querySelectorAll('.arena-sidebar [data-mode-card]')).toHaveLength(3);
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(panel.open).toBe(false));
     await expect(button).toHaveFocus();

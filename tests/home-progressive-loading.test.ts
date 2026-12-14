@@ -13,21 +13,11 @@ assert.match(
 assert.match(homeSource, /<DeferredHomeSection label="Подборка статей" fallback=\{<HomeLatestArticlesSkeleton \/>\} eager=\{serverArticles\}>/,
   'Next can include latest articles in server HTML without changing legacy lazy loading');
 
-// The two directories are static links and text. A placeholder
-// a third of their height shifted the page when they mounted, and the
-// page index linked to headings that did not exist yet, so they render in
-// the document like any other section.
-for (const label of ['Поля сражений', 'Арена']) {
-  assert.doesNotMatch(homeSource, new RegExp(`<DeferredHomeSection label="${label}"`),
-    `${label} renders with the page instead of behind a placeholder`);
+// The Arena and Battlegrounds directories moved to hs-manacost.ru with their pages.
+for (const name of ['HomeArenaDirectory', 'HomeBattlegrounds']) {
+  assert.doesNotMatch(homeSource, new RegExp(`\\b${name}\\b`), `${name} is gone from the home page`);
 }
-assert.match(homeSource, /^import HomeArenaDirectory from '\.\/HomeArenaDirectory';$/m);
-assert.match(homeSource, /^import HomeBattlegrounds from '\.\/HomeBattlegrounds';$/m);
-assert.doesNotMatch(homeSource, /React\.lazy\(\(\) => import\('\.\/Home(ArenaDirectory|Battlegrounds)'\)\)/,
-  'a lazy section would leave its stylesheet out of the document');
-for (const anchor of ['home-articles-heading', 'home-bg-heading', 'home-arena-directory-heading']) {
-  assert.match(homeSource, new RegExp(`href="#${anchor}"`), `the page index links to #${anchor}`);
-}
+assert.match(homeSource, /href="#home-articles-heading"/, 'the page index links to #home-articles-heading');
 // The deferred articles section waits behind its own fitted skeleton, which
 // loads eagerly with the section stylesheet, not behind a generic 18 rem panel.
 assert.match(homeSource, /<React\.Suspense fallback=\{<HomeLatestArticlesSkeleton \/>\}>/,

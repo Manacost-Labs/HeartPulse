@@ -165,15 +165,3 @@ export function cosmeticDescription(item: {
   const facts = [item.className ?? 'класс не указан', item.rarity ?? 'редкость не указана'].join(', ');
   return fitMetaDescription(`Скин героя «${item.name}»: ${facts}${item.id ? `, ID ${item.id}` : ''}. Анимация, полный арт и звуковые дорожки.`);
 }
-
-/** «Хромакрылая тень — существо Полей сражений | HearthPulse»; an archive card says so in brackets. */
-export function battlegroundCardTitle(card: { name: string; type: string; archive?: boolean }): string {
-  const noun = card.type.toLowerCase();
-  const tail = card.archive ? ' (архив)' : '';
-  return fitTitleLadder([
-    `${card.name} — ${noun} Полей сражений${tail}${BRAND}`,
-    `${card.name} — ${noun} Полей сражений${tail}`,
-    `${card.name} — ${noun}${tail}`,
-    card.name,
-  ]);
-}

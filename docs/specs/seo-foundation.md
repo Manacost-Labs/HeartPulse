@@ -235,9 +235,11 @@ are cache busters (card image `?v=`) or upstream sync stamps (cosmetics
   Прогрев после деплоя проверяет и динамические страницы с данными
   (`scripts/lib/post-deploy-data-pages.mjs`: перечень и признак данных в HTML).
 
-Что держит правило тестами: `tests/tierlist-public.test.ts`
+Что держало правило тестами: `tests/tierlist-public.test.ts`
 (проекция, маршрут, JSON-LD, мутация) и `tests/next-tierlist-public.test.mjs`
-(собранная страница: HTML, RSC-payload и JSON-LD, браузер). Фикстура
+(собранная страница: HTML, RSC-payload и JSON-LD, браузер); оба теста ушли
+вместе со страницей, когда Арена переехала на hs-manacost.ru (2026-12-14).
+Прогрев после деплоя проверяет `tests/next-data-pages-warm-up.test.mjs`. Фикстура
 `tests/helpers/tierlistPublicFixture.ts` даёт каждому платному показателю
 уникальное значение (метки `mulliganWinrate: 58.765`, `arenaSmithRank: 4242`,
 `winrate: 55.5555`, который гость видит как 55,6); тест падает, если любое
@@ -299,11 +301,12 @@ are cache busters (card image `?v=`) or upstream sync stamps (cosmetics
   данных (`legendary-group-card`, `battleground-hero-card`), а не пустую
   копию сборки.
 
-Тесты: `tests/classes-public-teaser.test.ts` (проекция, маршрут, JSON-LD) и
-`tests/next-classes-teaser.test.mjs` (собранная страница: HTML, RSC-payload,
-JSON-LD). Фикстура `tests/helpers/classesTeaserFixture.ts` даёт винрейтам с
-лишними знаками, победам, долям и разбивкам уникальные значения; тест падает,
-если любое из них найдено в выводе.
+Тесты (ушли вместе со страницей `/classes/` при переезде Арены на
+hs-manacost.ru, 2026-12-14): `tests/classes-public-teaser.test.ts` (проекция,
+маршрут, JSON-LD) и `tests/next-classes-teaser.test.mjs` (собранная страница:
+HTML, RSC-payload, JSON-LD). Фикстура `tests/helpers/classesTeaserFixture.ts`
+даёт винрейтам с лишними знаками, победам, долям и разбивкам уникальные
+значения; тест падает, если любое из них найдено в выводе.
 
 ## Бюджет открытых JSON API
 

@@ -217,22 +217,16 @@ test('repository catalog is valid and covers every current module directory', ()
   const catalog = JSON.parse(readFileSync('config/architecture-catalog.json', 'utf8'));
   const summary = validateArchitectureCatalog(catalog, process.cwd());
   assert.ok(summary.modules >= 10);
-  assert.ok(summary.legacy >= 5);
+  assert.ok(summary.legacy >= 1);
   assert.equal(summary.physicalModuleDirectories, summary.modules);
 
   assert.equal(findModuleForFile(catalog, 'server/index.ts')?.name, 'legacy-server-composition');
-  assert.equal(
-    findModuleForFile(catalog, 'src/features/DeferredRoutes.tsx')?.name,
-    'legacy-frontend-deferred-routes-host',
-  );
   assert.deepEqual(
     findRouteOwners(catalog, 'FRONTEND', '/articles').map(entry => entry.name),
     ['frontend-articles'],
   );
-  assert.deepEqual(
-    findRouteOwners(catalog, 'FRONTEND', '/heroes/123').map(entry => entry.name),
-    ['legacy-frontend-battlegrounds-data'],
-  );
+  // Battlegrounds and Arena moved to hs-manacost.ru: no frontend module owns their old paths.
+  assert.deepEqual(findRouteOwners(catalog, 'FRONTEND', '/heroes/123').map(entry => entry.name), []);
 
   const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
   const readme = readFileSync('README.md', 'utf8');

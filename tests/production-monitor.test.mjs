@@ -72,8 +72,6 @@ const sitemapWildCardIds = Array.from(
   { length: 500 },
   (_value, index) => `MONITOR_WILD_${String(index + 1).padStart(4, '0')}`,
 );
-const sitemapMinionIds = Array.from({ length: 500 }, (_value, index) => 10_000 + index);
-const sitemapHeroIds = Array.from({ length: 80 }, (_value, index) => 30_000 + index);
 const sitemapCosmeticIds = Array.from({ length: 500 }, (_value, index) => `HERO_${index + 1}`);
 const sitemapGuideSlugs = Array.from({ length: 500 }, (_value, index) => `guide-${index + 1}`);
 // The archetype segment holds about 78 Standard and 48 Wild URLs on real data; 40 + 2 is enough to tell the five samples apart.
@@ -271,8 +269,6 @@ const server = http.createServer((req, res) => {
       `${origin}/sitemaps/static.xml`,
       `${origin}/sitemaps/standard-cards.xml`,
       `${origin}/sitemaps/wild-cards.xml`,
-      `${origin}/sitemaps/battleground-minions.xml`,
-      `${origin}/sitemaps/battleground-heroes.xml`,
       `${origin}/sitemaps/cosmetics.xml`,
       `${origin}/sitemaps/guides-archive.xml`,
       ...(seoFailure === 'index-without-archetypes' ? [] : [`${origin}/sitemaps/archetypes.xml`]),
@@ -333,10 +329,6 @@ const server = http.createServer((req, res) => {
     '/sitemaps/wild-cards.xml': sitemapWildCardIds.map(cardId => (
       `${origin}/standard/cards/wild/${encodeURIComponent(cardId)}/`
     )),
-    '/sitemaps/battleground-minions.xml': sitemapMinionIds.map(dbfId => (
-      `${origin}/library/minions/monitor-minion-${dbfId}/`
-    )),
-    '/sitemaps/battleground-heroes.xml': sitemapHeroIds.map(dbfId => `${origin}/heroes/${dbfId}/`),
     '/sitemaps/cosmetics.xml': sitemapCosmeticIds.map(cardId => `${origin}/cosmetics/heroes/${cardId}/`),
     '/sitemaps/guides-archive.xml': sitemapGuideSlugs.map(slug => `${origin}/guides-archive/${slug}/`),
     '/sitemaps/archetypes.xml': [
@@ -405,16 +397,6 @@ const server = http.createServer((req, res) => {
     }));
     return;
   }
-  const battlegroundCardMatch = requestUrl.pathname.match(
-    /^\/library\/(minions|spells)\/monitor-(?:minion|spell)-(\d+)\/$/,
-  );
-  if (battlegroundCardMatch) {
-    const dbfId = battlegroundCardMatch[2];
-    const canonical = `${origin}${requestUrl.pathname}`;
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'index, follow' });
-    res.end(cardHtml(origin, dbfId, { canonical }));
-    return;
-  }
   const archetypeMatch = requestUrl.pathname.match(/^\/standard\/archetypes\/(?:standard|wild)\/(monitor-deck-\d{2})\/$/);
   if (archetypeMatch) {
     const slug = archetypeMatch[1];
@@ -476,18 +458,6 @@ const server = http.createServer((req, res) => {
     res.end(`<!doctype html><html><head><meta name="robots" content="index, follow"><link rel="canonical" href="${canonical}"></head><body><main><h1>${editorialMatch[1]}</h1></main></body></html>`);
     return;
   }
-  const heroMatch = requestUrl.pathname.match(/^\/heroes\/(\d+)\/$/);
-  if (heroMatch) {
-    const dbfId = heroMatch[1];
-    const canonical = `${origin}${requestUrl.pathname}`;
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'index, follow' });
-    res.end(cardHtml(origin, dbfId, {
-      canonical,
-      identityFragment: 'hero',
-      ...(seoFailure === 'hero-deck-code' ? { privatePayload: OPEN_DECK_PAYLOAD } : {}),
-    }));
-    return;
-  }
   if (requestUrl.pathname === '/standard/cards/standard/MANACOST_MONITOR_ABSENT_CARD/') {
     const includeCanonical = seoFailure === 'unknown-canonical';
     const unverifiable = unknownCardHtml !== 'absent';
@@ -506,7 +476,7 @@ const server = http.createServer((req, res) => {
     res.end(`<!doctype html><html><body><main><h1>Фан-колоды</h1></main>${OPEN_DECK_PAYLOAD}${sentinel}</body></html>`);
     return;
   }
-  if (['/classes', '/battlegrounds/tier-list'].includes(requestUrl.pathname)) {
+  if (['/standard/meta', '/standard/matchups'].includes(requestUrl.pathname)) {
     res.writeHead(301, { Location: `${origin}${requestUrl.pathname}/` });
     res.end('');
     return;
@@ -534,8 +504,6 @@ try {
   assert.deepEqual(seoCheck.entityUrls, {
     standard: 500,
     wild: 500,
-    battlegroundMinions: 500,
-    battlegroundHeroes: 80,
     cosmetics: 500,
     guidesArchive: 500,
     archetypes: 42,
@@ -543,8 +511,8 @@ try {
     metaReports: 3,
   });
   assert.equal(seoCheck.staticUrls, EXPECTED_STATIC_SITEMAP_URL_COUNT);
-  assert.equal(seoCheck.sampledDetails, 27,
-    'six segments sample first, middle and last; archetypes sample five; two deck classes sample both; the meta reports sample the oldest report and the archive');
+  assert.equal(seoCheck.sampledDetails, 21,
+    'four segments sample first, middle and last; archetypes sample five; two deck classes sample both; the meta reports sample the oldest report and the archive');
   assert.equal(report.checks[0].attempts, 2);
   assert.deepEqual(report.checks.map(check => check.status), [200, 200, 200, 200, 200, 200, 404, 200, 200, 404, 200, 200, 200, 404, 200, 200, 200, 200]);
   assert.deepEqual(report.checks.filter(check => check.label.startsWith('image')).map(check => check.label), [
@@ -695,7 +663,6 @@ try {
     ['jsonld-identity', /JSON-LD identity mismatch/i],
     ['private', /private payload marker/i],
     ['archetype-private-sentinel', /sample archetypes entity monitor-deck-01: private payload marker found/i],
-    ['hero-deck-code', /sample battlegroundHeroes entity \d+: private payload marker found/i],
     ['unknown-deck-code', /unknown card HTML contains private payload fields/i],
     ['redirect', /one hop/i],
     ['unknown-status', /unknown card HTML: HTTP 200/i],
@@ -890,8 +857,9 @@ try {
   assert.deepEqual(uncovered, [],
     'every indexable template needs a sample in production-monitor-templates.mjs or a reason');
   const sampledIds = new Set(samples.map(sample => sample.id));
-  // /articles (#376) and four pages without an open layer (#538) left the index; Vicious Gold came back (#655).
-  assert.ok(INDEXABLE_TEMPLATES.length >= 35 && sampledIds.size >= 33);
+  // /articles (#376) and four pages without an open layer (#538) left the index; Vicious Gold came back (#655);
+  // the Arena and Battlegrounds pages moved to hs-manacost.ru.
+  assert.ok(INDEXABLE_TEMPLATES.length >= 30 && sampledIds.size >= 29);
   assert.ok(sampledIds.has('standard-vicious-gold'), 'Vicious Gold is indexed again and monitored');
   for (const id of ['standard-cards', 'standard-cards-format', 'standard-card-detail']) {
     assert.ok(sampledIds.has(id), `${id} must be monitored`);
@@ -900,8 +868,6 @@ try {
     samples.filter(sample => sample.id === 'standard-cards-format').map(sample => sample.path),
     ['/standard/cards/standard/', '/standard/cards/wild/'],
   );
-  assert.deepEqual(samples.filter(sample => sample.id === 'tierlist-class'), [{ id: 'tierlist-class', path: '/tierlist/mage/' }],
-    'the indexable class pages of the tier list (#668) are monitored by one of them');
   assert.deepEqual(
     pageTemplateSamples([
       { id: 'new-static', pattern: '/new-page', indexPolicy: 'index' },

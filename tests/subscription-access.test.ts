@@ -129,7 +129,6 @@ for (const entitlement of sectionEntitlements) {
 for (const relativePath of [
   '../apps/public-web/ui/usePublicAccess.ts',
   '../src/components/GlobalUtilityHeader.tsx',
-  '../src/features/DeferredRoutes.tsx',
   '../src/features/adminConsole/sections/IntegrationSections.tsx',
   '../src/modules/identity/ui/LoginPanel.tsx',
 ]) {

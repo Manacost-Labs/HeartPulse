@@ -1,5 +1,12 @@
 # Arena tier-list data contract
 
+> **Moved to hs-manacost.ru (2026-12-14).** The HearthPulse pages this spec
+> describes were no longer rendered: each old address answers one permanent
+> redirect to its page on hs-manacost.ru
+> (`docs/specs/external-page-redirects.md`). The `/api/tierlist` data stays on
+> HearthPulse. The rest of this document is kept as the record of how the pages
+> worked; its page tests were removed with the pages.
+
 The Arena tier list accepts `hsreplay`, `heartharena` and `firestone` as source
 choices. The protected Express endpoint is `GET /api/tierlist`; it resolves the
 source, checks access before loading data, and supports a cache bypass through

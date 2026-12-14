@@ -24,13 +24,14 @@ const PATHS = [
   '/battlegrounds/builds/aberration-ooze/',
 ];
 const SEARCHES = ['', '?format=wild', '?rank=all&format=wild', '?format=standard', '?format=wildcat', '?code=AAEBAQ'];
+// 'arena' and 'battlegrounds' are choices stored before those modes moved to hs-manacost.ru: now unknown values.
 const STORED = [null, 'standard', 'wild', 'arena', 'battlegrounds', 'community', 'garbage'];
 
 test('the head script and the menu agree on the mode of every address before the first paint', () => {
   for (const path of PATHS) {
     for (const search of SEARCHES) {
       for (const stored of STORED) {
-        const remembered = (['standard', 'wild', 'arena', 'battlegrounds', 'community'] as const).find(mode => mode === stored) ?? null;
+        const remembered = (['standard', 'wild', 'community'] as const).find(mode => mode === stored) ?? null;
         // What the reader sees first: the mark of the server HTML where the path alone decides, else the script's attribute, else the default.
         const marked = navigationPlace(path, null, null).mode;
         const seen: NavigationModeId = marked ?? (runHeadScript(path, search, stored) as NavigationModeId | null) ?? 'standard';

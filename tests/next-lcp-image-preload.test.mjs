@@ -28,8 +28,8 @@ after(async () => { await runtime?.close(); });
 
 test('image hints fetch each width only the parchment and banner files it paints', async () => {
   // Phones paint the parchment inline from tokens.css, so no page fetches the file below 768px.
-  for (const path of ['/', '/faq/', '/standard/meta/', '/heroes/?view=table', '/standard/archetypes/', '/tierlist/',
-    '/classes/', '/legendaries/', '/standard/matchups/', '/standard/cards/', '/standard/cards/standard/',
+  for (const path of ['/', '/faq/', '/standard/meta/', '/standard/archetypes/',
+    '/standard/matchups/', '/standard/cards/', '/standard/cards/standard/',
     '/standard/cards/wild/', '/articles/', '/cosmetics/']) {
     const { hints } = await imageHints(runtime.origin, path);
     const parchment = hintsFor(hints, PARCHMENT);
@@ -54,11 +54,11 @@ test('image hints fetch each width only the parchment and banner files it paints
     }
   }
   // Here a banner hint delayed the phone first paint, sharing bandwidth with the stylesheets.
-  for (const path of ['/tierlist/', '/classes/', '/legendaries/', '/heroes/?view=table', '/cosmetics/']) {
+  for (const path of ['/cosmetics/']) {
     const { hints } = await imageHints(runtime.origin, path);
     assert.equal(hintsFor(hints, BANNER).length + hintsFor(hints, PHONE_BANNER).length, 0, path);
   }
-  for (const path of ['/tierlist/', '/standard/matchups/', '/heroes/?view=table', '/standard/cards/', '/articles/']) {
+  for (const path of ['/standard/matchups/', '/standard/cards/', '/articles/']) {
     const { hints } = await imageHints(runtime.origin, path);
     // The WebP is only the image-set() fallback: preloading it would download both files.
     assert.equal(hintsFor(hints, '/wallpaper/profile-hero-hth.webp').length, 0, path);

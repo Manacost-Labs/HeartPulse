@@ -4,9 +4,6 @@
     "/articles/": {
       "cssGzipBytes": 320
     },
-    "/battlegrounds/tier-list/": {
-      "cssGzipBytes": 896
-    },
     "/contests/": {
       "cssGzipBytes": 256
     },
@@ -17,17 +14,8 @@
     "/gallery/": {
       "cssGzipBytes": 256
     },
-    "/heroes/": {
-      "cssGzipBytes": 832
-    },
     "/": {
       "cssGzipBytes": 320
-    },
-    "/library/minions/": {
-      "cssGzipBytes": 768
-    },
-    "/library/": {
-      "cssGzipBytes": 768
     },
     "/standard/archetypes/": {
       "cssGzipBytes": 768

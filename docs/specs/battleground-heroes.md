@@ -1,5 +1,12 @@
 # Battleground heroes access
 
+> **Moved to hs-manacost.ru (2026-12-14).** The HearthPulse pages this spec
+> describes were no longer rendered: each old address answers one permanent
+> redirect to its page on hs-manacost.ru
+> (`docs/specs/external-page-redirects.md`). The `/api/bg/heroes` data stays on
+> HearthPulse. The rest of this document is kept as the record of how the pages
+> worked; its page tests were removed with the pages.
+
 `/heroes/` publishes its title, description, canonical URL and, since E21 OL2a
 (#305), the open hero ranking to every visitor. The interactive tier list and
 the narrower rating ranges continue to use the existing `/api/bg/heroes`

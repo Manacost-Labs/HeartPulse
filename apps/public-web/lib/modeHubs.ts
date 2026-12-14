@@ -1,5 +1,5 @@
 /**
- * The four mode hubs (`/standard/`, `/arena/`, `/battlegrounds/`, `/wild/`):
+ * The two mode hubs (`/standard/`, `/wild/`); Arena and Battlegrounds moved to hs-manacost.ru:
  * the one-line lead and the links each hub prints in its server HTML
  * (docs/specs/seo-query-clusters.md, «Mode hubs»). Server-only content: it is
  * imported by server components and never reaches the browser bundle.
@@ -8,7 +8,7 @@
  * canonical address (trailing slash, no query): a noindex page or a filtered
  * URL is not a hub entry.
  */
-export type ModeHubId = 'standard' | 'arena' | 'battlegrounds' | 'wild';
+export type ModeHubId = 'standard' | 'wild';
 
 export type ModeHubLink = { href: string; title: string; text: string };
 
@@ -45,43 +45,6 @@ export const MODE_HUBS: Readonly<Record<ModeHubId, ModeHub>> = {
       { href: '/standard/cards/standard/', title: 'Карты Стандарта', text: 'Только карты, которые сейчас разрешены в Стандарте.' },
     ],
   },
-  arena: {
-    id: 'arena',
-    path: '/arena',
-    name: 'Арена',
-    heading: 'Арена Hearthstone: тир-лист карт и классы',
-    lead: 'Тир-лист карт, классы и легендарки Арены.',
-    nowTitle: 'Сейчас на Арене',
-    links: [
-      { href: '/tierlist/', title: 'Тир-лист карт Арены', text: 'Весь пул карт по классам и тирам с базовым винрейтом и частотой выбора.' },
-      { href: '/classes/', title: 'Винрейт классов', text: 'Какой класс выбрать: все классы Арены по проценту побед на текущих данных.' },
-      { href: '/legendaries/', title: 'Легендарки Арены', text: 'Группы легендарок первого выбора с процентом побед по классам.' },
-    ],
-  },
-  battlegrounds: {
-    id: 'battlegrounds',
-    path: '/battlegrounds',
-    name: 'Поля сражений',
-    heading: 'Поля сражений Hearthstone: герои, сборки и карты',
-    lead: 'Герои, сборки и библиотека карт Полей сражений.',
-    nowTitle: 'Сейчас на Полях сражений',
-    links: [
-      { href: '/heroes/', title: 'Герои', text: 'Рейтинг героев для одиночной игры и Дуо: тир, среднее место и доля попаданий в топ-4.' },
-      { href: '/battlegrounds/tier-list/', title: 'Тир-лист Полей сражений', text: 'Сборки по тирам: ключевые существа, условия перехода и пример стола.' },
-      { href: '/battlegrounds/lobby/', title: 'Сборки под лобби', text: 'Отметьте пять типов существ партии: останутся сборки, которые в ней можно собрать.' },
-      { href: '/battlegrounds/strategies/', title: 'Конструктор стратегий', text: 'Соберите свой план игры из существ, заклинаний и аксессуаров.' },
-      { href: '/library/', title: 'Библиотека', text: 'Все карты Полей сражений с фильтрами и отдельной страницей каждой карты.' },
-      { href: '/library/minions/', title: 'Существа', text: 'Существа по уровням таверны, типам и механикам.' },
-      { href: '/library/spells/', title: 'Заклинания', text: 'Заклинания таверны из актуального пула.' },
-      { href: '/library/anomalies/', title: 'Аномалии', text: 'Аномалии, которые меняют правила партии.' },
-      { href: '/library/dark-gifts/', title: 'Темные дары', text: 'Эффекты и карты сезонного набора темных даров.' },
-      { href: '/library/quests/', title: 'Квесты', text: 'Условия выполнения квестов.' },
-      { href: '/library/rewards/', title: 'Награды', text: 'Награды за выполненные квесты.' },
-      { href: '/library/darkmoon-prizes/', title: 'Призы Ярмарки Новолуния', text: 'Призы Ярмарки Новолуния с описаниями.' },
-      { href: '/library/trinkets/', title: 'Аксессуары', text: 'Малые и большие аксессуары.' },
-      { href: '/library/timewarped/', title: 'Хрономальные карты', text: 'Существа, заклинания и силы героев Timewarped Tavern.' },
-    ],
-  },
   wild: {
     id: 'wild',
     path: '/wild',
@@ -99,4 +62,4 @@ export const MODE_HUBS: Readonly<Record<ModeHubId, ModeHub>> = {
   },
 };
 
-export const MODE_HUB_ORDER: readonly ModeHubId[] = ['standard', 'arena', 'battlegrounds', 'wild'];
+export const MODE_HUB_ORDER: readonly ModeHubId[] = ['standard', 'wild'];

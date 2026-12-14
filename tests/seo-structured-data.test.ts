@@ -73,9 +73,6 @@ test('the source address of the page replaces the registry one, but only an http
   for (const unsafe of [null, '', 'http://www.hsguru.com/meta', 'javascript:alert(1)', 'not an address']) {
     assert.equal((await origin(unsafe) as { url: string }).url, 'https://www.hsguru.com/meta', String(unsafe));
   }
-  const tierlist = byType((await seoStructuredDataGraph('/tierlist/', { sourceUrl: 'https://www.hsguru.com/meta' }))!['@graph'], 'Dataset')!;
-  assert.deepEqual((tierlist.isBasedOn as Array<{ name: string }>).map(source => source.name),
-    ['HearthArena: Tierlist', 'HSReplay: Arena cards', 'Firestone'], 'several sources keep their own addresses');
 });
 
 test('only an https address on HSGuru is taken for the source of the data', () => {
@@ -88,10 +85,10 @@ test('only an https address on HSGuru is taken for the source of the data', () =
 });
 
 test('references to registered pages use their canonical trailing-slash URLs', async () => {
-  const graph = (await seoStructuredDataGraph('/classes'))!['@graph'];
+  const graph = (await seoStructuredDataGraph('/standard/matchups'))!['@graph'];
   const trail = (byType(graph, 'BreadcrumbList')!.itemListElement as Array<{ item: string }>).map(entry => entry.item);
-  assert.deepEqual(trail, ['https://hearthpulse.net/', 'https://hearthpulse.net/classes/']);
-  assert.equal(byType(graph, 'BreadcrumbList')!['@id'], 'https://hearthpulse.net/classes/#breadcrumb');
+  assert.deepEqual(trail, ['https://hearthpulse.net/', 'https://hearthpulse.net/standard/matchups/']);
+  assert.equal(byType(graph, 'BreadcrumbList')!['@id'], 'https://hearthpulse.net/standard/matchups/#breadcrumb');
 });
 
 test('every structured-data entry belongs to a registered SEO page and builds a graph', async () => {
@@ -332,7 +329,7 @@ test('a list page names the entries it prints, at most 100, each once, only on i
     assert.equal(byType((await seoStructuredDataGraph('/cosmetics/', { items: none }))!['@graph'], 'ItemList'), undefined);
   }
   // A page that is no collection takes no list, and a list that is already a page's own is kept.
-  assert.equal(byType((await seoStructuredDataGraph('/classes/', { items: [entry(1)] }))!['@graph'], 'ItemList'), undefined);
+  assert.equal(byType((await seoStructuredDataGraph('/standard/matchups/', { items: [entry(1)] }))!['@graph'], 'ItemList'), undefined);
 });
 
 test('every dataset names where its data comes from and which metrics it measures, without values', async () => {
@@ -342,8 +339,6 @@ test('every dataset names where its data comes from and which metrics it measure
     '/standard/archetypes': ['https://www.hsguru.com/meta'],
     '/standard/archetypes/wild': ['https://www.hsguru.com/meta'],
     '/standard/vicious-gold': ['https://www.vicioussyndicate.com/data-reaper-live/'],
-    '/classes': ['https://hsreplay.net/arena/', 'https://www.firestoneapp.com/'],
-    '/tierlist': ['https://www.heartharena.com/ru/tierlist', 'https://hsreplay.net/arena/cards/', 'https://www.firestoneapp.com/'],
   };
   const metrics: Record<string, string[]> = {
     '/standard/matchups': ['Винрейт в матчапе', 'Число игр'],
@@ -351,8 +346,6 @@ test('every dataset names where its data comes from and which metrics it measure
     '/standard/archetypes': ['Винрейт', 'Популярность', 'Число игр'],
     '/standard/archetypes/wild': ['Винрейт', 'Популярность', 'Число игр'],
     '/standard/vicious-gold': ['Винрейт колоды', 'Частота колоды', 'Частота класса', 'Power Tier'],
-    '/classes': ['Винрейт класса'],
-    '/tierlist': ['Оценка карты', 'Винрейт карты', 'Частота выбора карты'],
   };
   for (const path of Object.keys(sources)) {
     const dataset = byType((await seoStructuredDataGraph(path))!['@graph'], 'Dataset')!;
@@ -378,17 +371,6 @@ test('no graph carries a window, a made-up property, a placeholder, a hard-coded
       assert.doesNotMatch(json, /AAE[A-Za-z0-9+/]{20,}/, `${path} must not contain a deck code`);
     }
   }
-});
-
-test('the contents lists of the tier lists are gone, and no description counts the classes', async () => {
-  const types = async (path: string) => (await seoStructuredDataGraph(path))!['@graph'].map(node => node['@type']);
-  assert.deepEqual(await types('/tierlist/'), ['Organization', 'BreadcrumbList', 'Dataset']);
-  assert.deepEqual(await types('/legendaries/'), ['Organization', 'BreadcrumbList', 'Dataset']);
-  assert.deepEqual(await types('/battlegrounds/tier-list/'), ['Organization', 'BreadcrumbList', 'CollectionPage', 'Dataset']);
-  const classes = byType((await seoStructuredDataGraph('/classes/'))!['@graph'], 'Dataset')!;
-  assert.equal(classes.description, 'Процент побед (винрейт) классов в режиме Арена Hearthstone по данным HSReplay и Firestone. '
-    + 'Разбивки, история и сравнение классов доступны по подписке; на открытой странице — порядок классов с винрейтом до десятых долей процента, '
-    + 'размер выборки по классу, дата обновления и источник.');
 });
 
 test('lists describe what the page shows: true counts, distinct targets', async () => {
@@ -419,26 +401,7 @@ test('an entity page names its primary image only when it has a picture', () => 
 test('pages without an entry, and the source registry itself, are left alone', async () => {
   assert.equal(await seoStructuredDataGraph('/standard/cards'), null);
   assert.equal(await seoStructuredDataGraph('/no-such-page'), null);
-  await seoStructuredDataGraph('/classes');
-  const dataset = registry.pages['/classes'].find(node => node['@type'] === 'Dataset')!;
+  await seoStructuredDataGraph('/standard/matchups');
+  const dataset = registry.pages['/standard/matchups'].find(node => node['@type'] === 'Dataset')!;
   assert.equal(dataset.dateModified, undefined, 'building a graph must not mutate the registry');
-});
-
-// ── Closed Arena pages (E22 D1: the page text is gone, the dataset stays) ──
-
-test('a closed Arena dataset says it is for subscribers and describes no removed explanation text', async () => {
-  for (const [path, sources] of [
-    ['/classes', ['HSReplay', 'Firestone']],
-    ['/tierlist', ['HSReplay', 'HearthArena', 'Firestone']],
-    ['/legendaries', ['HSReplay', 'Firestone']],
-  ] as const) {
-    const graph = (await seoStructuredDataGraph(path))!['@graph'];
-    const dataset = byType(graph, 'Dataset')!;
-    assert.equal(dataset.isAccessibleForFree, false, `${path} is not free`);
-    for (const source of sources) assert.ok(String(dataset.description).includes(source), `${path} dataset names ${source}`);
-    assert.doesNotMatch(String(dataset.description), /\d|%|миллион|тысяч|каждые\s+\S+\s+час|раз\s+в\s+(?:сутки|день|час)/i, `${path} dataset states no figure or update frequency`);
-    assert.equal(byType(graph, 'FAQPage'), undefined, `${path} has no FAQ markup`);
-  }
-  const classes = byType((await seoStructuredDataGraph('/classes'))!['@graph'], 'Dataset')!;
-  assert.doesNotMatch(String(classes.description), /как читать рейтинг/, '/classes does not describe the removed reading guide');
 });

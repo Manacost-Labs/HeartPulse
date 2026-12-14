@@ -103,11 +103,6 @@ const moduleBudgets = [
     owner: 'server composition root',
   },
   {
-    path: 'src/features/DeferredRoutes.tsx',
-    maxLines: 3_064,
-    owner: 'Arena route bundle',
-  },
-  {
     path: 'src/modules/identity/ui/LoginPanel.tsx',
     maxLines: 1_071,
     owner: 'identity platform',
@@ -116,11 +111,6 @@ const moduleBudgets = [
     path: 'src/features/Contests.tsx',
     maxLines: 160,
     owner: 'administrator workspace composition',
-  },
-  {
-    path: 'src/features/Battlegrounds.tsx',
-    maxLines: 3_720,
-    owner: 'Battlegrounds routes',
   },
   {
     path: 'server/constructedCardRoutes.ts',

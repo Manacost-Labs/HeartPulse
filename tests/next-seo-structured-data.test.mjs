@@ -142,7 +142,7 @@ test('cosmetic pages are graphs with the full trail, their lists name the cards 
       'a filtered copy is not the canonical listing');
 
     // Pages that print their list in the browser, or print no page of their own for an entry, get no list.
-    for (const path of ['/guides-archive/', '/battlegrounds/tier-list/', '/standard/fun-decks/', '/gallery/', '/contests/']) {
+    for (const path of ['/guides-archive/', '/standard/fun-decks/', '/gallery/', '/contests/']) {
       const response = await fetch(`${next.origin}${path}`);
       if (response.status !== 200) continue;
       const html = await response.text();
@@ -151,19 +151,11 @@ test('cosmetic pages are graphs with the full trail, their lists name the cards 
     }
 
     // The templates of the registry: the same organization everywhere, and no application or price.
-    // The tier builder left the index with no open layer (#553) and prints no JSON-LD.
-    assert.deepEqual(jsonLdDocuments(await get('/battlegrounds/tier-builder/')), [], 'the noindex builder prints no JSON-LD');
-    for (const path of ['/', '/battlegrounds/strategies/', '/faq/', '/terms/']) {
+    for (const path of ['/', '/faq/', '/terms/']) {
       const html = await get(path);
       const objects = assertSelfContainedPage(html, path);
       if (path === '/') {
         assert.deepEqual(objects.find(node => node['@type'] === 'WebSite').publisher, { '@id': ORGANIZATION['@id'] }, 'the site points at the organization');
-      }
-      if (path.startsWith('/battlegrounds/')) {
-        // The strategies page lists its open builds, so it is a collection.
-        const page = objects.find(node => node['@type'] === 'CollectionPage');
-        assert.equal(page.url, `https://hearthpulse.net${path}`);
-        assert.ok(page.name && page.description, `${path} names and describes itself`);
       }
     }
 

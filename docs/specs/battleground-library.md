@@ -1,5 +1,12 @@
 # Battlegrounds library access
 
+> **Moved to hs-manacost.ru (2026-12-14).** The HearthPulse pages this spec
+> describes were no longer rendered: each old address answers one permanent
+> redirect to its page on hs-manacost.ru
+> (`docs/specs/external-page-redirects.md`). The `/api/bg/library/*` data stays
+> on HearthPulse. The rest of this document is kept as the record of how the
+> pages worked; its page tests were removed with the pages.
+
 The `/library/` listing is served by Next.js with a public title,
 description and canonical URL. The listings of the current pool
 (`/library/` and the nine `/library/:kind/`) carry an open layer for guests and

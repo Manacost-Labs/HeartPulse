@@ -92,9 +92,10 @@ test('the footer links visitors to the developer documentation', () => {
   const footerLinks = links(html);
   assert.ok(footerLinks.some(link => link.name === 'API для разработчиков' && link.href === '/developers/api/'));
   assert.ok(footerLinks.some(link => link.name === 'OpenAPI JSON' && link.href === '/api/v1/openapi.json'));
-  // Every page links the four mode hubs (#557), so each mode landing is reached from the whole site.
+  // Every page links the mode hubs (#557), so each mode landing is reached from the whole site;
+  // the Arena and Battlegrounds hubs moved to hs-manacost.ru.
   assert.ok(footerText.includes('Режимы'), 'column Режимы is shown');
-  for (const [name, href] of [['Стандарт', '/standard/'], ['Вольный формат', '/wild/'], ['Арена', '/arena/'], ['Поля сражений', '/battlegrounds/']]) {
+  for (const [name, href] of [['Стандарт', '/standard/'], ['Вольный формат', '/wild/']]) {
     assert.ok(footerLinks.some(link => link.name === name && link.href === href), `footer links ${href}`);
   }
 });

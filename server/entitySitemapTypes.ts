@@ -1,9 +1,6 @@
 export type SitemapSegment =
   | 'standard-cards'
   | 'wild-cards'
-  | 'battleground-minions'
-  | 'battleground-spells'
-  | 'battleground-heroes'
   | 'cosmetics'
   | 'guides-archive'
   | 'archetypes'

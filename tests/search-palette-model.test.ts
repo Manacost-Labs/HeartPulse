@@ -13,9 +13,10 @@ const memoryStorage = (initial: Record<string, string> = {}) => {
 
 test('pages match every word of the query in their name or mode, ignoring case and «ё»', () => {
   assert.equal(normalizeSearchText('  Тир-ЛИСТ  Ёлка '), 'тир-лист елка');
-  const tierLists = matchPages('тир-лист', false).map(pathOf);
-  assert.deepEqual(tierLists, ['/tierlist/', '/battlegrounds/tier-list/', '/battlegrounds/tier-builder/']);
-  assert.deepEqual(matchPages('тир поля', false).map(pathOf), ['/battlegrounds/tier-list/', '/battlegrounds/tier-builder/']);
+  assert.deepEqual(matchPages('матчапы', false).map(pathOf), ['/standard/matchups/', '/standard/matchups/?format=wild']);
+  // The Arena and Battlegrounds pages moved to hs-manacost.ru and left the palette.
+  assert.deepEqual(matchPages('тир-лист', false).map(pathOf), []);
+  assert.deepEqual(matchPages('поля', false).map(pathOf), []);
   assert.ok(matchPages('', false).length > 15, 'an empty query offers every section');
   assert.ok(matchPages('', false).every(entry => pathOf(entry).split('?')[0].endsWith('/')), 'section links carry the canonical slash');
   assert.equal(matchPages('админ', false).length, 0, 'admin pages stay hidden from readers');
@@ -26,7 +27,6 @@ test('pages match every word of the query in their name or mode, ignoring case a
   assert.deepEqual(matchPages('матчапы вольный', false).map(pathOf), ['/standard/matchups/?format=wild']);
   assert.equal(matchPages('', false).filter(entry => entry.label === 'Патчноуты').length, 0, 'the patch notes page was taken off the site');
   assert.equal(matchPages('', false).filter(entry => entry.label === 'VS Gold').length, 1, 'VS Gold has no Wild page');
-  assert.equal(metas['/tierlist/'], 'Арена', 'a repeated name carries its mode');
   assert.equal(matchPages('админ', true).length, 1);
   // The palette names the groups as the menu does.
   assert.ok(matchPages('сообщество', false).map(pathOf).includes('/leaderboards/'));
@@ -57,7 +57,7 @@ test('recent picks are newest first, unique, bounded and only same-site', () => 
 });
 
 test('the palette shows recents for an empty query and remote groups only for a query', () => {
-  const recent: PaletteEntry[] = [{ kind: 'page', id: 'page:tierlist', label: 'Тир-лист', meta: 'Арена', path: '/tierlist/' }];
+  const recent: PaletteEntry[] = [{ kind: 'page', id: 'page:standard-matchups', label: 'Матчапы', meta: 'Стандарт', path: '/standard/matchups/' }];
   const remote = {
     archetypes: [{ slug: 'evenlock', archetypeLabel: 'Чётный чернокнижник', archetype: 'Even Warlock', classKey: 'warlock', format: 'standard' as const }],
     cards: [], articles: [],

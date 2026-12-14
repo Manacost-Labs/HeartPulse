@@ -5,14 +5,8 @@ import type { HomeSummaryData } from '../model/homeSummary';
 import { HomeHero } from './HomeHero';
 import './Home.css';
 import { HomeLatestArticlesSkeleton } from './HomeLatestArticlesSkeleton';
-// After Home.css: the directories' own rules win ties with its older ones,
-// as they did when the directories loaded later as separate chunks.
-import HomeArenaDirectory from './HomeArenaDirectory';
-import HomeBattlegrounds from './HomeBattlegrounds';
 
 // Latest articles stay lazy: a legacy host renders them without server data.
-// The directories are static links and text, so they render with
-// the page; behind a placeholder they shifted it and broke its index links.
 const HomeLatestArticles = React.lazy(() => import('./HomeLatestArticles'));
 
 const HOME_SECTION_PRELOAD_MARGIN = '720px 0px';
@@ -89,8 +83,6 @@ export default function HomeTab({ homeSummaryData, loadingHomeSummary, articles,
         <span>На этой странице</span>
         <a href="#home-articles-heading">Подборка</a>
         {deckLeaderboard && <a href="#home-decks">Колоды</a>}
-        <a href="#home-bg-heading">Поля сражений</a>
-        <a href="#home-arena-directory-heading">Арена</a>
       </nav>
 
       <DeferredHomeSection label="Подборка статей" fallback={<HomeLatestArticlesSkeleton />} eager={serverArticles}>
@@ -106,14 +98,6 @@ export default function HomeTab({ homeSummaryData, loadingHomeSummary, articles,
           </DeferredHomeSection>
         </div>
       )}
-
-      <HomeSectionBoundary label="Поля сражений">
-        <HomeBattlegrounds onNavigate={onNavigate} />
-      </HomeSectionBoundary>
-
-      <HomeSectionBoundary label="Арена">
-        <HomeArenaDirectory onNavigate={onNavigate} />
-      </HomeSectionBoundary>
 
       <aside className="home-community home-reveal" aria-label="Сообщество и поддержка">
         <span className="home-community__lead">

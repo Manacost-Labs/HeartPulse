@@ -8,7 +8,7 @@ import { SeoStructuredData } from './SeoStructuredData';
 import { SharedPageShell } from './SharedPageShell';
 
 /**
- * A mode hub (`/standard/`, `/arena/`, `/battlegrounds/`, `/wild/`): the banner
+ * A mode hub (`/standard/`, `/wild/`): the banner
  * with the H1 and a one-line lead, the «Сейчас в режиме» block of open data
  * (`children`, absent without data), a card for every indexable page of the
  * mode and the other hubs. A server component: the whole text is server HTML,

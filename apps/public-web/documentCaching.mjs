@@ -35,12 +35,9 @@ export const PUBLIC_DOCUMENT_RESPONSE_HEADERS = Object.freeze({
 });
 
 export const PUBLIC_DOCUMENT_SOURCES = [
-  '/:section(arena|articles|battlegrounds|classes|contests|gallery|leaderboards|legendaries|standard|tierlist|wild)/',
-  '/battlegrounds/:tool(strategies|tier-builder|tier-list|lobby)/',
-  '/battlegrounds/builds/:key/',
-  '/:family(cosmetics|guides-archive|heroes|library)/:path*/',
+  '/:section(articles|contests|gallery|leaderboards|standard|wild)/',
+  '/:family(cosmetics|guides-archive)/:path*/',
   '/reports/meta/:path*/',
-  '/tierlist/:class/',
   '/standard/:section(archetypes|cards|decks|fun-decks|matchups|meta|patches|radar|vicious-gold)/:path*/',
 ];
 

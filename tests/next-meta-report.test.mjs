@@ -78,9 +78,11 @@ test('a report prints the snapshot with the change to the previous week of the s
     assert.ok(!text.includes('Безымянный'), 'a hero without an average place is not ranked');
 
     const hrefs = links(html);
-    for (const href of ['/standard/archetypes/standard/zoo-warlock/', '/standard/archetypes/standard/yogg-warrior/', '/heroes/59807/',
-      '/heroes/60370/', '/reports/meta/2026-11-23/', '/reports/meta/2026-12-07/', '/reports/meta/', '/standard/meta/',
-      '/standard/matchups/', '/classes/', '/heroes/']) assert.ok(hrefs.includes(href), `links ${href}`);
+    for (const href of ['/standard/archetypes/standard/zoo-warlock/', '/standard/archetypes/standard/yogg-warrior/',
+      '/reports/meta/2026-11-23/', '/reports/meta/2026-12-07/', '/reports/meta/', '/standard/meta/', '/standard/matchups/',
+      'https://hs-manacost.ru/arena/class-tier-list/', 'https://hs-manacost.ru/battleground/heroes/']) assert.ok(hrefs.includes(href), `links ${href}`);
+    // Arena and Battlegrounds moved to hs-manacost.ru: no link leads to a HearthPulse page that only redirects.
+    assert.deepEqual(hrefs.filter(href => /^\/(classes|heroes|tierlist|legendaries|library|battlegrounds|arena)\//.test(href)), []);
     for (const href of ['/standard/archetypes/standard/thief-priest/', '/standard/archetypes/standard/big-shaman/']) {
       assert.ok(!hrefs.includes(href), `${href} is not an indexable archetype page, so it is not linked`);
     }
@@ -165,7 +167,7 @@ test('after a missed Monday the change is to the older report, not «за нед
     for (const stale of ['Рыцарь смерти', 'Мало данных', 'Лорд Джараксус', 'Изера']) {
       assert.ok(!text.includes(stale), `a stale section shows no ranking (${stale})`);
     }
-    assert.ok(!links(html).includes('/heroes/59807/'));
+    assert.ok(!links(html).includes('https://hs-manacost.ru/battleground/heroes/'), 'a stale section has no live link');
   } finally {
     await stand.close();
   }

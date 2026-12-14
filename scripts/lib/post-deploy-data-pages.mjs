@@ -4,8 +4,8 @@
  * block, which does not depend on how much data there is (a word count does).
  * The copy without the data is what the build makes without Express, or what
  * a first-paint read that missed its 600 ms budget ships. `copyWords` and
- * `dataWords` are only what a stand measured on 2026-11-16 (2026-11-19 for /legendaries/ and /heroes/; the copy against
- * the page with live data) and show the size of the difference.
+ * `dataWords` are only what a stand measured on 2026-11-16 (the copy against the page with live data) and show the size
+ * of the difference.
  * The warm-up after a deploy (`scripts/warm-prerendered-pages.mjs`) waits for
  * the marker, and a production monitor can use the same table.
  *
@@ -14,37 +14,16 @@
  * (`DATA_PAGES` in apps/public-web/app/health/next/revalidate/route.ts must
  * list exactly these). Dynamic pages have no build copy; they ship without the
  * data when their first-paint read misses its budget (a cold or busy server).
- * The library hub and listings (`/library/`, `/library/<kind>/`) carry the open list; `copyWords`/`dataWords` are 0 (not measured).
- * The hub's marker is the class of a list size (only a filled copy has one), a listing's a card tile (the copy has a notice).
  */
 export const DATA_PAGES = [
   { path: '/standard/meta/', isr: true, marker: 'standard-meta__results', copyWords: 213, dataWords: 345 },
   { path: '/standard/meta/wild/', isr: true, marker: 'standard-meta__results', copyWords: 213, dataWords: 345 }, // words: the Standard page's, not a stand measurement
   { path: '/articles/', isr: true, marker: 'article-card-modern', copyWords: 144, dataWords: 895 },
-  { path: '/tierlist/', isr: true, marker: 'hs-tier-card', copyWords: 557, dataWords: 831 },
-  { path: '/classes/', isr: true, marker: 'arena-class-meter-label', copyWords: 469, dataWords: 554 },
-  { path: '/legendaries/', isr: true, marker: 'legendary-group-card', copyWords: 346, dataWords: 4931 },
-  { path: '/heroes/', isr: true, marker: 'bg-hero-row', copyWords: 172, dataWords: 2250 },
   { path: '/standard/matchups/', isr: true, marker: 'ui-matchup-matrix__grid', copyWords: 120, dataWords: 1500 }, // words: an estimate, not a stand measurement
   // The open frame of the Vicious Gold report (#656): the archetype rows exist only with data; words not measured.
   { path: '/standard/vicious-gold/', isr: true, marker: 'vsgold-deck-row', copyWords: 0, dataWords: 0 },
-  { path: '/battlegrounds/tier-list/', isr: true, marker: 'bg-tierlist-strategy__cards', copyWords: 95, dataWords: 1500 },
-  // The lobby picker: a build row only in the copy with the builds (the build copy says they are unavailable).
-  { path: '/battlegrounds/lobby/', isr: true, marker: 'bg-build-row', copyWords: 0, dataWords: 0 },
-  { path: '/library/', isr: true, marker: 'bg-library-public__size', copyWords: 0, dataWords: 0 },
-  { path: '/library/minions/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
-  { path: '/library/spells/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
-  { path: '/library/anomalies/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
-  { path: '/library/dark-gifts/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
-  { path: '/library/quests/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
-  { path: '/library/rewards/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
-  { path: '/library/darkmoon-prizes/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
-  { path: '/library/trinkets/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
-  { path: '/library/timewarped/', isr: true, marker: 'bg-library-card-tile', copyWords: 0, dataWords: 0 },
   // Mode hubs (#557): the block «Сейчас в …» exists only with data; words not measured.
   { path: '/standard/', isr: true, marker: 'mode-hub__now', copyWords: 0, dataWords: 0 },
-  { path: '/arena/', isr: true, marker: 'mode-hub__now', copyWords: 0, dataWords: 0 },
-  { path: '/battlegrounds/', isr: true, marker: 'mode-hub__now', copyWords: 0, dataWords: 0 },
   { path: '/wild/', isr: true, marker: 'mode-hub__now', copyWords: 0, dataWords: 0 },
   // The guide archive: the first page of cards; the copy has skeletons, whose class lists have no `guide-archive-card-meta`.
   { path: '/guides-archive/', isr: true, marker: 'guide-archive-card-meta', copyWords: 0, dataWords: 0 },
@@ -75,11 +54,6 @@ export const DATA_PAGES = [
   { path: '/standard/decks/shaman/', marker: 'decks-class__table', copyWords: 0, dataWords: 0 },
   { path: '/standard/decks/warlock/', marker: 'decks-class__table', copyWords: 0, dataWords: 0 },
   { path: '/standard/decks/warrior/', marker: 'decks-class__table', copyWords: 0, dataWords: 0 },
-  // The class pages of the Arena tier list (#617, indexed by #668): ISR without a build copy (`generateStaticParams` is
-  // empty), so after a deploy each is rendered on its first request; the warm-up makes that request once Express
-  // answers. The marker is a card of the class, as on /tierlist/. Words: not measured.
-  ...['death-knight', 'demon-hunter', 'druid', 'hunter', 'mage', 'paladin', 'priest', 'rogue', 'shaman', 'warlock', 'warrior',
-    'neutral'].map(slug => ({ path: `/tierlist/${slug}/`, marker: 'hs-tier-card', copyWords: 0, dataWords: 0 })),
   { path: '/', marker: 'home-orbit-class__copy', copyWords: 363, dataWords: 433 },
 ];
 

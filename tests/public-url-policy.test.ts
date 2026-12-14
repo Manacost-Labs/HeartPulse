@@ -42,36 +42,32 @@ await expectPolicy('/', {
   robots: INDEX_ROBOTS,
   canonicalUrl: `${ORIGIN}/`,
 });
-await expectPolicy('/tierlist', {
-  routeId: 'tierlist',
+await expectPolicy('/standard/matchups', {
+  routeId: 'standard-matchups',
   robots: INDEX_ROBOTS,
-  canonicalUrl: `${ORIGIN}/tierlist/`,
+  canonicalUrl: `${ORIGIN}/standard/matchups/`,
 });
-await expectPolicy('/tierlist/', {
-  routeId: 'tierlist',
+await expectPolicy('/standard/matchups/', {
+  routeId: 'standard-matchups',
   robots: INDEX_ROBOTS,
-  canonicalUrl: `${ORIGIN}/tierlist/`,
+  canonicalUrl: `${ORIGIN}/standard/matchups/`,
 });
 await expectPolicy('/standard/cards/standard/CATA_785', {
   routeId: 'standard-card-detail',
   robots: INDEX_ROBOTS,
   canonicalUrl: `${ORIGIN}/standard/cards/standard/CATA_785/`,
 });
-await expectPolicy('/heroes/76521', {
-  routeId: 'bg-hero-detail',
-  robots: INDEX_ROBOTS,
-  canonicalUrl: `${ORIGIN}/heroes/76521/`,
-});
-await expectPolicy('/library/minions/example-123', {
-  routeId: 'bg-library-detail',
-  robots: INDEX_ROBOTS,
-  canonicalUrl: `${ORIGIN}/library/minions/example-123/`,
-});
-await expectPolicy('/library/minions/%D1%81%D1%83%D1%89%D0%B5%D1%81%D1%82%D0%B2%D0%BE-123', {
-  routeId: 'bg-library-detail',
-  robots: INDEX_ROBOTS,
-  canonicalUrl: `${ORIGIN}/library/minions/%D1%81%D1%83%D1%89%D0%B5%D1%81%D1%82%D0%B2%D0%BE-123/`,
-});
+// The Arena and Battlegrounds pages moved to hs-manacost.ru: their routes are known
+// permanent redirects, never index entries and without a canonical of their own.
+for (const [path, routeId] of [
+  ['/tierlist', 'tierlist'],
+  ['/tierlist/', 'tierlist'],
+  ['/heroes/76521', 'bg-hero-detail'],
+  ['/library/minions/example-123', 'bg-library-detail'],
+  ['/library/minions/%D1%81%D1%83%D1%89%D0%B5%D1%81%D1%82%D0%B2%D0%BE-123', 'bg-library-detail'],
+]) {
+  await expectPolicy(path, { routeId, robots: 'noindex, follow', canonicalUrl: null, known: true });
+}
 
 for (const invalidPath of [
   '/articlesevil',

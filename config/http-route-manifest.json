@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "scope": "Authored Express route and middleware registrations under server/",
   "summary": {
-    "sourceFiles": 122,
-    "routeRegistrations": 332,
+    "sourceFiles": 121,
+    "routeRegistrations": 326,
     "middlewareRegistrations": 167,
     "explicitGuardRouteRegistrations": 77,
     "unresolvedPaths": 0
@@ -1705,30 +1705,6 @@
       "sourceOrder": 2
     },
     {
-      "kind": "route",
-      "method": "GET",
-      "path": "/library/minions/:slugAndDbfId/",
-      "pathKind": "string",
-      "receiver": "router",
-      "middleware": [],
-      "handler": "handlerFor(...)",
-      "guardSignals": [],
-      "source": "server/battlegroundLibrarySeoRoutes.ts",
-      "sourceOrder": 3
-    },
-    {
-      "kind": "route",
-      "method": "GET",
-      "path": "/library/spells/:slugAndDbfId/",
-      "pathKind": "string",
-      "receiver": "router",
-      "middleware": [],
-      "handler": "handlerFor(...)",
-      "guardSignals": [],
-      "source": "server/battlegroundLibrarySeoRoutes.ts",
-      "sourceOrder": 4
-    },
-    {
       "kind": "middleware",
       "paths": [
         "/"
@@ -2066,18 +2042,6 @@
       ],
       "source": "server/battlegroundProxyRoutes.ts",
       "sourceOrder": 10
-    },
-    {
-      "kind": "route",
-      "method": "GET",
-      "path": "/heroes/:dbfId/",
-      "pathKind": "string",
-      "receiver": "router",
-      "middleware": [],
-      "handler": "handler",
-      "guardSignals": [],
-      "source": "server/battlegroundSeoRoutes.ts",
-      "sourceOrder": 0
     },
     {
       "kind": "route",
@@ -2555,7 +2519,7 @@
     {
       "kind": "route",
       "method": "GET",
-      "path": "/sitemaps/battleground-minions.xml",
+      "path": "/sitemaps/cosmetics.xml",
       "pathKind": "string",
       "receiver": "router",
       "middleware": [],
@@ -2568,7 +2532,7 @@
     {
       "kind": "route",
       "method": "GET",
-      "path": "/sitemaps/battleground-spells.xml",
+      "path": "/sitemaps/guides-archive.xml",
       "pathKind": "string",
       "receiver": "router",
       "middleware": [],
@@ -2581,7 +2545,7 @@
     {
       "kind": "route",
       "method": "GET",
-      "path": "/sitemaps/battleground-heroes.xml",
+      "path": "/sitemaps/archetypes.xml",
       "pathKind": "string",
       "receiver": "router",
       "middleware": [],
@@ -2594,7 +2558,7 @@
     {
       "kind": "route",
       "method": "GET",
-      "path": "/sitemaps/cosmetics.xml",
+      "path": "/sitemaps/decks.xml",
       "pathKind": "string",
       "receiver": "router",
       "middleware": [],
@@ -2607,45 +2571,6 @@
     {
       "kind": "route",
       "method": "GET",
-      "path": "/sitemaps/guides-archive.xml",
-      "pathKind": "string",
-      "receiver": "router",
-      "middleware": [],
-      "handler": "<inline-handler>",
-      "guardSignals": [],
-      "source": "server/entitySitemapRoutes.ts",
-      "sourceOrder": 2,
-      "expansionOrder": 6
-    },
-    {
-      "kind": "route",
-      "method": "GET",
-      "path": "/sitemaps/archetypes.xml",
-      "pathKind": "string",
-      "receiver": "router",
-      "middleware": [],
-      "handler": "<inline-handler>",
-      "guardSignals": [],
-      "source": "server/entitySitemapRoutes.ts",
-      "sourceOrder": 2,
-      "expansionOrder": 7
-    },
-    {
-      "kind": "route",
-      "method": "GET",
-      "path": "/sitemaps/decks.xml",
-      "pathKind": "string",
-      "receiver": "router",
-      "middleware": [],
-      "handler": "<inline-handler>",
-      "guardSignals": [],
-      "source": "server/entitySitemapRoutes.ts",
-      "sourceOrder": 2,
-      "expansionOrder": 8
-    },
-    {
-      "kind": "route",
-      "method": "GET",
       "path": "/sitemaps/meta-reports.xml",
       "pathKind": "string",
       "receiver": "router",
@@ -2654,7 +2579,7 @@
       "guardSignals": [],
       "source": "server/entitySitemapRoutes.ts",
       "sourceOrder": 2,
-      "expansionOrder": 9
+      "expansionOrder": 6
     },
     {
       "kind": "route",

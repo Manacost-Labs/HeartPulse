@@ -13,8 +13,6 @@ import './MobileTabBar.css';
 const BAR_ITEMS: Record<NavigationModeId, ReadonlyArray<readonly [MenuItemId, string]>> = {
   standard: [['standard-meta', 'Мета'], ['constructed-archetypes', 'Архетипы'], ['standard-cards', 'Карты'], ['deck-builder', 'Колода']],
   wild: [['wild-meta', 'Мета'], ['wild-archetypes', 'Архетипы'], ['wild-cards', 'Карты'], ['wild-deck-builder', 'Колода']],
-  arena: [['winrates', 'Классы'], ['tierlist', 'Тир-лист'], ['legendaries', 'Легендарки']],
-  battlegrounds: [['bg-heroes', 'Герои'], ['bg-tier-list', 'Сборки'], ['bg-lobby', 'Лобби'], ['bg-library', 'Библиотека']],
   community: [['articles', 'Подборка'], ['leaderboards', 'Лидеры'], ['streamers', 'Стримеры'], ['gallery', 'Галерея']],
 };
 

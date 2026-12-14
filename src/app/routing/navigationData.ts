@@ -6,20 +6,19 @@ import type { SubscriptionEntitlementKey } from '../../modules/subscriptions/pub
  * «data unavailable» page (`apps/public-web/lib/unavailablePage.ts`) both read
  * it, so a label or a section changes here once.
  */
-export type NavigationGroupId = 'home' | 'standard' | 'arena' | 'battlegrounds' | 'community' | 'footer' | 'admin';
+export type NavigationGroupId = 'home' | 'standard' | 'community' | 'footer' | 'admin';
 
 /**
- * The five modes of the site: the menu shows the items of one at a time and a banner switches between them.
+ * The three modes of the site: the menu shows the items of one at a time and a banner switches between them.
+ * Arena and Battlegrounds moved to hs-manacost.ru (docs/specs/external-page-redirects.md).
  * `wild` is not a group of `NAVIGATION_DATA`: it lists the Standard pages opened in the Wild format
  * (`WILD_NAVIGATION_ITEMS`).
  */
-export type NavigationModeId = Extract<NavigationGroupId, 'standard' | 'arena' | 'battlegrounds' | 'community'> | 'wild';
+export type NavigationModeId = Extract<NavigationGroupId, 'standard' | 'community'> | 'wild';
 
 export const NAVIGATION_MODES = [
   { id: 'standard', label: 'Стандарт', description: 'Мета, матчапы, колоды, карты', homeTab: 'standard-meta', path: '/standard/meta' },
   { id: 'wild', label: 'Вольный', description: 'Все дополнения: мета, колоды, карты', homeTab: 'wild-meta', path: '/standard/meta/wild' },
-  { id: 'arena', label: 'Арена', description: 'Классы, тир-лист, легендарки', homeTab: 'winrates', path: '/classes' },
-  { id: 'battlegrounds', label: 'Поля сражений', description: 'Герои, тир-лист, библиотека', homeTab: 'bg-heroes', path: '/heroes' },
   { id: 'community', label: 'Сообщество', description: 'Подборка, стримеры, конкурсы', homeTab: 'articles', path: '/articles' },
 ] as const satisfies readonly { id: NavigationModeId; label: string; description: string; homeTab: string; path: `/${string}` }[];
 
@@ -42,15 +41,6 @@ export const NAVIGATION_DATA = [
   { id: 'standard-vicious-gold', label: 'VS Gold', path: '/standard/vicious-gold', group: 'standard', entitlement: 'standard' },
   { id: 'standard-cards', label: 'Карты', path: '/standard/cards', group: 'standard', entitlement: null },
   { id: 'deck-builder', label: 'Конструктор колод', path: '/standard/deck-builder', group: 'standard', entitlement: null },
-  { id: 'winrates', label: 'Классы', path: '/classes', group: 'arena', entitlement: 'arena' },
-  { id: 'tierlist', label: 'Тир-лист', path: '/tierlist', group: 'arena', entitlement: 'arena' },
-  { id: 'legendaries', label: 'Легендарки', path: '/legendaries', group: 'arena', entitlement: 'arena' },
-  { id: 'bg-heroes', label: 'Герои', path: '/heroes', group: 'battlegrounds', entitlement: 'battlegrounds' },
-  { id: 'bg-tier-list', label: 'Тир-лист', path: '/battlegrounds/tier-list', group: 'battlegrounds', entitlement: 'battlegrounds' },
-  { id: 'bg-lobby', label: 'Лобби', path: '/battlegrounds/lobby', group: 'battlegrounds', entitlement: null },
-  { id: 'bg-library', label: 'Библиотека', path: '/library', group: 'battlegrounds', entitlement: 'battlegrounds' },
-  { id: 'bg-strategies', label: 'Конструктор стратегий', path: '/battlegrounds/strategies', group: 'battlegrounds', entitlement: 'battlegrounds' },
-  { id: 'bg-tier-builder', label: 'Конструктор тир-листов', path: '/battlegrounds/tier-builder', group: 'battlegrounds', entitlement: 'battlegrounds' },
   { id: 'articles', label: 'Подборка', path: '/articles', group: 'community', entitlement: null },
   { id: 'leaderboards', label: 'Таблицы лидеров', path: '/leaderboards', group: 'community', entitlement: null },
   { id: 'streamers', label: 'Стримеры', path: '/streamers', group: 'community', entitlement: null },

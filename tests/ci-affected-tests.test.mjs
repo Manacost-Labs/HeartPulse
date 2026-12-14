@@ -234,7 +234,7 @@ test('a file that belongs to no module selects everything and names the file', (
 });
 
 test('a composition root selects everything and names the file', () => {
-  for (const file of ['server/index.ts', 'src/features/DeferredRoutes.tsx', 'src/features/Battlegrounds.tsx']) {
+  for (const file of ['server/index.ts']) {
     const selection = selectAffectedTests({ changedFiles: ['docs/readme.md', file], ...realConfigs });
     assert.equal(selection.mode, 'all', file);
     assert.equal(selection.reason, `composition root changed: ${file}`);

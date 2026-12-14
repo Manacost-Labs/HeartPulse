@@ -42,17 +42,11 @@ test('paths collapse to their page template, never to raw ids', () => {
     ['/standard/cards/standard/CARD_QA_0002/', '/standard/cards/[format]/[cardId]/'],
     ['/standard/meta/wild/odd-warrior/', '/standard/meta/[format]/[archetypeSlug]/'],
     ['/standard/meta/wild', '/standard/meta/wild/'],
-    ['/heroes/57421/', '/heroes/[dbfId]/'],
     ['/archetypes/wild/', '/archetypes/wild/'],
     ['/standard/archetypes/wild', '/standard/archetypes/wild/'],
     ['/standard/decks/', '/standard/decks/'],
     ['/standard/decks/paladin/', '/standard/decks/[classKey]/'],
     ['/archetypes/123/', '/archetypes/[archetypeId]/'],
-    ['/library/minions/', '/library/[kind]/'],
-    ['/library/archive/', '/library/archive/'],
-    ['/library/archive/minions/', '/library/archive/[kind]/'],
-    ['/library/minions/murloc-tidehunter-976/', '/library/[kind]/[slugAndDbfId]/'],
-    ['/library/archive/minions/murloc-tidehunter-976/', '/library/archive/[kind]/[slugAndDbfId]/'],
     ['/cosmetics/card-backs/123/', '/cosmetics/[kind]/[cardId]/'],
   ];
   for (const [pathname, template] of cases) {
@@ -63,10 +57,13 @@ test('paths collapse to their page template, never to raw ids', () => {
 test('unknown, nested or oversized paths report as other', () => {
   for (const pathname of [
     '/does-not-exist/',
-    '/heroes/57421/extra/',
+    // Moved to hs-manacost.ru: no page template left on this site.
+    '/heroes/57421/',
+    '/library/minions/murloc-tidehunter-976/',
+    '/tierlist/mage/',
     '/standard/cards/standard/CARD_QA_0002/history/',
     '/health/next/',
-    `/heroes/${'9'.repeat(600)}/`,
+    `/standard/decks/${'9'.repeat(600)}/`,
   ]) {
     assert.equal(webVitalRouteTemplate(pathname), 'other', pathname);
   }

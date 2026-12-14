@@ -13,7 +13,6 @@ const props: PublicNavigationProps = {
   mode: 'community',
   compact: false,
   badges: { 'standard-cards': { label: 'Новый', title: 'Новый раздел' } },
-  visibleArenaTabs: [],
   visibleCommunityTabs: COMMUNITY_TABS,
   appIsContestAdmin: false,
   wantsLogin: false,
@@ -40,23 +39,25 @@ assert.match(html, /aria-current="page"/);
 assert.doesNotMatch(html, /href="\/[^"?#.]*[^\/"?#.]"/, 'navigation links must target canonical trailing-slash URLs');
 assert.doesNotMatch(html, /arena-sidebar-status|Дата обновления данных|Обновлено/);
 assert.doesNotMatch(html, /Конструкторы|Разное|Традиционный режим|Стандарт и Вольный/, 'the old groups are gone');
-// The items of all five modes are in the server HTML of the drawer and of the sidebar; CSS shows one list.
-for (const path of ['/standard/matchups/', '/standard/deck-builder/', '/battlegrounds/tier-list/', '/battlegrounds/tier-builder/', '/guides-archive/']) {
+// The items of all three modes are in the server HTML of the drawer and of the sidebar; CSS shows one list.
+for (const path of ['/standard/matchups/', '/standard/deck-builder/', '/guides-archive/']) {
   assert.equal(html.split(`href="${path}"`).length - 1, 2, `${path} is listed in the drawer and in the sidebar`);
 }
-assert.equal(html.match(/class="hp-nav-list"/g)?.length, 10, 'five lists in the drawer and five in the sidebar');
-// The mode switch is a native <details>: it opens without JavaScript. Its five banners are plain links to the mode's main page.
+assert.equal(html.match(/class="hp-nav-list"/g)?.length, 6, 'three lists in the drawer and three in the sidebar');
+// Arena and Battlegrounds moved to hs-manacost.ru (docs/specs/external-page-redirects.md): no item or banner leads there.
+assert.doesNotMatch(html, /href="\/(?:classes|tierlist|legendaries|heroes|library|battlegrounds|arena)\//);
+// The mode switch is a native <details>: it opens without JavaScript. Its three banners are plain links to the mode's main page.
 assert.equal(html.match(/<details class="hp-mode"/g)?.length, 2, 'one switch in the drawer and one in the sidebar');
-for (const [mode, path] of [['standard', '/standard/meta/'], ['wild', '/standard/meta/wild/'], ['arena', '/classes/'], ['battlegrounds', '/heroes/'], ['community', '/articles/']]) {
+for (const [mode, path] of [['standard', '/standard/meta/'], ['wild', '/standard/meta/wild/'], ['community', '/articles/']]) {
   assert.equal(html.split(`<a href="${path}" class="hp-mode-card" data-mode="${mode}"`).length - 1, 2, `the ${mode} banner leads to ${path}`);
 }
 assert.equal(html.match(/<a[^>]*class="hp-mode-card"[^>]*aria-current="true"/g)?.length, 2, 'only the current mode is marked');
 assert.match(html, /<a[^>]*data-mode="community"[^>]*aria-current="true"/);
-assert.doesNotMatch(html, /<a[^>]*data-mode="arena"[^>]*aria-current/);
-for (const title of ['Стандарт', 'Вольный', 'Арена', 'Поля сражений', 'Сообщество']) assert.match(html, new RegExp(`<strong>${title}</strong>`));
+assert.doesNotMatch(html, /data-mode="(?:arena|battlegrounds)"/);
+for (const title of ['Стандарт', 'Вольный', 'Сообщество']) assert.match(html, new RegExp(`<strong>${title}</strong>`));
 assert.match(html, /Мета, матчапы, колоды, карты/);
 assert.match(html, /Все дополнения: мета, колоды, карты/);
-assert.equal(html.match(/>Текущий</g)?.length, 10, 'every banner carries the badge, CSS shows the current one');
+assert.equal(html.match(/>Текущий</g)?.length, 6, 'every banner carries the badge, CSS shows the current one');
 // The page's mode picks the list on its own; a page without a mode leaves it to the remembered choice.
 assert.match(html, /<nav[^>]*class="arena-sidebar-nav hp-nav"[^>]*data-page-mode="community"/);
 assert.doesNotMatch(renderToStaticMarkup(<PublicNavigation {...props} activeTab="home" />), /data-page-mode/);
@@ -64,16 +65,16 @@ assert.doesNotMatch(renderToStaticMarkup(<PublicNavigation {...props} activeTab=
 assert.match(html, /<img class="hp-nav-art" src="\/menu\/icons\/standard-meta-80\.webp\?v=[0-9a-f]{10}" srcSet="\/menu\/icons\/standard-meta-40\.webp\?v=[0-9a-f]{10} 40w, \/menu\/icons\/standard-meta-80\.webp\?v=[0-9a-f]{10} 80w, \/menu\/icons\/standard-meta-120\.webp\?v=[0-9a-f]{10} 120w" sizes="40px" width="40" height="40" loading="lazy" decoding="async" alt=""\/>/);
 assert.match(html, /srcSet="\/menu\/icons\/mode-community-40\.webp\?v=[0-9a-f]{10} 40w[^"]*" sizes="48px" width="48" height="48"/);
 // A banner card takes its art from a two-file srcset and shows the emblem of its mode; the button's face is a wide strip per mode.
-assert.match(html, /srcSet="\/menu\/banners\/arena-440\.webp\?v=[0-9a-f]{10} 440w, \/menu\/banners\/arena-571\.webp\?v=[0-9a-f]{10} 571w" sizes="200px" width="440" height="616"/);
-assert.equal(html.match(/class="hp-mode-card-emblem"/g)?.length, 10, 'each banner carries the emblem of its mode');
-assert.equal(html.match(/<img class="hp-mode-face-art" src="\/menu\/banners\/(?:standard|wild|arena|battlegrounds|community)-face\.webp\?v=[0-9a-f]{10}" width="520" height="160" loading="lazy"/g)?.length, 10, 'five faces in each switch, all lazy');
+assert.match(html, /srcSet="\/menu\/banners\/wild-440\.webp\?v=[0-9a-f]{10} 440w, \/menu\/banners\/wild-571\.webp\?v=[0-9a-f]{10} 571w" sizes="200px" width="440" height="616"/);
+assert.equal(html.match(/class="hp-mode-card-emblem"/g)?.length, 6, 'each banner carries the emblem of its mode');
+assert.equal(html.match(/<img class="hp-mode-face-art" src="\/menu\/banners\/(?:standard|wild|community)-face\.webp\?v=[0-9a-f]{10}" width="520" height="160" loading="lazy"/g)?.length, 6, 'three faces in each switch, all lazy');
 assert.equal(html.match(/<img class="hp-mode-art-wide" src="\/menu\/banners\/wild-face\.webp\?v=[0-9a-f]{10}"/g)?.length, 2, 'a banner card also carries the wide strip, which only the drawer shows');
 assert.doesNotMatch(html, /\/menu\/icons\/[a-z-]+\.webp|\/menu\/banners\/(?:standard|wild|arena|battlegrounds|community)\.webp/, 'no file in the old single-size naming is referenced');
 // The page's own mode is marked on the server (`data-page-current`) and the first mode is the default, so CSS shows one mode without naming them.
 assert.equal(html.match(/data-page-current=""/g)?.length, 6, 'the page mode marks its list, face and badge in the drawer and in the sidebar');
-assert.doesNotMatch(html, /data-for="(?:standard|arena|battlegrounds)"[^>]*data-page-current/, 'only the page mode is marked');
+assert.doesNotMatch(html, /data-for="(?:standard|wild)"[^>]*data-page-current/, 'only the page mode is marked');
 assert.equal(html.match(/data-default=""/g)?.length, 6, 'the first mode carries the default mark on its list, face and badge (twice: drawer and sidebar)');
-assert.equal(html.match(/style="--modes:5"/g)?.length, 2, 'the panel knows how many modes it holds');
+assert.equal(html.match(/style="--modes:3"/g)?.length, 2, 'the panel knows how many modes it holds');
 // Order: the switch comes first, then «Главная», then the list of the mode; the same in the drawer and in the sidebar.
 for (const part of html.split('<div class="hp-nav-top">').slice(1)) {
   const [switchAt, homeAt, listAt] = [part.indexOf('<details class="hp-mode"'), part.indexOf('href="/"'), part.indexOf('class="hp-nav-list"')];
@@ -87,7 +88,7 @@ assert.match(adminHtml, /hp-nav-admin"[^>]*>[\s\S]*?href="\/admin\/"[\s\S]*?Ад
 // A badge is plain text next to its link.
 assert.match(html, /href="\/standard\/cards\/"[^>]*>[\s\S]*?<span class="arena-nav-badge" title="Новый раздел">Новый<\/span>/);
 // The compact rail keeps one name per item for its tooltip and a pressed toggle state.
-assert.match(html, /data-nav-tip="Тир-лист · Поля сражений"/);
+assert.match(html, /data-nav-tip="Мета · Вольный"/);
 assert.match(html, /<button[^>]*class="arena-sidebar-compact-toggle"[^>]*aria-pressed="false"[^>]*aria-label="Свернуть меню"/);
 const compactHtml = renderToStaticMarkup(<PublicNavigation {...props} compact />);
 assert.match(compactHtml, /aria-pressed="true"[^>]*aria-label="Развернуть меню"/);
@@ -128,7 +129,7 @@ const spied: PublicNavigationProps = {
 const [topbar, drawer] = (PublicNavigation(spied) as Element).props.children as Element[];
 const drawerLinks = elementsOf(drawer).filter(element => element.type === NavigationRouteLinks || element.type === NavigationModePicker);
 assert.ok(drawerLinks.some(links => links.type === NavigationModePicker), 'a banner chosen in the drawer closes it');
-assert.ok(drawerLinks.length >= 6, 'the drawer renders its route lists');
+assert.ok(drawerLinks.length >= 4, 'the drawer renders its route lists (three modes and the picker)');
 for (const links of drawerLinks) {
   const [first] = links.type === NavigationModePicker ? [{ id: 'standard-meta' }] : links.props.routes as readonly { id: string }[];
   if (!first) continue;

@@ -214,32 +214,16 @@ test('Next card pilot uses real backend membership, SSR, access policy and recov
     assert.equal(loginHome.status, 200, runtime.output());
     assert.match(await loginHome.text(), /name="robots" content="noindex, nofollow"/);
 
-    const classes = await fetch(`${runtime.origin}/classes/`, { headers: cookie });
-    assert.equal(classes.status, 200, runtime.output());
-    const classesHtml = await classes.text();
-    assert.match(classesHtml, /<h1>Винрейт классов на Арене<\/h1>/);
-    assert.doesNotMatch(classesHtml, /Винрейт классов на Арене Hearthstone/);
-    assert.match(classesHtml, /rel="canonical" href="https:\/\/hearthpulse.net\/classes\/"/);
-    assert.equal((classesHtml.match(/<main\b/g) || []).length, 1);
-    assert.match(classesHtml, /arena-classes-loading/);
-    assert.doesNotMatch(classesHtml, /aria-label="Рейтинг классов"|aria-label="Место \d+"|card-reader@example|manacost_auth_token/,
-      'SSR may reserve empty class rows, but must not contain an account, real rank or ready rating');
-
-    const tierlist = await fetch(`${runtime.origin}/tierlist/`, { headers: cookie });
-    assert.equal(tierlist.status, 200, runtime.output());
-    const tierlistHtml = await tierlist.text();
-    assert.match(tierlistHtml, /<h1>Тир-лист карт Арены Hearthstone<\/h1>/);
-    assert.match(tierlistHtml, /rel="canonical" href="https:\/\/hearthpulse.net\/tierlist\/"/);
-    assert.equal((tierlistHtml.match(/<main\b/g) || []).length, 1);
-    assert.doesNotMatch(tierlistHtml, /CARD_1|card-reader@example|manacost_auth_token/);
-
-    const legendaries = await fetch(`${runtime.origin}/legendaries/`, { headers: cookie });
-    assert.equal(legendaries.status, 200, runtime.output());
-    const legendariesHtml = await legendaries.text();
-    assert.match(legendariesHtml, /<h1>Легендарки Арены Hearthstone<\/h1>/);
-    assert.match(legendariesHtml, /rel="canonical" href="https:\/\/hearthpulse.net\/legendaries\/"/);
-    assert.equal((legendariesHtml.match(/<main\b/g) || []).length, 1);
-    assert.doesNotMatch(legendariesHtml, /CARD_1|card-reader@example|manacost_auth_token/);
+    // The Arena pages moved to hs-manacost.ru: the old addresses answer one permanent redirect there.
+    for (const [path, target] of [
+      ['/classes/', 'https://hs-manacost.ru/arena/class-tier-list/'],
+      ['/tierlist/', 'https://hs-manacost.ru/arena/card-tier-list/'],
+      ['/legendaries/', 'https://hs-manacost.ru/arena/legendary-groups/'],
+    ]) {
+      const moved = await fetch(`${runtime.origin}${path}`, { headers: cookie, redirect: 'manual' });
+      assert.equal(moved.status, 301, `${path}: ${runtime.output()}`);
+      assert.equal(moved.headers.get('location'), target, path);
+    }
 
     const meta = await fetch(`${runtime.origin}/standard/meta/`, { headers: cookie });
     assert.equal(meta.status, 200, runtime.output());

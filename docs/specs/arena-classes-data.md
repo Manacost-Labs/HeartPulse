@@ -1,5 +1,12 @@
 # Arena class statistics
 
+> **Moved to hs-manacost.ru (2026-12-14).** The HearthPulse page this spec
+> describes is no longer rendered: each old address answers one permanent
+> redirect to its page on hs-manacost.ru
+> (`docs/specs/external-page-redirects.md`). The `/api/winrates` data it reads
+> stays on HearthPulse. The rest of this document is kept as the record of how
+> the page worked; its page tests were removed with the pages.
+
 The `/classes` view displays only validated responses from `/api/winrates` or
 previously validated responses cached for the same account and source. Static
 example percentages belong exclusively to Storybook fixtures. The existing

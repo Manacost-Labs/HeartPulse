@@ -96,11 +96,9 @@ The first architecture ratchet is complete:
 
 ### Arena routes
 
-| Route family | Entitlement | Critical API | Required QA |
-| --- | --- | --- | --- |
-| `/classes` | `arena` | Winrates and source switching | locked/subscriber/loading/error |
-| `/tierlist` | `arena` | Tier list, images and source switching | filters/lightbox/mobile |
-| `/legendaries` | `arena` | Legendary groups and fallback snapshot | empty rejection/source/lightbox |
+The Arena pages (`/classes`, `/tierlist`, `/legendaries`, `/arena`) moved to
+hs-manacost.ru on 2026-12-14 and answer one permanent redirect there
+(`docs/specs/external-page-redirects.md`); their APIs stay here.
 
 The `/api/tierlist` HTTP boundary is isolated in `server/tierlistRoutes.ts`.
 Source normalization, explicit cache bypass, ETag/304, stale recovery, local
@@ -113,13 +111,10 @@ responses private and never exposes upstream error details.
 
 ### Battlegrounds routes
 
-| Route family | Entitlement | Critical API | Required QA |
-| --- | --- | --- | --- |
-| `/heroes`, `/heroes/:dbfId` | `battlegrounds` | BG hero proxy/details | list/detail/media/lightbox |
-| `/library/**` | `battlegrounds` | BG library proxy/cache | pool/archive/filter/detail/golden |
-| `/battlegrounds/tier-list` | `battlegrounds` | BG tier lists | all tabs/filter/show-more/lightbox |
-| `/battlegrounds/strategies` | `battlegrounds` | Legacy library/card art | mount/drag/drop/export |
-| `/battlegrounds/tier-builder` | `battlegrounds` | Legacy tier data/card art | mount/order/export/mobile |
+The Battlegrounds pages (`/heroes`, `/heroes/:dbfId`, `/library/**`,
+`/battlegrounds/**`) moved to hs-manacost.ru on 2026-12-14 and answer one
+permanent redirect there (`docs/specs/external-page-redirects.md`); the
+`/api/bg/*` APIs and `/me/battlegrounds/` stay here.
 
 ### Identity and administration
 

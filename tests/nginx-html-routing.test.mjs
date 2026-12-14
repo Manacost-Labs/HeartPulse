@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
+import { externalRedirectTarget, EXTERNAL_REDIRECT_CACHE_CONTROL } from '../apps/public-web/externalRedirects.mjs';
 
 const projectRoot = resolve(new URL('..', import.meta.url).pathname);
 const inventory = JSON.parse(readFileSync(
@@ -505,14 +506,17 @@ for (const route of inventory.routes) {
     continue;
   }
   if (route.kind === 'external-redirect') {
-    // A page moved to another site: nginx only adds the canonical slash (query kept) and hands the slash form to
-    // Next.js, whose proxy answers the 301 to `redirectTarget` (apps/public-web/externalRedirects.mjs).
+    // A page moved to another site: both address forms reach Next.js, whose proxy answers the one 301 to
+    // `redirectTarget` (apps/public-web/externalRedirects.mjs). nginx adds no slash hop of its own: it passes the
+    // slash-less form on with the slash already added, the query kept.
     assert.equal(route.expectedStatus, 301, `${route.id} inventory redirect status`);
     assert.match(route.redirectTarget || '', /^https:\/\/(?!hearthpulse\.net\/)/, `${route.id} leaves the site`);
-    expectRegexAction(path, 'return 301', `${route.id} canonical slash`);
-    assert.match(firstMatchingRegexLocation(path)?.body || '', /\$uri\/\$is_args\$args;/,
-      `${route.id} must keep the query on the slash hop`);
-    expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} reaches the Next.js proxy`);
+    for (const form of [path, `${path}/`]) {
+      expectRegexAction(form, 'proxy_pass http://127.0.0.1:4321;', `${route.id} ${form} reaches the Next.js proxy`);
+      const moved = firstMatchingRegexLocation(form);
+      assert.match(moved?.body || '', /rewrite \^\(\.\*\[\^\/\]\)\$ \$1\/ break;/, `${route.id} ${form} gets the slash inside, not a hop`);
+      assert.doesNotMatch(moved?.body || '', /return 301/, `${route.id} ${form} takes no nginx hop`);
+    }
     continue;
   }
   if (route.kind === 'redirect') {
@@ -594,21 +598,6 @@ for (const route of inventory.routes) {
       `${route.id} errors must be noindex`);
     continue;
   }
-  if (route.id === 'bg-heroes') {
-    const heroes = locations.find(location => location.modifier === '=' && location.pattern === '/heroes/');
-    assert.match(heroes?.body || '', /proxy_pass http:\/\/127\.0\.0\.1:4321;/,
-      'heroes listing HTML must use Next');
-    assert.match(heroes?.body || '', /add_header X-Robots-Tag \$arena_next_html_robots_header always;/,
-      'heroes listing errors must be noindex');
-    continue;
-  }
-  if (['bg-library', 'bg-library-kind', 'bg-library-archive-root', 'bg-library-archive'].includes(route.id)) {
-    expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
-    const listing = firstMatchingRegexLocation(`${path}/`);
-    assert.match(listing?.body || '', /add_header X-Robots-Tag \$arena_next_html_robots_header always;/,
-      `${route.id} errors must be noindex`);
-    continue;
-  }
   if (['cosmetics', 'cosmetics-kind'].includes(route.id)) {
     expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
     const listing = firstMatchingRegexLocation(`${path}/`);
@@ -616,28 +605,16 @@ for (const route of inventory.routes) {
       `${route.id} filters and errors must retain their robots policy`);
     continue;
   }
-  if (path.startsWith('/standard/cards') || ['/faq', '/privacy', '/terms', '/developers/api', '/articles', '/contests', '/streamers', '/leaderboards', '/classes', '/tierlist', '/legendaries', '/standard/matchups', '/standard/meta', '/standard/meta/wild', '/standard/fun-decks', '/standard/patches', '/standard/assemble', '/standard/radar', '/standard/vicious-gold', '/standard/archetypes', '/standard/archetypes/wild', '/standard/deck-builder', '/standard/decks', '/standard/decks/deathknight'].includes(path)) {
+  if (path.startsWith('/standard/cards') || ['/faq', '/privacy', '/terms', '/developers/api', '/articles', '/contests', '/streamers', '/leaderboards', '/standard/matchups', '/standard/meta', '/standard/meta/wild', '/standard/fun-decks', '/standard/patches', '/standard/radar', '/standard/vicious-gold', '/standard/archetypes', '/standard/archetypes/wild', '/standard/deck-builder', '/standard/decks', '/standard/decks/deathknight'].includes(path)) {
     expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
     continue;
   }
   if (['guides-archive', 'guides-archive-detail', 'constructed-archetype-detail', 'standard-meta-legacy-detail', 'streamer-detail',
-    'meta-report-archive', 'meta-report-detail', 'tierlist-class'].includes(route.id)) {
+    'meta-report-archive', 'meta-report-detail'].includes(route.id)) {
     expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
     continue;
   }
-  if (['bg-hero-detail', 'bg-library-detail', 'bg-library-additional-detail',
-    'bg-library-archive-detail'].includes(route.id)) {
-    expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
-    const resolver = firstMatchingRegexLocation(`${path}/`);
-    assert.match(resolver?.body || '', /add_header X-Robots-Tag \$arena_next_html_robots_header always;/,
-      `${route.id} errors must remain noindex`);
-    assert.match(resolver?.body || '', /proxy_hide_header X-Robots-Tag;/,
-      `${route.id} must avoid duplicate upstream robots headers`);
-    assert.match(resolver?.body || '', /proxy_intercept_errors\s+off;/,
-      `${route.id} 404/503 HTML and Retry-After must pass through nginx`);
-    continue;
-  }
-  if (['cosmetics-detail', 'bg-tier-list', 'bg-lobby', 'bg-build-detail'].includes(route.id)) {
+  if (route.id === 'cosmetics-detail') {
     expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
     const resolver = firstMatchingRegexLocation(`${path}/`);
     assert.doesNotMatch(resolver?.body || '', /try_files\s+[^;]*\/index\.html/,
@@ -650,29 +627,15 @@ for (const route of inventory.routes) {
       `${route.id} 404/503 HTML and Retry-After must pass through nginx`);
     continue;
   }
-  if (['bg-strategies', 'bg-tier-builder'].includes(route.id)) {
-    expectRegexAction(`${path}/`, 'proxy_pass http://127.0.0.1:4321;', `${route.id} Next route`);
-    const resolver = firstMatchingRegexLocation(`${path}/`);
-    assert.doesNotMatch(resolver?.body || '', /try_files\s+[^;]*\/index\.html/,
-      `${route.id} must not fall back to a static legacy shell`);
-    assert.match(resolver?.body || '', /proxy_hide_header X-Robots-Tag;/,
-      `${route.id} must avoid duplicate upstream robots headers`);
-    assert.match(resolver?.body || '', /add_header X-Robots-Tag \$arena_next_html_robots_header always;/,
-      `${route.id} errors must remain noindex`);
-    assert.match(resolver?.body || '', /proxy_intercept_errors\s+off;/,
-      `${route.id} 404 HTML must pass through nginx`);
-    continue;
-  }
   expectRegexAction(`${path}/`, '@arena_spa_noindex;', `${route.id} canonical route`);
 }
 
-for (const kind of ['minions', 'spells', 'anomalies', 'dark-gifts', 'quests', 'rewards', 'darkmoon-prizes', 'trinkets', 'timewarped']) {
-  expectRegexAction(`/library/${kind}/`, 'proxy_pass http://127.0.0.1:4321;', `${kind} library listing`);
-  expectRegexAction(`/library/${kind}/sample-123/`, 'proxy_pass http://127.0.0.1:4321;', `${kind} library detail`);
-}
-for (const kind of ['minions', 'spells', 'anomalies', 'quests', 'rewards', 'darkmoon-prizes', 'trinkets']) {
-  expectRegexAction(`/library/archive/${kind}/`, 'proxy_pass http://127.0.0.1:4321;', `${kind} archive listing`);
-  expectRegexAction(`/library/archive/${kind}/sample-123/`, 'proxy_pass http://127.0.0.1:4321;', `${kind} archive detail`);
+// Every address under a moved section, known or not, reaches the Next.js proxy: it redirects what it knows and
+// answers the rest with its real 404, so no old page falls back to a static legacy shell.
+for (const movedPath of ['/library/minions/sample-123', '/library/archive/spells/sample-123/', '/library/dark-gifts/', '/heroes/76521',
+  '/battlegrounds/builds/demon-self-damage/', '/tierlist/mage', '/arena/draft/', '/standard/assemble']) {
+  expectRegexAction(movedPath, 'proxy_pass http://127.0.0.1:4321;', `${movedPath} reaches the Next.js proxy`);
+  assert.doesNotMatch(firstMatchingRegexLocation(movedPath)?.body || '', /try_files/, `${movedPath} has no legacy shell`);
 }
 
 const standardCardsListing = firstMatchingRegexLocation('/standard/cards/standard/');
@@ -792,6 +755,9 @@ function requestNginx(port, path, method = 'GET', extraHeaders = {}) {
     pending.end();
   });
 }
+
+/** The sections whose pages moved to hs-manacost.ru (deploy/nginx/arena-html-routing.conf). */
+const MOVED_SECTION = /^\/(?:arena|classes|legendaries|tierlist|battlegrounds|heroes|library|standard\/assemble)(?:\/|$)/;
 
 async function startCardSeoUpstream() {
   const responses = new Map([
@@ -972,56 +938,6 @@ async function startCardSeoUpstream() {
       headers: { 'Cache-Control': 'private, no-store' },
       body: '<!doctype html><title>Next contests</title>',
     }],
-    ['/classes/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next classes</title>',
-    }],
-    ['/tierlist/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next tierlist</title>',
-    }],
-    ['/battlegrounds/tier-list/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next BG tier list</title>',
-    }],
-    ['/battlegrounds/lobby/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next BG lobby</title>',
-    }],
-    ['/battlegrounds/tier-list/not-a-page/', {
-      status: 404,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next BG tier list missing</title>',
-    }],
-    ['/battlegrounds/strategies/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next BG strategies</title>',
-    }],
-    ['/battlegrounds/tier-builder/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next BG tier builder</title>',
-    }],
-    ['/battlegrounds/strategies/not-a-page/', {
-      status: 404,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next BG strategy missing</title>',
-    }],
-    ['/battlegrounds/tier-builder/not-a-page/', {
-      status: 404,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next BG tier builder missing</title>',
-    }],
-    ['/legendaries/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next legendaries</title>',
-    }],
     ['/standard/matchups/', {
       status: 200,
       headers: { 'Cache-Control': 'private, no-store' },
@@ -1037,16 +953,6 @@ async function startCardSeoUpstream() {
       headers: { 'Cache-Control': 'private, no-cache' },
       body: '<!doctype html><title>Next meta reports</title>',
     }],
-    ['/tierlist/mage/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-cache' },
-      body: '<!doctype html><title>Next tierlist mage</title>',
-    }],
-    ['/tierlist/neutral/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-cache' },
-      body: '<!doctype html><title>Next tierlist neutral</title>',
-    }],
     ['/reports/meta/2026-11-23/', {
       status: 200,
       headers: { 'Cache-Control': 'private, no-cache' },
@@ -1056,16 +962,6 @@ async function startCardSeoUpstream() {
       status: 200,
       headers: { 'Cache-Control': 'private, no-cache' },
       body: '<!doctype html><title>Next Standard hub</title>',
-    }],
-    ['/arena/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-cache' },
-      body: '<!doctype html><title>Next Arena hub</title>',
-    }],
-    ['/battlegrounds/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-cache' },
-      body: '<!doctype html><title>Next Battlegrounds hub</title>',
     }],
     ['/wild/', {
       status: 200,
@@ -1154,11 +1050,6 @@ async function startCardSeoUpstream() {
       headers: { 'Cache-Control': 'private, no-store' },
       body: '<!doctype html><title>Next gallery</title>',
     }],
-    ['/heroes/', {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: '<!doctype html><title>Next heroes</title>',
-    }],
     ...['/cosmetics/', '/cosmetics/heroes/', '/cosmetics/coins/', '/cosmetics/pets/'].map(path => [path, {
       status: 200,
       headers: { 'Cache-Control': 'private, no-store' },
@@ -1183,11 +1074,6 @@ async function startCardSeoUpstream() {
       status: 404,
       headers: { 'Cache-Control': 'private, no-store' },
       body: '<title>Invalid cosmetics path</title>',
-    }]),
-    ...['/library/', '/library/minions/', '/library/archive/', '/library/archive/minions/'].map(path => [path, {
-      status: 200,
-      headers: { 'Cache-Control': 'private, no-store' },
-      body: `<title>Next ${path}</title>`,
     }]),
     ['/_next/static/test.js', {
       status: 200,
@@ -1225,87 +1111,28 @@ async function startCardSeoUpstream() {
       },
       body: '<!doctype html><title>Catalog outage</title><p>card-upstream-503</p>',
     }],
-    ['/heroes/76521/', {
-      status: 200,
-      headers: {
-        'X-Robots-Tag': 'index, follow, max-image-preview:large',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-      },
-      body: '<!doctype html><title>Hero OK</title><p>hero-upstream-200</p>',
-    }],
-    ['/heroes/999999/', {
-      status: 404,
-      headers: {
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-      },
-      body: '<!doctype html><title>Missing hero</title><p>hero-upstream-404</p>',
-    }],
-    ['/heroes/888888/', {
-      status: 503,
-      headers: {
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Retry-After': '300',
-      },
-      body: '<!doctype html><title>Hero catalog outage</title><p>hero-upstream-503</p>',
-    }],
-    ['/library/minions/example-76521/', {
-      status: 200,
-      headers: {
-        'X-Robots-Tag': 'index, follow, max-image-preview:large',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-      },
-      body: '<!doctype html><title>BG card OK</title><p>bg-card-upstream-200</p>',
-    }],
-    ['/library/anomalies/example-76521/', {
-      status: 200,
-      headers: { 'X-Robots-Tag': 'index, follow, max-image-preview:large' },
-      body: '<!doctype html><title>BG anomaly OK</title><p>bg-anomaly-upstream-200</p>',
-    }],
-    ['/library/archive/minions/example-76521/', {
-      status: 200,
-      headers: { 'X-Robots-Tag': 'index, follow, max-image-preview:large' },
-      body: '<!doctype html><title>BG archive OK</title><p>bg-archive-upstream-200</p>',
-    }],
-    ['/library/anomalies/missing-999999/', {
-      status: 404,
-      headers: { 'X-Robots-Tag': 'noindex, nofollow' },
-      body: '<!doctype html><title>Missing BG anomaly</title>',
-    }],
-    ['/library/archive/spells/outage-888888/', {
-      status: 503,
-      headers: { 'X-Robots-Tag': 'noindex, nofollow', 'Retry-After': '300' },
-      body: '<!doctype html><title>BG archive outage</title>',
-    }],
-    ['/library/minions/missing-999999/', {
-      status: 404,
-      headers: {
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-      },
-      body: '<!doctype html><title>Missing BG card</title><p>bg-card-upstream-404</p>',
-    }],
-    ['/library/spells/outage-888888/', {
-      status: 503,
-      headers: {
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Retry-After': '300',
-      },
-      body: '<!doctype html><title>BG catalog outage</title><p>bg-card-upstream-503</p>',
-    }],
   ]);
   for (const segment of ['blizzard:12345', 'blizzard%3A12345', 'blizzard%3a12345']) {
     responses.set(`/standard/cards/standard/${segment}/`, responses.get('/standard/cards/standard/CARD_OK/'));
   }
   let errorDocumentStatus = 404;
+  const movedRequests = [];
   const server = createHttpServer((incomingRequest, response) => {
     const incomingUrl = new URL(incomingRequest.url || '/', 'http://arena.test');
     const pathname = incomingUrl.pathname;
+    // The sections moved to hs-manacost.ru: the Next.js proxy answers its one 301, or the real 404.
+    if (MOVED_SECTION.test(pathname)) {
+      movedRequests.push(incomingRequest.url);
+      const target = externalRedirectTarget(pathname, incomingUrl.searchParams);
+      response.writeHead(target ? 301 : 404, target
+        ? { Location: target, 'Cache-Control': EXTERNAL_REDIRECT_CACHE_CONTROL }
+        : { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' });
+      response.end(target ? '' : '<!doctype html><title>Next 404</title>');
+      return;
+    }
     const fixture = pathname === '/404.html' && errorDocumentStatus !== 404
       ? { status: errorDocumentStatus, headers: { 'Cache-Control': 'private, no-store' }, body: '<p>Next error document unavailable</p>' }
-      : ['/', '/admin/', '/deck-builder/', '/archetypes/', '/archetypes/856/', '/archetypes/wild/', '/articles/', '/guides-archive/', '/guides-archive/guide-1/', '/contests/', '/classes/', '/tierlist/', '/tierlist/mage/', '/legendaries/', '/standard/matchups/', '/standard/meta/', '/standard/fun-decks/', '/standard/vicious-gold/', '/standard/archetypes/', '/standard/archetypes/wild/', '/standard/archetypes/standard/tempo-mage/', '/standard/archetypes/wild/tempo-mage/', '/standard/decks/', '/standard/decks/paladin/', '/library/', '/library/archive/minions/', '/standard/cards/standard/', '/standard/cards/wild/', '/standard/deck-builder/'].includes(pathname) && incomingUrl.searchParams.has('fail')
+      : ['/', '/admin/', '/deck-builder/', '/archetypes/', '/archetypes/856/', '/archetypes/wild/', '/articles/', '/guides-archive/', '/guides-archive/guide-1/', '/contests/', '/standard/matchups/', '/standard/meta/', '/standard/fun-decks/', '/standard/vicious-gold/', '/standard/archetypes/', '/standard/archetypes/wild/', '/standard/archetypes/standard/tempo-mage/', '/standard/archetypes/wild/tempo-mage/', '/standard/decks/', '/standard/decks/paladin/', '/standard/cards/standard/', '/standard/cards/wild/', '/standard/deck-builder/'].includes(pathname) && incomingUrl.searchParams.has('fail')
       ? { status: 503, headers: { 'Cache-Control': 'private, no-store' }, body: '<p>Next listing unavailable</p>' }
       : responses.get(pathname);
     if (!fixture) {
@@ -1332,7 +1159,7 @@ async function startCardSeoUpstream() {
   const address = server.address();
   assert.notEqual(address, null, 'card SEO mock upstream must bind a port');
   assert.equal(typeof address, 'object', 'card SEO mock upstream must use a TCP port');
-  return { server, port: address.port, setErrorDocumentStatus: status => { errorDocumentStatus = status; } };
+  return { server, port: address.port, movedRequests, setErrorDocumentStatus: status => { errorDocumentStatus = status; } };
 }
 
 function stopHttpServer(server) {
@@ -1524,17 +1351,17 @@ http {
     assert.equal(legacyRedirect.status, 301);
     assert.match(legacyRedirect.headers.location || '', /\/profiles\/p_AbCdEfGhIjKlMnOpQrStUv\/\?from=qa$/);
 
-    const routeRedirect = await requestNginx(port, '/tierlist');
+    const routeRedirect = await requestNginx(port, '/standard/matchups');
     assert.equal(routeRedirect.status, 301, 'known public route must normalize its slash');
-    assert.match(routeRedirect.headers.location || '', /\/tierlist\/$/, 'slash redirect target');
-    const materializedRoute = await requestNginx(port, '/tierlist/');
+    assert.match(routeRedirect.headers.location || '', /\/standard\/matchups\/$/, 'slash redirect target');
+    const materializedRoute = await requestNginx(port, '/standard/matchups/');
     assert.equal(materializedRoute.status, 200, 'canonical public route');
-    assert.match(materializedRoute.body, /<title>Next tierlist<\/title>/, 'tier-list route must reach Next');
+    assert.match(materializedRoute.body, /Next matchups/, 'matchups route must reach Next');
     assert.equal(materializedRoute.headers['x-robots-tag'], undefined,
       'materialized indexable route must not inherit fallback noindex');
 
     // The mode hubs: one 301 adds the slash and keeps the query; the section pages below them keep their own routes.
-    for (const hub of ['/standard', '/arena', '/battlegrounds', '/wild']) {
+    for (const hub of ['/standard', '/wild']) {
       const hubRedirect = await requestNginx(port, `${hub}?utm_source=hub`);
       assert.equal(hubRedirect.status, 301, `${hub} normalizes its slash`);
       const target = new URL(hubRedirect.headers.location || '', 'http://arena.test');
@@ -1544,68 +1371,46 @@ http {
       assert.equal(hubPage.headers['x-robots-tag'], undefined, `${hub}/ stays indexable`);
     }
     assert.match((await requestNginx(port, '/standard/meta/')).body, /Next meta/, 'the Standard hub does not capture its sections');
-    assert.match((await requestNginx(port, '/battlegrounds/tier-list/')).body, /Next BG tier list/,
-      'the Battlegrounds hub does not capture its sections');
-    for (const below of ['/arena/draft/', '/wild/decks/', '/standard/unknown/']) {
+    for (const below of ['/wild/decks/', '/standard/unknown/']) {
       assert.equal((await requestNginx(port, below)).status, 404, `${below} is not a hub`);
     }
 
-    const bgTierList = await requestNginx(port, '/battlegrounds/tier-list/');
-    assert.equal(bgTierList.status, 200);
-    assert.match(bgTierList.body, /<title>Next BG tier list<\/title>/);
-    assert.equal(bgTierList.headers['x-robots-tag'], undefined);
-    const bgTierRedirect = await requestNginx(port, '/battlegrounds/tier-list');
-    assert.equal(bgTierRedirect.status, 301);
-    assert.match(bgTierRedirect.headers.location || '', /\/battlegrounds\/tier-list\/$/);
-    const bgTierFilter = await requestNginx(port, '/battlegrounds/tier-list/?list=strategies&source=hsreplay');
-    assert.equal(bgTierFilter.status, 200);
-    assert.equal(bgTierFilter.headers['x-robots-tag'], 'noindex, follow');
-    // The lobby picker is indexed; a lobby in its address is not, and a build page without its slash is one hop.
-    const bgLobby = await requestNginx(port, '/battlegrounds/lobby/');
-    assert.equal(bgLobby.status, 200);
-    assert.match(bgLobby.body, /<title>Next BG lobby<\/title>/);
-    assert.equal(bgLobby.headers['x-robots-tag'], undefined);
-    const bgLobbyParty = await requestNginx(port, '/battlegrounds/lobby/?tribes=DEMON,DRAGON');
-    assert.equal(bgLobbyParty.status, 200);
-    assert.equal(bgLobbyParty.headers['x-robots-tag'], 'noindex, follow');
-    const bgBuildRedirect = await requestNginx(port, '/battlegrounds/builds/demon-self-damage');
-    assert.equal(bgBuildRedirect.status, 301);
-    assert.match(bgBuildRedirect.headers.location || '', /\/battlegrounds\/builds\/demon-self-damage\/$/);
-    const bgTierMissing = await requestNginx(port, '/battlegrounds/tier-list/not-a-page/');
-    assert.equal(bgTierMissing.status, 404);
-    assert.equal(bgTierMissing.headers['x-robots-tag'], 'noindex, nofollow');
-
-    for (const [path, title] of [
-      ['/battlegrounds/strategies', 'Next BG strategies'],
-      ['/battlegrounds/tier-builder', 'Next BG tier builder'],
+    // Pages moved to hs-manacost.ru: one hop from either address form, straight to the new site, the query the
+    // target understands kept (apps/public-web/externalRedirects.mjs); nginx adds no slash hop of its own.
+    for (const [from, to] of [
+      ['/standard/assemble', 'https://hs-manacost.ru/standard/assemble/'],
+      ['/standard/assemble/?format=wild&utm_source=x', 'https://hs-manacost.ru/standard/assemble/?format=wild'],
+      ['/arena', 'https://hs-manacost.ru/arena/'],
+      ['/classes/', 'https://hs-manacost.ru/arena/class-tier-list/'],
+      ['/legendaries', 'https://hs-manacost.ru/arena/legendary-groups/'],
+      ['/tierlist?class=any', 'https://hs-manacost.ru/arena/card-tier-list/neutral/'],
+      ['/tierlist/mage', 'https://hs-manacost.ru/arena/card-tier-list/mage/'],
+      ['/battlegrounds/', 'https://hs-manacost.ru/battlegrounds/'],
+      ['/battlegrounds/tier-list?list=strategies', 'https://hs-manacost.ru/battleground/strategies/'],
+      ['/battlegrounds/builds/demon-self-damage', 'https://hs-manacost.ru/battleground/strategies/'],
+      ['/heroes/76521', 'https://hs-manacost.ru/battleground/heroes/'],
+      ['/library', 'https://hs-manacost.ru/library/battlegrounds/'],
+      ['/library/archive/minions', 'https://hs-manacost.ru/library/battlegrounds/minions/?pool=archive'],
+      ['/library/minions/%D0%B1%D0%B0%D1%8E%D0%B1%D0%BE%D1%82-98582', 'https://hs-manacost.ru/library/battlegrounds/minions/lullabot-98582/'],
     ]) {
-      const canonical = await requestNginx(port, `${path}/`);
-      assert.equal(canonical.status, 200, path);
-      assert.match(canonical.body, new RegExp(`<title>${title}<\\/title>`));
-      assert.equal(canonical.headers['x-robots-tag'], undefined, path);
-      const redirect = await requestNginx(port, path);
-      assert.equal(redirect.status, 301, path);
-      assert.equal(redirect.headers.location?.endsWith(`${path}/`), true, path);
-      const missing = await requestNginx(port, `${path}/not-a-page/`);
-      assert.equal(missing.status, 404, path);
-      assert.equal(missing.headers['x-robots-tag'], 'noindex, nofollow', path);
+      for (const method of ['GET', 'HEAD']) {
+        const moved = await requestNginx(port, from, method);
+        assert.equal(moved.status, 301, `${method} ${from} is one permanent redirect`);
+        assert.equal(moved.headers.location, to, `${method} ${from} leads straight to ${to}`);
+        assert.equal(moved.headers['cache-control'], EXTERNAL_REDIRECT_CACHE_CONTROL, `${from} keeps the Next cache policy`);
+        assert.equal(moved.headers['x-robots-tag'], undefined, `${from} adds no robots header to a redirect`);
+      }
     }
-
-    for (const detailPath of ['/library/anomalies/example-76521/', '/library/archive/minions/example-76521/']) {
-      const detail = await requestNginx(port, detailPath);
-      assert.equal(detail.status, 200, `${detailPath} must resolve through Next`);
-      assert.match(detail.body, /bg-(?:anomaly|archive)-upstream-200/, `${detailPath} Next response`);
-      assert.equal(detail.headers['x-robots-tag'], undefined, `${detailPath} remains indexable`);
+    // The slash-less form reaches Next already slashed, the raw query and the percent-encoded slug unchanged.
+    assert.ok(upstream.movedRequests.includes('/tierlist/?class=any'), 'the slash is added inside, the query kept');
+    assert.ok(upstream.movedRequests.includes('/library/minions/%D0%B1%D0%B0%D1%8E%D0%B1%D0%BE%D1%82-98582/'),
+      'the encoded slug reaches Next encoded');
+    // An address below a moved section that the redirect does not know is the real 404, never indexed.
+    for (const unknown of ['/arena/draft', '/arena/draft/', '/heroes/0/', '/library/weapons/', '/tierlist/Mage/']) {
+      const missing = await requestNginx(port, unknown);
+      assert.equal(missing.status, 404, `${unknown} is a real 404`);
+      assert.equal(missing.headers['x-robots-tag'], 'noindex, nofollow', `${unknown} is not indexed`);
     }
-    const missingAnomaly = await requestNginx(port, '/library/anomalies/missing-999999/');
-    assert.equal(missingAnomaly.status, 404, 'missing additional detail remains a real 404');
-    assert.equal(missingAnomaly.headers['x-robots-tag'], 'noindex, nofollow');
-    const archiveOutage = await requestNginx(port, '/library/archive/spells/outage-888888/');
-    assert.equal(archiveOutage.status, 503, 'archive catalog failure remains retryable');
-    assert.equal(archiveOutage.headers['retry-after'], '300');
-    assert.equal(archiveOutage.headers['x-robots-tag'], 'noindex, nofollow');
-    const unsupportedArchive = await requestNginx(port, '/library/archive/dark-gifts/example-76521/');
-    assert.equal(unsupportedArchive.status, 404, 'unsupported archive kind stays unavailable');
 
     for (const [path, expected] of [
       ['/', /Next home/],
@@ -1616,18 +1421,11 @@ http {
       ['/guides-archive/', /Next guides archive/],
       ['/guides-archive/guide-1/', /Next guide detail/],
       ['/contests/', /Next contests/],
-      ['/classes/', /Next classes/],
-      ['/tierlist/', /Next tierlist/],
-      ['/legendaries/', /Next legendaries/],
       ['/standard/matchups/', /Next matchups/],
       ['/standard/meta/', /Next meta/],
       ['/reports/meta/', /Next meta reports/],
       ['/reports/meta/2026-11-23/', /Next meta report/],
-      ['/tierlist/mage/', /Next tierlist mage/],
-      ['/tierlist/neutral/', /Next tierlist neutral/],
       ['/standard/', /Next Standard hub/],
-      ['/arena/', /Next Arena hub/],
-      ['/battlegrounds/', /Next Battlegrounds hub/],
       ['/wild/', /Next Wild hub/],
       ['/standard/fun-decks/', /Next fun decks/],
       ['/standard/vicious-gold/', /Next Vicious Gold/],
@@ -1636,11 +1434,6 @@ http {
       ['/standard/decks/', /Next decks hub/],
       ['/standard/decks/paladin/', /Next paladin decks/],
       ['/gallery/', /Next gallery/],
-      ['/heroes/', /Next heroes/],
-      ['/library/', /Next \/library\//],
-      ['/library/minions/', /Next \/library\/minions\//],
-      ['/library/archive/', /Next \/library\/archive\//],
-      ['/library/archive/minions/', /Next \/library\/archive\/minions\//],
       ['/_next/static/test.js', /nextRuntime/],
     ]) {
       const nextResponse = await requestNginx(port, path);
@@ -1661,47 +1454,6 @@ http {
     for (const outside of ['/reports/', '/reports/meta/latest/', '/reports/meta/2026-11-23/extra/']) {
       assert.equal((await requestNginx(port, outside)).status, 404, `${outside} is not a meta report`);
     }
-    // Tier-list class pages: one 301 adds the slash and keeps the query; only a known class slug reaches Next.
-    for (const classPage of ['/tierlist/demon-hunter', '/tierlist/neutral']) {
-      const classRedirect = await requestNginx(port, `${classPage}?utm_source=tab`);
-      assert.equal(classRedirect.status, 301, `${classPage} normalizes its slash`);
-      const classTarget = new URL(classRedirect.headers.location || '', 'http://arena.test');
-      assert.equal(`${classTarget.pathname}${classTarget.search}`, `${classPage}/?utm_source=tab`, `${classPage} redirect target`);
-    }
-    for (const outside of ['/tierlist/unknown/', '/tierlist/unknown', '/tierlist/any/', '/tierlist/Mage/', '/tierlist/mage/extra/']) {
-      const missing = await requestNginx(port, outside);
-      assert.equal(missing.status, 404, `${outside} is not a class page`);
-      assert.equal(missing.headers['x-robots-tag'], 'noindex, nofollow', `${outside} is not indexed`);
-    }
-    // The old class view /tierlist/?class=<id> is one 301 to the class page (#668), slash or not, other query keys
-    // kept; the neutral cards' `any` is /tierlist/neutral/. «Все карты» (`__all__`), an empty or unknown class stays.
-    for (const [from, to] of [
-      ['/tierlist/?class=mage', '/tierlist/mage/'],
-      ['/tierlist?class=mage', '/tierlist/mage/'],
-      ['/tierlist/?class=any&x=1', '/tierlist/neutral/?x=1'],
-      ['/tierlist/?class=any', '/tierlist/neutral/'],
-      ['/tierlist/?utm_source=x&class=demon-hunter', '/tierlist/demon-hunter/?utm_source=x'],
-      ['/tierlist/?a=1&class=death-knight&b=2', '/tierlist/death-knight/?a=1&b=2'],
-      ['/tierlist?a=1&class=any', '/tierlist/neutral/?a=1'],
-    ]) {
-      const old = await requestNginx(port, from);
-      assert.equal(old.status, 301, `${from} must redirect permanently`);
-      const target = new URL(old.headers.location || '', 'http://arena.test');
-      assert.equal(`${target.pathname}${target.search}`, to, `${from} redirect target`);
-      assert.match(old.headers['cache-control'] || '', /no-store/, `${from} redirect is not cached`);
-    }
-    for (const [target, body] of [['/tierlist/mage/', /Next tierlist mage/], ['/tierlist/neutral/?x=1', /Next tierlist neutral/]]) {
-      const landed = await requestNginx(port, target);
-      assert.equal(landed.status, 200, `${target} is the end of the one hop`);
-      assert.match(landed.body, body);
-    }
-    for (const path of ['/tierlist/?class=__all__', '/tierlist/?class=', '/tierlist/?class=unknown', '/tierlist/?class=Mage',
-      '/tierlist/?class=mage-x', '/tierlist/?subclass=mage']) {
-      const stays = await requestNginx(port, path);
-      assert.equal(stays.status, 200, `${path} stays the tier list`);
-      assert.match(stays.body, /Next tierlist<\/title>/, `${path} is the tier list`);
-    }
-
     const compressedNextAsset = await requestNginx(port, '/_next/static/test.js', 'GET', {
       'Accept-Encoding': 'gzip',
     });
@@ -1709,7 +1461,7 @@ http {
     assert.equal(compressedNextAsset.headers['content-encoding'], 'gzip');
     assert.match(compressedNextAsset.headers.vary || '', /Accept-Encoding/i);
     assert.match(gunzipSync(compressedNextAsset.rawBody).toString('utf8'), /nextRuntime/);
-    assert.equal((await requestNginx(port, '/tierlist/?token=private-query', 'GET', {
+    assert.equal((await requestNginx(port, '/standard/matchups/?token=private-query', 'GET', {
       Cookie: 'session=private-cookie',
     })).status, 200);
     assert.equal((await requestNginx(port, '/_html_owner_fixture')).status, 200);
@@ -1726,7 +1478,7 @@ http {
     assert.ok(ownerEvents.some(event => event.owner === 'next' && event.status === 200));
     assert.ok(ownerEvents.some(event => event.owner === 'legacy_static' && event.status === 200));
     assert.ok(ownerEvents.every(event => event.event === 'html_renderer' && /^[a-f0-9]{32}$/.test(event.request_id)));
-    assert.doesNotMatch(ownerLogText, /private-query|private-cookie|\/tierlist\//);
+    assert.doesNotMatch(ownerLogText, /private-query|private-cookie|\/standard\/matchups\//);
     // The barrier was a JavaScript response; after a second one its line would be readable.
     assert.equal((await ownerLogAfterBarrier()).trim().split('\n').length, ownerEvents.length,
       'JavaScript responses must not enter the HTML ownership log');
@@ -1885,7 +1637,7 @@ http {
     const articlesPage = await requestNginx(port, '/articles/?page=2');
     assert.equal(articlesPage.headers['x-robots-tag'], 'noindex, follow');
     assert.equal((await requestNginx(port, '/articles/')).headers['x-robots-tag'], undefined);
-    for (const path of ['/guides-archive/guide-1/?fail=1', '/standard/archetypes/standard/tempo-mage/?fail=1', '/library/?fail=1', '/library/archive/minions/?fail=1']) {
+    for (const path of ['/guides-archive/guide-1/?fail=1', '/standard/archetypes/standard/tempo-mage/?fail=1']) {
       const failed = await requestNginx(port, path);
       assert.equal(failed.status, 503);
       assert.equal(failed.headers['x-robots-tag'], 'noindex, nofollow');
@@ -1898,14 +1650,6 @@ http {
     assert.match(galleryQuery.body, /Next gallery/, 'gallery query must keep the Next owner');
     assert.match(galleryQuery.headers['cache-control'] || '', /no-store/,
       'request-time gallery HTML must not be cached at the edge');
-    const heroesRedirect = await requestNginx(port, '/heroes');
-    assert.equal(heroesRedirect.status, 301, 'heroes listing must retain its canonical slash redirect');
-    assert.match(heroesRedirect.headers.location || '', /\/heroes\/$/);
-    const heroesQuery = await requestNginx(port, '/heroes/?from=qa');
-    assert.match(heroesQuery.body, /Next heroes/, 'heroes listing query must keep the Next owner');
-    assert.match(heroesQuery.headers['cache-control'] || '', /no-store/,
-      'heroes listing HTML must not be cached at the edge');
-
     const authState = await requestNginx(port, '/?login');
     assert.match(authState.body, /Next home/, 'login state must reach Next');
     assert.equal(authState.headers['x-robots-tag'], 'noindex, nofollow', 'auth state robots header');
@@ -1920,18 +1664,6 @@ http {
     const failedContests = await requestNginx(port, '/contests/?fail=1');
     assert.equal(failedContests.status, 503, 'contest upstream errors must retain their status');
     assert.equal(failedContests.headers['x-robots-tag'], 'noindex, nofollow', 'contest errors must not be indexed');
-    const failedClasses = await requestNginx(port, '/classes/?fail=1');
-    assert.equal(failedClasses.status, 503, 'Arena class upstream errors must retain their status');
-    assert.equal(failedClasses.headers['x-robots-tag'], 'noindex, nofollow', 'Arena class errors must not be indexed');
-    const failedTierlist = await requestNginx(port, '/tierlist/?fail=1');
-    assert.equal(failedTierlist.status, 503, 'Arena tier-list upstream errors must retain their status');
-    assert.equal(failedTierlist.headers['x-robots-tag'], 'noindex, nofollow', 'Arena tier-list errors must not be indexed');
-    const failedTierlistClass = await requestNginx(port, '/tierlist/mage/?fail=1');
-    assert.equal(failedTierlistClass.status, 503, 'Arena tier-list class page upstream errors must retain their status');
-    assert.equal(failedTierlistClass.headers['x-robots-tag'], 'noindex, nofollow', 'Arena tier-list class page errors must not be indexed');
-    const failedLegendaries = await requestNginx(port, '/legendaries/?fail=1');
-    assert.equal(failedLegendaries.status, 503, 'Arena legendaries upstream errors must retain their status');
-    assert.equal(failedLegendaries.headers['x-robots-tag'], 'noindex, nofollow', 'Arena legendaries errors must not be indexed');
     const failedMatchups = await requestNginx(port, '/standard/matchups/?fail=1');
     assert.equal(failedMatchups.status, 503, 'Standard matchups upstream errors must retain their status');
     assert.equal(failedMatchups.headers['x-robots-tag'], 'noindex, nofollow', 'Standard matchups errors must not be indexed');
@@ -2103,65 +1835,6 @@ http {
     assert.equal(unavailableBuilder.status, 503);
     assert.equal(unavailableBuilder.headers['x-robots-tag'], 'noindex, nofollow', 'only the card pages are exempt');
 
-    const heroRedirect = await requestNginx(port, '/heroes/76521?utm_source=contract');
-    assert.equal(heroRedirect.status, 301, 'hero detail must normalize its slash once');
-    const heroRedirectTarget = new URL(heroRedirect.headers.location);
-    assert.equal(
-      `${heroRedirectTarget.pathname}${heroRedirectTarget.search}`,
-      '/heroes/76521/?utm_source=contract',
-      'hero detail slash normalization must preserve the query string',
-    );
-
-    const validHero = await requestNginx(port, '/heroes/76521/');
-    assert.equal(validHero.status, 200, 'valid hero SSR status must pass through nginx');
-    assert.match(validHero.body, /hero-upstream-200/, 'valid hero SSR body must pass through nginx');
-    assert.equal(validHero.headers['x-robots-tag'], undefined,
-      'valid hero uses Next metadata without a duplicate robots header');
-
-    const missingHero = await requestNginx(port, '/heroes/999999/');
-    assert.equal(missingHero.status, 404, 'missing hero SSR status must pass through nginx');
-    assert.match(missingHero.body, /hero-upstream-404/, 'missing hero SSR body must pass through nginx');
-    assert.equal(missingHero.headers['x-robots-tag'], 'noindex, nofollow', 'missing hero robots policy');
-    assert.match(missingHero.headers['cache-control'] || '', /no-store/, 'missing hero cache policy');
-
-    const unavailableHero = await requestNginx(port, '/heroes/888888/');
-    assert.equal(unavailableHero.status, 503, 'hero catalog outage status must pass through nginx');
-    assert.match(unavailableHero.body, /hero-upstream-503/, 'hero catalog outage body must pass through nginx');
-    assert.equal(unavailableHero.headers['x-robots-tag'], 'noindex, nofollow', 'hero outage robots policy');
-    assert.equal(unavailableHero.headers['retry-after'], '300', 'hero outage retry policy must pass through nginx');
-    assert.match(unavailableHero.headers['cache-control'] || '', /no-store/, 'hero outage cache policy');
-
-    const bgCardRedirect = await requestNginx(
-      port,
-      '/library/minions/example-76521?utm_source=contract',
-    );
-    assert.equal(bgCardRedirect.status, 301, 'BG card detail must normalize its slash once');
-    const bgCardRedirectTarget = new URL(bgCardRedirect.headers.location);
-    assert.equal(
-      `${bgCardRedirectTarget.pathname}${bgCardRedirectTarget.search}`,
-      '/library/minions/example-76521/?utm_source=contract',
-      'BG card detail slash normalization must preserve the query string',
-    );
-
-    const validBgCard = await requestNginx(port, '/library/minions/example-76521/');
-    assert.equal(validBgCard.status, 200, 'valid BG card SSR status must pass through nginx');
-    assert.match(validBgCard.body, /bg-card-upstream-200/, 'valid BG card SSR body must pass through nginx');
-    assert.equal(validBgCard.headers['x-robots-tag'], undefined,
-      'valid BG card uses Next metadata without a duplicate robots header');
-
-    const missingBgCard = await requestNginx(port, '/library/minions/missing-999999/');
-    assert.equal(missingBgCard.status, 404, 'missing BG card SSR status must pass through nginx');
-    assert.match(missingBgCard.body, /bg-card-upstream-404/, 'missing BG card SSR body must pass through nginx');
-    assert.equal(missingBgCard.headers['x-robots-tag'], 'noindex, nofollow', 'missing BG card robots policy');
-    assert.match(missingBgCard.headers['cache-control'] || '', /no-store/, 'missing BG card cache policy');
-
-    const unavailableBgCard = await requestNginx(port, '/library/spells/outage-888888/');
-    assert.equal(unavailableBgCard.status, 503, 'BG catalog outage status must pass through nginx');
-    assert.match(unavailableBgCard.body, /bg-card-upstream-503/, 'BG catalog outage body must pass through nginx');
-    assert.equal(unavailableBgCard.headers['x-robots-tag'], 'noindex, nofollow', 'BG outage robots policy');
-    assert.equal(unavailableBgCard.headers['retry-after'], '300', 'BG outage retry policy must pass through nginx');
-    assert.match(unavailableBgCard.headers['cache-control'] || '', /no-store/, 'BG outage cache policy');
-
     for (const referralPath of ['/r/summer', '/r/summer/']) {
       const referral = await requestNginx(port, referralPath);
       assert.equal(referral.status, 302, `${referralPath} must redirect without a client shell`);
@@ -2175,15 +1848,6 @@ http {
     assert.equal(missingReferral.headers['x-robots-tag'], 'noindex, nofollow', 'missing referral robots policy');
 
     assert.equal((await requestNginx(port, '/decks/legacy')).status, 410, 'removed route must be gone');
-    for (const removedDraftPath of ['/arena/draft', '/arena/draft/']) {
-      const removedDraft = await requestNginx(port, removedDraftPath);
-      assert.equal(removedDraft.status, 404, `${removedDraftPath} must be a real 404`);
-      assert.equal(
-        removedDraft.headers['x-robots-tag'],
-        'noindex, nofollow',
-        `${removedDraftPath} robots policy`,
-      );
-    }
     const indexNowKey = await requestNginx(port, '/58284b575f81b49cc64477a6413fe046.txt');
     assert.equal(indexNowKey.status, 200, 'the IndexNow key file is served as a static file');
     assert.equal(indexNowKey.body, '58284b575f81b49cc64477a6413fe046', 'the IndexNow key file holds its own name');
@@ -2205,22 +1869,13 @@ http {
     upstream.setErrorDocumentStatus(404);
     for (const headFixture of [
       { path: '/tierlist', status: 301 },
+      { path: '/heroes/76521/', status: 301 },
+      { path: '/library/minions/example-76521/', status: 301 },
       { path: '/standard/matchups', status: 301 },
       { path: '/standard/meta', status: 301 },
       { path: '/standard/fun-decks', status: 301 },
       { path: '/standard/vicious-gold', status: 301 },
       { path: '/standard/archetypes', status: 301 },
-      { path: '/heroes/76521/', status: 200 },
-      { path: '/heroes/999999/', status: 404, robots: 'noindex, nofollow' },
-      { path: '/heroes/888888/', status: 503, robots: 'noindex, nofollow' },
-      { path: '/library/minions/example-76521/', status: 200 },
-      { path: '/library/anomalies/example-76521/', status: 200 },
-      { path: '/library/archive/minions/example-76521/', status: 200 },
-      { path: '/library/anomalies/missing-999999/', status: 404, robots: 'noindex, nofollow' },
-      { path: '/library/archive/spells/outage-888888/', status: 503, robots: 'noindex, nofollow' },
-      { path: '/library/archive/dark-gifts/example-76521/', status: 404, robots: 'noindex, nofollow' },
-      { path: '/library/minions/missing-999999/', status: 404, robots: 'noindex, nofollow' },
-      { path: '/library/spells/outage-888888/', status: 503, robots: 'noindex, nofollow' },
       { path: '/decks/legacy', status: 410, robots: 'noindex, nofollow' },
       { path: '/arena/draft', status: 404, robots: 'noindex, nofollow' },
       { path: '/arena/draft/', status: 404, robots: 'noindex, nofollow' },

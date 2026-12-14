@@ -85,7 +85,6 @@ try {
 
 const browserSources = [
   readFileSync(new URL('../apps/public-web/ui/usePublicAccess.ts', import.meta.url), 'utf8'),
-  readFileSync(new URL('../src/features/DeferredRoutes.tsx', import.meta.url), 'utf8'),
   readFileSync(new URL('../src/modules/identity/ui/LoginPanel.tsx', import.meta.url), 'utf8'),
 ].join('\n');
 assert.doesNotMatch(browserSources, /setAuthToken\s*\(/, 'browser must not retain a session bearer token');

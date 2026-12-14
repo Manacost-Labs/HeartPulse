@@ -11,7 +11,7 @@ import {
   seoPageForNavigationRoute,
 } from '../src/seo/registry';
 import {
-  battlegroundCardTitle, brandedTitle, constructedCardDescription, constructedCardTitle, cosmeticDescription, cosmeticTitle,
+  brandedTitle, constructedCardDescription, constructedCardTitle, cosmeticDescription, cosmeticTitle,
 } from '../shared/entityPageTitles';
 import { resolvePublicUrlPolicy } from '../src/shared/seo/publicUrlPolicy';
 import { subscriptionPaywallHeading } from '../src/components/subscriptionPaywallHeading';
@@ -19,9 +19,7 @@ import { assertSeoDataTemplate, renderSeoDataTemplate } from '../src/seo/dataTem
 import { standardMetaPeriodLabel } from '../src/features/standardMetaFilterModel';
 import { seoDataDate } from '../apps/public-web/lib/seoDataDate';
 import {
-  archetypeCatalogSeoValues, archetypeDetailSeoText, arenaClassesSeoValues, arenaLegendariesSeoValues,
-  arenaTierlistSeoValues, battlegroundBuildsSeoValues, battlegroundHeroesSeoValues, standardMatchupsSeoValues,
-  standardMetaSeoValues,
+  archetypeCatalogSeoValues, archetypeDetailSeoText, standardMatchupsSeoValues, standardMetaSeoValues,
 } from '../apps/public-web/lib/seoDataValues';
 import { publicArchetypeCatalog } from '../apps/public-web/lib/publicArchetypeCatalogTeaserData';
 import { publicArchetypeTeaser } from '../apps/public-web/lib/publicArchetypeTeaserData';
@@ -94,31 +92,6 @@ assert.throws(() => renderSeoTemplate('{month}', 2030), /Unsupported SEO templat
 
 const intentContracts = [
   {
-    pathname: '/tierlist',
-    title: /Тир-лист Арены Hearthstone/,
-    description: /тир-лист карт Арены/i,
-  },
-  {
-    pathname: '/battlegrounds/tier-list',
-    title: /^Сборки Полей сражений Hearthstone: тир-лист \d{4}$/,
-    description: /сборок/i,
-  },
-  {
-    pathname: '/heroes',
-    title: /^Тир-лист героев Полей сражений Hearthstone \d{4}$/,
-    description: /Соло и Дуо/,
-  },
-  {
-    pathname: '/classes',
-    title: /^Лучшие классы Арены Hearthstone, \d{4} \| HearthPulse$/,
-    description: /винрейты всех 11 классов/,
-  },
-  {
-    pathname: '/battlegrounds/strategies',
-    title: /^Конструктор стратегий Полей сражений \| HearthPulse$/,
-    description: /собир/i,
-  },
-  {
     pathname: '/standard/meta',
     title: /^Мета Hearthstone, \d{4}: колоды и винрейты \| HearthPulse$/,
     description: /Данные HSGuru\.$/,
@@ -137,52 +110,26 @@ for (const contract of intentContracts) {
   assert.match(page.description, contract.description, `${contract.pathname} description must explain its intent`);
 }
 
-const deferredRoutesSource = readFileSync(new URL('../src/features/DeferredRoutes.tsx', import.meta.url), 'utf8');
-assert.doesNotMatch(deferredRoutesSource, /<ArenaTierListSearchIntro \/>/);
-
-const battlegroundsSource = readFileSync(new URL('../src/features/Battlegrounds.tsx', import.meta.url), 'utf8');
-const battlegroundTierListSource = readFileSync(new URL('../src/features/BattlegroundTierList.tsx', import.meta.url), 'utf8');
-assert.match(battlegroundTierListSource, /<BattlegroundsTierListSearchIntro \/>/);
-assert.match(battlegroundsSource, /<BattlegroundsStrategyBuilderSearchIntro \/>/);
-assert.match(battlegroundsSource, /герой Полей сражений \| HearthPulse/);
-assert.doesNotMatch(battlegroundsSource, /герой Полей сражений \| Manacost Stats/);
-
-
 // One brand in every public title: the canonical domain is hearthpulse.net.
 const seoPagesSource = readFileSync('config/public-seo-pages.json', 'utf8');
 assert.doesNotMatch(seoPagesSource, /\| Manacost Stats"/, 'public page titles end with | HearthPulse');
-
-const battlegroundsLibrarySource = readFileSync(new URL('../src/features/BgLibrary.tsx', import.meta.url), 'utf8');
-assert.doesNotMatch(battlegroundsLibrarySource, /BG Hearthstone \| HS-Manacost/);
 
 const paywallGateSource = readFileSync(new URL('../src/components/PaywallGate.tsx', import.meta.url), 'utf8');
 assert.match(paywallGateSource, /headingLevel: Heading = 'h1'/);
 assert.match(paywallGateSource, /<Heading[^>]*id="paywall-gate-title"/);
 assert.match(paywallGateSource, /subscriptionPaywallHeading\(title\)/);
 assert.doesNotMatch(paywallGateSource, /<h1 style=\{\{ margin: 0/);
-assert.equal(subscriptionPaywallHeading('Тир-лист доступны подписчикам', '/tierlist/'), 'Тир-лист карт');
-assert.equal(subscriptionPaywallHeading('Тир-лист доступны подписчикам', '/battlegrounds/tier-list/'), 'Тир-лист Полей сражений');
+// A card page names its card: the entity, not the generic gate.
 assert.equal(
   subscriptionPaywallHeading(
-    'Библиотека доступны подписчикам',
-    '/library/minions/electric-synthesizer-100026/',
-    'Электрический синтезатор — существо Полей сражений | HearthPulse',
+    'Карты доступны подписчикам',
+    '/standard/cards/standard/EX1_001/',
+    'Лиропевец — карта Hearthstone | HearthPulse',
   ),
-  'Электрический синтезатор',
-);
-assert.equal(
-  subscriptionPaywallHeading(
-    'Герои доступны подписчикам',
-    '/heroes/61914/',
-    'Королева Азшара — герой Полей сражений | HearthPulse',
-  ),
-  'Королева Азшара',
+  'Лиропевец',
 );
 assert.equal(subscriptionPaywallHeading('Мета доступна подписчикам', '/standard/meta/'), 'Мета доступна подписчикам');
 
-
-const battlegroundsLandingSource = readFileSync(new URL('../src/modules/searchLanding/ui/BattlegroundsSearchIntros.tsx', import.meta.url), 'utf8');
-assert.doesNotMatch(battlegroundsLandingSource, /<nav/);
 
 const standardMetaSource = readFileSync(new URL('../src/features/StandardMeta.tsx', import.meta.url), 'utf8');
 assert.doesNotMatch(standardMetaSource, /StandardMetaRelatedLinks/);
@@ -643,122 +590,10 @@ const standardMetaLandingSource = readFileSync(new URL('../src/modules/searchLan
   assert.ok(coinTitles[0].includes('монета') && petTitles[0].includes('питомец'), 'the title names the kind');
   assert.notEqual(cosmeticDescription({ kind: 'coins', name: 'Золотая монета' }), cosmeticDescription({ kind: 'pets', name: 'Золотая монета' }));
 
-  // Battlegrounds cards and guides: the brand and the filler go first, the archive says so.
-  assert.equal(battlegroundCardTitle({ name: 'Хромакрылая тень', type: 'Существо' }), 'Хромакрылая тень — существо Полей сражений | HearthPulse');
-  assert.equal(battlegroundCardTitle({ name: 'Хромакрылая тень', type: 'Существо', archive: true }),
-    'Хромакрылая тень — существо Полей сражений (архив)');
-  assert.equal(battlegroundCardTitle({ name: 'Ягуар', type: 'Существо', archive: true }), 'Ягуар — существо Полей сражений (архив) | HearthPulse');
-  const longBgName = 'Электрический синтезатор повышенной мощности';
-  assert.ok(battlegroundCardTitle({ name: longBgName, type: 'заклинание', archive: true }).length <= 60);
+  // Guides: the brand and the filler go first.
   assert.equal(brandedTitle('Гайд по колоде'), 'Гайд по колоде | HearthPulse');
   assert.equal(brandedTitle('Подробный гайд по колоде Охотника на демонов для начинающих игроков'),
     'Подробный гайд по колоде Охотника на демонов для начинающих игроков', 'a long title loses the brand');
-}
-
-// ── Arena and Battlegrounds tier lists: date and open figures of the page in the snippet (#539) ──
-{
-  const NOW = Date.parse('2026-11-20T09:00:00Z');
-  const FRESH = '2026-11-20T06:00:00.000Z';
-  const STALE = '2026-11-10T06:00:00.000Z';
-  const text = (path: string, values: ReturnType<typeof arenaTierlistSeoValues>) => seoPageText(seoPageForExactPath(path)!, values);
-  const staticText = (path: string) => {
-    const page = seoPageForExactPath(path)!;
-    return { title: page.title, description: page.description };
-  };
-  const card = (cardId: string) => ({ cardId, name: cardId, tier: 'A', cost: 1, rarity: null, type: null, winrate: 55, pickRate: 60 });
-  const tierlist = (updatedAt: string | null, source = 'hsreplay.net') => ({
-    updatedAt, source, sampleGamesAtLeast: 53000,
-    classes: [{ id: 'mage', name: 'Маг', cards: [card('A'), card('B')] }, { id: 'any', name: 'Нейтральные', cards: [card('C')] }],
-  });
-  assert.deepEqual(text('/tierlist', arenaTierlistSeoValues(tierlist(FRESH), NOW)), {
-    title: 'Тир-лист Арены Hearthstone (хс), ноябрь 2026 | HearthPulse',
-    description: 'Тир-лист карт Арены Hearthstone на 20 ноября 2026: тир, винрейт и частота выбора каждой карты по классам, более 53 000 игр. Данные HSReplay.',
-  });
-  assert.deepEqual(text('/tierlist', arenaTierlistSeoValues(tierlist(STALE), NOW)), {
-    title: staticText('/tierlist').title,
-    description: 'Тир-лист карт Арены Hearthstone, обновлено 10 ноября 2026: тир, винрейт и частота выбора каждой карты по классам, более 53 000 игр. Данные HSReplay.',
-  });
-  assert.deepEqual(text('/tierlist', arenaTierlistSeoValues(tierlist(FRESH, 'firestone'), NOW)), staticText('/tierlist'),
-    'another source than the template names keeps the static text');
-  assert.deepEqual(text('/tierlist', arenaTierlistSeoValues(null, NOW)), staticText('/tierlist'));
-
-  const classes = (updatedAt: string | null) => ({
-    updatedAt, source: 'HSReplay', sampleUnit: 'drafts' as const,
-    classes: [{ place: 1, id: 'death-knight', name: 'Рыцарь смерти', winrate: 52.3, sample: 1308, color: null },
-      { place: 2, id: 'hunter', name: 'Охотник', winrate: 51.7, sample: 682, color: null }],
-  });
-  assert.deepEqual(text('/classes', arenaClassesSeoValues(classes(FRESH), NOW)), {
-    title: 'Лучшие классы Арены Hearthstone, ноябрь 2026 | HearthPulse',
-    description: 'Лучший класс Арены Hearthstone (хс) на 20 ноября 2026 — Рыцарь смерти, 52,3% побед. Порядок и винрейты всех 11 классов по данным HSReplay.',
-  });
-  assert.deepEqual(text('/classes', arenaClassesSeoValues({ ...classes(FRESH), classes: [] }, NOW)), staticText('/classes'));
-  assert.deepEqual(text('/classes', arenaClassesSeoValues(classes(null), NOW)), staticText('/classes'));
-
-  const group = (name: string, winRate: number | null) => ({ keyCard: { cardId: name, name }, cards: [], winRate, classKey: 'mage' });
-  const legendaries = (groups: ReturnType<typeof group>[]) => ({ updatedAt: FRESH, source: 'HSReplay', sourceId: 'hsreplay' as const, groups });
-  assert.deepEqual(text('/legendaries', arenaLegendariesSeoValues(legendaries([group('Радж', 58.9), group('Г\'уун', 59.7), group('Пусто', null)]), NOW)), {
-    title: 'Легендарки Арены Hearthstone, ноябрь 2026 | HearthPulse',
-    description: 'Какую легендарку взять на Арене Hearthstone на 20 ноября 2026: 3 группы первого выбора, лучшая — Г\'уун, 59,7% побед. Винрейт и выбор, данные HSReplay.',
-  });
-  assert.equal(text('/legendaries', arenaLegendariesSeoValues(legendaries([group('Пусто', null)]), NOW)).description,
-    'Какую легендарку взять на Арене Hearthstone на 20 ноября 2026: 1 группа первого выбора. Винрейт и выбор, данные HSReplay.',
-    'without a winrate no group is called the best');
-  assert.deepEqual(text('/legendaries', arenaLegendariesSeoValues(legendaries([]), NOW)), staticText('/legendaries'));
-
-  const hero = (name: string, avgPlacement: number) => ({
-    dbfId: 1, name, image: null, tier: 'A', avgPlacement, top4Rate: 59.6, pickRate: 52.7, games: null,
-    heroPowerName: null, heroPowerText: null, heroPowerImage: null, bestComposition: null, keyMinions: [],
-  });
-  const heroes = (count: number) => ({
-    mode: 'solo' as const, updatedAt: FRESH, source: 'HSReplay',
-    heroes: Array.from({ length: count }, (_, index) => hero(index === 0 ? 'Лорд Джараксус' : `Герой ${index}`, 4.04 + index / 100)),
-  });
-  assert.deepEqual(text('/heroes', battlegroundHeroesSeoValues(heroes(116), NOW)), {
-    title: 'Тир-лист героев Полей сражений Hearthstone, ноябрь 2026',
-    description: 'Рейтинг 116 героев Полей сражений Hearthstone (хс) в Соло на 20 ноября 2026: лучший — Лорд Джараксус, среднее место 4,04. Тир и выбор, данные HSReplay.',
-  });
-  assert.ok(text('/heroes', battlegroundHeroesSeoValues(heroes(121), NOW)).description.startsWith('Рейтинг 121 героя '));
-  assert.deepEqual(text('/heroes', battlegroundHeroesSeoValues(heroes(0), NOW)), staticText('/heroes'));
-
-  const build = (tier: 'S' | 'A', title: string) => ({
-    key: title, tier, title, description: null, difficulty: null, archetype: null, avgPlacement: null, popularity: null,
-    coreCards: [], additionalCards: [],
-  });
-  const builds = (rows: ReturnType<typeof build>[]) => ({ list: 'compositions' as const, updatedAt: FRESH, source: 'HSReplay', builds: rows });
-  assert.deepEqual(text('/battlegrounds/tier-list', battlegroundBuildsSeoValues(builds([
-    build('S', 'Нежить: APM-нежить'), build('S', 'Элементали: Живой азерит'), build('S', 'Нежить: Предсмертные хрипы'),
-    build('A', 'Механизмы: APM-магнетизм'),
-  ]), NOW)), {
-    title: 'Сборки Полей сражений Hearthstone: тир-лист, ноябрь 2026',
-    description: 'Лучшие сборки Полей сражений Hearthstone (хс) на 20 ноября 2026: тир S — Нежить, Элементали. Среднее место и ключевые существа.',
-  });
-  // Firestone's list (printed first on the page) names its tribes in English: they read as the page writes them.
-  assert.equal(text('/battlegrounds/tier-list', battlegroundBuildsSeoValues({ ...builds([build('S', 'Undead Overflow'), build('S', 'Aberration Ooze')]),
-    list: 'strategies', source: 'Firestone' }, NOW)).description,
-  'Лучшие сборки Полей сражений Hearthstone (хс) на 20 ноября 2026: тир S — Нежить, Аберрации. Среднее место и ключевые существа.');
-  assert.equal(text('/battlegrounds/tier-list', battlegroundBuildsSeoValues(builds([build('A', 'Механизмы: APM-магнетизм')]), NOW)).description,
-    'Лучшие сборки Полей сражений Hearthstone (хс) на 20 ноября 2026. Среднее место и ключевые существа.');
-
-  // Limits: the longest month and real-size lists keep every text inside the meta limits.
-  const SEPTEMBER = '2026-09-15T06:00:00.000Z';
-  const september = Date.parse('2026-09-15T09:00:00Z');
-  for (const value of [
-    text('/tierlist', arenaTierlistSeoValues({ ...tierlist(SEPTEMBER), sampleGamesAtLeast: 1_200_000 }, september)),
-    text('/classes', arenaClassesSeoValues({ ...classes(SEPTEMBER), classes: [{ place: 1, id: 'dh', name: 'Охотник на демонов', winrate: 52.3, sample: 1, color: null }] }, september)),
-    text('/legendaries', arenaLegendariesSeoValues({ ...legendaries([group('Командир следопытов Сильвана', 57.2)]), updatedAt: SEPTEMBER }, september)),
-    text('/heroes', battlegroundHeroesSeoValues({ ...heroes(116), updatedAt: SEPTEMBER, heroes: [hero('Трас\'тат, паразит душ', 4.09)] }, september)),
-    text('/battlegrounds/tier-list', battlegroundBuildsSeoValues({ ...builds([build('S', 'Свинобразы: x'), build('S', 'Элементали: y'), build('S', 'Мурлоки: z'), build('S', 'Нежить: w'), build('S', 'Звери: v')]), updatedAt: SEPTEMBER }, september)),
-  ]) {
-    assert.ok(value.title.length <= 60, `${value.title} (${value.title.length})`);
-    assert.ok(value.description.length <= 160, `${value.description} (${value.description.length})`);
-    assert.ok(value.title.includes('сентябрь 2026'), value.title);
-    assert.ok(value.description.includes('15 сентября 2026'), value.description);
-    assert.ok(value.description.split('(хс)').length <= 2, `one «(хс)» at most: ${value.description}`);
-  }
-  // Five tribes in tier S (the production case of 20.11.2026): three are named, then «и другие», and it fits.
-  assert.equal(text('/battlegrounds/tier-list', battlegroundBuildsSeoValues({ ...builds([build('S', 'Нежить: x'), build('S', 'Элементали: y'),
-    build('S', 'Свинобразы: z'), build('S', 'Мурлоки: w'), build('S', 'Звери: v')]), updatedAt: SEPTEMBER }, september)).description,
-    'Лучшие сборки Полей сражений Hearthstone (хс) на 15 сентября 2026: тир S — Нежить, Элементали, Свинобразы и другие. Среднее место и ключевые существа.');
 }
 
 // ── Standard matchups and patch notes: date, size of the matrix, version and release date (#540) ──

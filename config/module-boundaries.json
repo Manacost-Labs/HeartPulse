@@ -110,29 +110,6 @@
       "publicStyleEntry": "src/modules/adminWorkspace/public.css"
     },
     {
-      "id": "client.battlegrounds",
-      "runtime": "client",
-      "root": "src/modules/battlegrounds",
-      "purpose": "Owns hero catalog contracts, expiring tier data and recovery, portrait policy, roster normalization and the legacy-builder bridge.",
-      "owner": "web-platform",
-      "publicEntry": "src/modules/battlegrounds/public.ts",
-      "dependencies": [],
-      "focusedTests": [
-        "npm run test:battleground-hero-contracts",
-        "npm run test:battleground-image-optimization",
-        "npm run test:battleground-accessories",
-        "npm run test:battleground-hero-cache"
-      ],
-      "docs": [
-        "docs/architecture/module-boundaries.md",
-        "docs/architecture/modularization-plan.md",
-        "docs/runbooks/battlegrounds-patch-refresh.md",
-        "docs/specs/battleground-hero-cache.md",
-        "docs/specs/battleground-builders.md"
-      ],
-      "publicStyleEntry": "src/modules/battlegrounds/public.css"
-    },
-    {
       "id": "client.applicationConnect",
       "runtime": "client",
       "root": "src/modules/applicationConnect",
@@ -831,56 +808,6 @@
       ]
     },
     {
-      "id": "client.arenaClasses",
-      "runtime": "client",
-      "root": "src/modules/arenaClasses",
-      "purpose": "Owns validated Arena class statistics, account-scoped cache, loading state and ranking presentation.",
-      "owner": "web-platform",
-      "publicEntry": "src/modules/arenaClasses/public.ts",
-      "dependencies": [],
-      "focusedTests": [
-        "npm run test:arena-classes-data"
-      ],
-      "docs": [
-        "docs/specs/arena-classes-data.md",
-        "docs/architecture/module-boundaries.md"
-      ]
-    },
-    {
-      "id": "client.arenaLegendaries",
-      "runtime": "client",
-      "root": "src/modules/arenaLegendaries",
-      "purpose": "Owns the Arena legendary-group data contract shared by legacy and Next route composition.",
-      "owner": "web-platform",
-      "publicEntry": "src/modules/arenaLegendaries/public.ts",
-      "dependencies": [],
-      "focusedTests": [
-        "npm run test:arena-legendaries-client",
-        "npm run test:legendary-routes"
-      ],
-      "docs": [
-        "docs/specs/arena-legendaries.md",
-        "docs/architecture/module-boundaries.md"
-      ]
-    },
-    {
-      "id": "client.arenaTierList",
-      "runtime": "client",
-      "root": "src/modules/arenaTierList",
-      "purpose": "Owns the Arena tier-list source and card-data contract shared by legacy and Next route composition.",
-      "owner": "web-platform",
-      "publicEntry": "src/modules/arenaTierList/public.ts",
-      "dependencies": [],
-      "focusedTests": [
-        "npm run test:arena-tierlist-client",
-        "npm run test:tierlist"
-      ],
-      "docs": [
-        "docs/specs/arena-tierlist.md",
-        "docs/architecture/module-boundaries.md"
-      ]
-    },
-    {
       "id": "client.standardMatchups",
       "runtime": "client",
       "root": "src/modules/standardMatchups",
@@ -1194,7 +1121,6 @@
         "client.adminWorkspace",
         "client.applicationConnect",
         "client.articles",
-        "client.battlegrounds",
         "client.developerApi",
         "client.identity",
         "client.subscriptions"
@@ -1221,27 +1147,14 @@
       "id": "client.battlegroundsLegacy",
       "runtime": "client",
       "roots": [
-        "public/bg-legacy",
-        "src/features/BattlegroundHeroLedger.tsx",
-        "src/features/BattlegroundTrinketGalleryStats.tsx",
-        "src/features/BattlegroundTrinketTierRow.tsx",
-        "src/features/Battlegrounds.css",
-        "src/features/Battlegrounds.tsx",
-        "src/features/BgLibrary.tsx",
-        "src/features/battlegroundCardVariants.ts",
-        "src/features/battlegroundImageUrls.ts",
-        "src/features/battlegroundTrinkets.ts",
-        "src/features/bgLibraryCatalogModel.ts"
+        "public/bg-legacy"
       ],
       "excludeRoots": [],
       "purpose": "Owns the legacy Battlegrounds screens, builders and static contracts until they move behind client.battlegrounds.",
       "owner": "web-platform",
       "targetModules": [
-        "client.battlegrounds"
       ],
       "focusedTests": [
-        "npm run test:battleground-accessories",
-        "npm run test:battleground-hero-contracts",
         "npm run test:battleground-image-optimization",
         "npm run test:battleground-library-seo-routes"
       ],
@@ -1252,9 +1165,7 @@
       ],
       "safeStarts": [
         "public/bg-legacy/shared.js",
-        "public/bg-legacy/strategy-builder.gridfix2.js",
-        "src/features/Battlegrounds.tsx",
-        "src/features/BgLibrary.tsx"
+        "public/bg-legacy/strategy-builder.gridfix2.js"
       ],
       "routeScope": {
         "mode": "owners",
@@ -1274,16 +1185,6 @@
         "src/features"
       ],
       "excludeRoots": [
-        "src/features/BattlegroundHeroLedger.tsx",
-        "src/features/BattlegroundTrinketGalleryStats.tsx",
-        "src/features/BattlegroundTrinketTierRow.tsx",
-        "src/features/Battlegrounds.css",
-        "src/features/Battlegrounds.tsx",
-        "src/features/BgLibrary.tsx",
-        "src/features/battlegroundCardVariants.ts",
-        "src/features/battlegroundImageUrls.ts",
-        "src/features/battlegroundTrinkets.ts",
-        "src/features/bgLibraryCatalogModel.ts"
       ],
       "purpose": "Owns route-level client features that still combine UI, transport and domain behavior outside canonical modules.",
       "owner": "web-platform",
@@ -1307,7 +1208,6 @@
       ],
       "safeStarts": [
         "src/features/Contests.tsx",
-        "src/features/DeferredRoutes.tsx",
         "src/features/StandardCards.tsx"
       ],
       "routeScope": {
@@ -1493,7 +1393,6 @@
       "purpose": "Owns transitional cross-runtime data contracts that have not moved into an explicitly governed shared package.",
       "owner": "web-platform",
       "targetModules": [
-        "client.battlegrounds",
         "server.arena",
         "server.constructedCards",
         "server.publicApi"
@@ -1531,11 +1430,7 @@
       "purpose": "Next.js composition root that renders every public HTML page: routes, metadata and anonymous server data in app/, client page adapters in ui/, Express and SEO helpers in lib/.",
       "owner": "web-platform",
       "targetModules": [
-        "client.arenaClasses",
-        "client.arenaLegendaries",
-        "client.arenaTierList",
         "client.articles",
-        "client.battlegrounds",
         "client.constructedCards",
         "client.deckBuilder",
         "client.contests",

@@ -384,110 +384,6 @@
   }
 }
 
-/* ─── Three-step draft path ──────────────────────────────────────────────── */
-
-/* ─── Arena board ────────────────────────────────────────────────────────── */
-
-/* ─── Battlegrounds tavern ───────────────────────────────────────────────── */
-
-.home-bg-directory {
-  position: relative;
-  overflow: hidden;
-  padding: clamp(1.3rem, 3.6cqi, 2.6rem);
-  border: 1px solid rgba(129, 121, 207, 0.35);
-  border-radius: 22px;
-  color: #f4f7ff;
-  background:
-    radial-gradient(circle at 91% 8%, rgba(143, 110, 225, 0.24), transparent 21rem),
-    linear-gradient(135deg, #111a35 0%, #20204d 60%, #182d4b 100%);
-  box-shadow: 0 22px 52px rgba(20, 29, 61, 0.18);
-}
-
-.home-bg-directory::before {
-  content: "BG";
-  position: absolute;
-  right: -0.02em;
-  bottom: -0.25em;
-  color: rgba(255, 255, 255, 0.025);
-  font-family: var(--font-display);
-  font-size: clamp(8rem, 23cqi, 20rem);
-  line-height: 0.8;
-  pointer-events: none;
-}
-
-.home-bg-directory .home-section-heading {
-  position: relative;
-  z-index: 1;
-}
-
-.home-bg-directory .home-section-heading > div > span { color: #b7aaf4; }
-.home-bg-directory .home-section-heading h2 { color: #f7f5ff; }
-.home-bg-directory .home-section-heading > p { color: #adb9d1; }
-
-.home-bg-directory__links {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.65rem;
-}
-
-.home-bg-directory__link {
-  min-height: 112px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 1rem;
-  padding: 0.9rem;
-  border: 1px solid rgba(180, 181, 232, 0.18);
-  border-radius: 11px;
-  color: #f2f4ff;
-  text-decoration: none;
-  background: rgba(255, 255, 255, 0.045);
-  transition: transform var(--motion-fast) var(--motion-ease), background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) var(--motion-ease);
-}
-
-.home-bg-directory__link[data-featured="true"] {
-  min-height: 148px;
-  padding: 1.15rem;
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.home-bg-directory__link > span {
-  display: grid;
-  gap: 0.28rem;
-}
-
-.home-bg-directory__link small {
-  color: #a89ce7;
-  font-size: 0.6875rem;
-  font-weight: 770;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.home-bg-directory__link strong {
-  color: #f7f6ff;
-  font-size: 0.94rem;
-}
-
-.home-bg-directory__link[data-featured="true"] strong {
-  font-family: var(--font-display);
-  font-size: 1.28rem;
-}
-
-.home-bg-directory__link span span {
-  color: #aebbd0;
-  font-size: 0.72rem;
-  line-height: 1.45;
-}
-
-.home-bg-directory__link > b {
-  color: #a89ce7;
-  font-size: 0.86rem;
-  transition: transform var(--motion-base) var(--motion-ease), color var(--motion-base) var(--motion-ease);
-}
-
 /* ─── Community and FAQ ──────────────────────────────────────────────────── */
 
 .home-community {
@@ -570,22 +466,10 @@
   .home-orbit-class--2:hover,
   .home-orbit-class--3:hover { transform: translateY(-3px); }
 
-  .home-bg-directory__link:hover {
-    border-color: rgba(184, 169, 244, 0.38);
-    background: rgba(255, 255, 255, 0.09);
-    transform: translateY(-3px);
-  }
-
-  .home-bg-directory__link:hover > b {
-    color: #d0c8ff;
-    transform: translate(3px, -3px);
-  }
-
   .home-community > a:hover { background: #eef6fb; }
 }
 
 .home-action:active,
-.home-bg-directory__link:active,
 .home-community > a:active {
   transform: translateY(1px);
 }
@@ -603,25 +487,12 @@
     border-top: 0;
     border-left: 1px solid var(--home-line);
   }
-
-  .home-bg-directory__links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @container home-workbench (min-width: 54rem) {
   .home-stage {
     grid-template-columns: minmax(0, 1.05fr) minmax(390px, 0.95fr);
   }
-}
-
-@container home-workbench (min-width: 64rem) {
-  .home-bg-directory__links {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-
-  .home-bg-directory__link[data-featured="true"] { grid-column: span 3; }
-  .home-bg-directory__link:not([data-featured="true"]) { grid-column: span 2; }
 }
 
 /* ─── Mobile ─────────────────────────────────────────────────────────────── */
@@ -703,21 +574,6 @@
 
   .home-section-heading > p { text-align: left; }
 
-  .home-bg-directory {
-    padding: 1.15rem;
-    border-radius: 18px;
-  }
-
-  .home-bg-directory__link,
-  .home-bg-directory__link[data-featured="true"] {
-    min-height: 112px;
-    padding: 0.9rem;
-  }
-
-  .home-bg-directory__link[data-featured="true"] strong {
-    font-size: 1.08rem;
-  }
-
   .home-community__lead,
   .home-community > a {
     min-height: 72px;
@@ -735,8 +591,7 @@
   }
 
   .home-reveal,
-  .home-reveal:not(.is-visible),
-  .home-bg-directory__link {
+  .home-reveal:not(.is-visible) {
     transform: none !important;
   }
 }

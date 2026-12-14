@@ -231,7 +231,9 @@ try {
   assert.match(html, /<dt>Атака<\/dt><dd>8<\/dd>/);
   assert.match(html, /<dt>Здоровье<\/dt><dd>9<\/dd>/);
   assert.match(html, /<dt>ID карты<\/dt><dd><code>CARD_1<\/code><\/dd>/);
-  assert.match(html, /href="\/tierlist\/">Тир-лист карт Арены<\/a>/);
+  // Arena moved to hs-manacost.ru: the related link leads there directly, not through the redirect.
+  assert.match(html, /href="https:\/\/hs-manacost\.ru\/arena\/card-tier-list\/">Тир-лист карт Арены<\/a>/);
+  assert.doesNotMatch(html, /href="\/tierlist\//);
   assert.match(html, /href="\/standard\/meta\/">Мета Hearthstone<\/a>/);
   assert.match(html, /Наносит 5 урона &amp; оглушает противника\./,
     'rules text must be useful but stripped of upstream markup');

@@ -11,7 +11,7 @@ const ROWS: readonly Row[] = [
   ['/standard/meta/', '?format=wild', 'standard', 'wild', 'wild-meta'],
   ['/standard/matchups/', '?format=wild&rank=all', 'standard', 'wild', 'wild-matchups'],
   ['/standard/archetypes/', '?format=wild', 'standard', 'wild', 'wild-archetypes'],
-  ['/standard/fun-decks/', '?format=wild&sort=reliable', 'arena', 'wild', 'wild-fun-decks'],
+  ['/standard/fun-decks/', '?format=wild&sort=reliable', 'community', 'wild', 'wild-fun-decks'],
   ['/standard/cards/wild/', '', 'standard', 'wild', 'wild-cards'],
   ['/standard/deck-builder/', '?format=wild', 'standard', 'wild', 'wild-deck-builder'],
   // The same pages without the format are Standard, whatever the reader chose before.
@@ -40,9 +40,6 @@ const ROWS: readonly Row[] = [
   ['/standard/vicious-gold/', '', 'wild', 'standard', 'standard-vicious-gold'],
   ['/standard/vicious-gold/', '?format=wild', 'wild', 'standard', 'standard-vicious-gold'],
   // Other modes ignore the format and the remembered mode.
-  ['/classes/', '?format=wild', 'wild', 'arena', 'winrates'],
-  ['/tierlist/', '', 'wild', 'arena', 'tierlist'],
-  ['/heroes/76521', '', 'wild', 'battlegrounds', 'bg-heroes'],
   ['/articles/', '', 'wild', 'community', 'articles'],
   // Pages outside every mode leave the choice alone.
   ['/', '', 'wild', null, 'home'],
@@ -52,13 +49,9 @@ const ROWS: readonly Row[] = [
   // a hub highlights no item, the deck pages and the weekly meta reports sit under «Мета».
   ['/standard/', '?format=wild', 'wild', 'standard', null],
   ['/wild/', null, 'standard', 'wild', null],
-  ['/arena/', '', 'community', 'arena', null],
-  ['/battlegrounds/', null, null, 'battlegrounds', null],
-  ['/battlegrounds/builds/aberration-ooze/', null, 'standard', 'battlegrounds', 'bg-tier-list'],
-  ['/battlegrounds/builds/', '', 'wild', 'battlegrounds', 'bg-tier-list'],
   ['/standard/decks/', '?format=wild', 'wild', 'standard', 'standard-meta'],
   ['/standard/decks/mage/', null, null, 'standard', 'standard-meta'],
-  ['/reports/meta/', null, 'arena', 'standard', 'standard-meta'],
+  ['/reports/meta/', null, 'community', 'standard', 'standard-meta'],
   ['/reports/meta/2026-11-30/', '', null, 'standard', 'standard-meta'],
   ['/standarddecks/', '', 'wild', null, 'home'],
   // Before the query is known (server render, hydration) a page of both formats decides nothing,
@@ -71,11 +64,17 @@ const ROWS: readonly Row[] = [
   ['/standard/archetypes/wild/quest-mage', null, null, 'wild', 'wild-archetypes'],
   ['/standard/archetypes/standard/quest-mage', null, null, 'standard', 'constructed-archetypes'],
   ['/standard/vicious-gold/', null, null, 'standard', 'standard-vicious-gold'],
-  ['/classes/', null, null, 'arena', 'winrates'],
   // The statistics section marks its own link, not «Главная».
   ['/me/', null, null, null, null],
   ['/me/games/0199b2d2-7cc7-7d75-bcea-7d28b628ef01/', '', 'wild', null, null],
   ['/media/', null, null, null, 'home'],
+  // Arena and Battlegrounds moved to hs-manacost.ru (docs/specs/external-page-redirects.md): their old addresses,
+  // answered by a redirect before any page, belong to no mode and leave the choice alone.
+  ['/classes/', '?format=wild', 'wild', null, 'home'],
+  ['/tierlist/', '', 'wild', null, 'home'],
+  ['/heroes/76521', '', 'wild', null, 'home'],
+  ['/arena/', '', 'community', null, 'home'],
+  ['/battlegrounds/builds/aberration-ooze/', null, 'standard', null, 'home'],
 ];
 
 test('an address names the menu mode and the highlighted item', () => {
@@ -104,7 +103,7 @@ test('the Wild list has the pages of the issue and no VS Gold', () => {
     ['wild-deck-builder', '/standard/deck-builder?format=wild'],
   ]);
   assert.equal(WILD_NAVIGATION_ITEMS.some(item => String(item.twin) === 'standard-vicious-gold'), false);
-  assert.deepEqual(NAVIGATION_MODES.map(mode => mode.id), ['standard', 'wild', 'arena', 'battlegrounds', 'community'], 'the banners are in this order');
+  assert.deepEqual(NAVIGATION_MODES.map(mode => mode.id), ['standard', 'wild', 'community'], 'the banners are in this order');
 });
 
 test('a Wild item has the access of its twin', () => {

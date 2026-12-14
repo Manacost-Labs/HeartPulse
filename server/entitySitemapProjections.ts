@@ -3,12 +3,6 @@ import {
   isIndexableConstructedCard,
   projectPublicConstructedCardSeoData,
 } from './constructedCardSeoRoutes.js';
-import {
-  canonicalBattlegroundCardSlug,
-  projectPublicBattlegroundLibraryCard,
-  type BattlegroundLibraryKind,
-} from './battlegroundLibrarySeoRoutes.js';
-import { projectPublicBattlegroundHero } from './battlegroundSeoRoutes.js';
 import { isIndexableArchetype, type ArchetypeIndexingFacts } from '../shared/constructedArchetypeIndexing.js';
 import type { SitemapSemanticEntry } from './entitySitemapStore.js';
 
@@ -79,66 +73,6 @@ export function projectConstructedCardSitemapCatalog(
 
 export function projectStandardCardSitemapCatalog(cards: unknown[], originValue?: string) {
   return projectConstructedCardSitemapCatalog(cards, 'standard', originValue);
-}
-
-/**
- * What a card's `lastmod` day follows: the projection as it was before the open layer of the card page. The golden
- * version is a newer field of the projection; counting it would date every card of the sitemap anew on the day it was
- * introduced.
- */
-function sitemapCardIdentity(card: NonNullable<ReturnType<typeof projectPublicBattlegroundLibraryCard>>): Record<string, unknown> {
-  const identity: Record<string, unknown> = { ...card };
-  delete identity.golden;
-  return identity;
-}
-
-export function projectBattlegroundLibrarySitemapCatalog(
-  cards: unknown[],
-  kind: BattlegroundLibraryKind,
-  originValue?: string,
-): SitemapSemanticEntry[] {
-  if (!Array.isArray(cards)) return [];
-  const origin = canonicalSitemapOrigin(originValue);
-  const entries = cards.map(raw => {
-    const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as JsonRecord : {};
-    const card = projectPublicBattlegroundLibraryCard(source, kind, source.in_pool === true);
-    if (!card) throw new Error(`Battleground ${kind} sitemap catalog contains an invalid entity`);
-    return {
-      key: String(card.dbfId),
-      location: new URL(
-        `/library/${kind === 'minion' ? 'minions' : 'spells'}/${canonicalBattlegroundCardSlug(card.nameRu)}-${card.dbfId}/`,
-        origin,
-      ).href,
-      semanticHash: createHash('sha256').update(JSON.stringify(sitemapCardIdentity(card))).digest('hex'),
-    };
-  });
-  const keys = new Set<string>();
-  for (const entry of entries) {
-    if (keys.has(entry.key)) throw new Error(`Battleground ${kind} sitemap catalog contains a duplicate entity`);
-    keys.add(entry.key);
-  }
-  return entries.sort((left, right) => left.key.localeCompare(right.key, 'en'));
-}
-
-export function projectBattlegroundHeroSitemapCatalog(
-  heroes: unknown[],
-  originValue?: string,
-): SitemapSemanticEntry[] {
-  if (!Array.isArray(heroes)) return [];
-  const origin = canonicalSitemapOrigin(originValue);
-  const entries = new Map<string, SitemapSemanticEntry>();
-  for (const raw of heroes) {
-    const hero = projectPublicBattlegroundHero(raw);
-    if (!hero) throw new Error('Battleground hero sitemap catalog contains an invalid entity');
-    const key = String(hero.dbfId);
-    const semanticHash = createHash('sha256').update(JSON.stringify(hero)).digest('hex');
-    const previous = entries.get(key);
-    if (previous && previous.semanticHash !== semanticHash) {
-      throw new Error('Battleground hero sitemap catalog contains a conflicting duplicate entity');
-    }
-    entries.set(key, { key, location: `${origin}/heroes/${hero.dbfId}/`, semanticHash });
-  }
-  return [...entries.values()].sort((left, right) => left.key.localeCompare(right.key, 'en'));
 }
 
 /**

@@ -340,8 +340,8 @@ async function verifyEdgeDocumentCache() {
   if (!binary) return;
   // Written out here, not taken from the application: the pages that render Express data and the
   // prerendered pages that do not.
-  const DATA_URLS = ['/tierlist/', '/classes/', '/standard/meta/', '/standard/meta/wild/', '/articles/', '/legendaries/', '/heroes/'];
-  const ISR_WITHOUT_DATA = ['/guides-archive/', '/standard/matchups/', '/standard/vicious-gold/', '/battlegrounds/tier-list/'];
+  const DATA_URLS = ['/standard/meta/', '/standard/meta/wild/', '/articles/'];
+  const ISR_WITHOUT_DATA = ['/guides-archive/', '/standard/matchups/', '/standard/vicious-gold/'];
   const VARY = 'rsc, next-router-state-tree, next-router-prefetch, next-router-segment-prefetch, Accept-Encoding';
   const hits = new Map();
   // What the origin answers for a path from now on: `gone` (404), `unmarked` or `failing` (502).
@@ -425,31 +425,31 @@ ${serverHeaders}
   try {
     let first;
     for (let attempt = 0; attempt < 50 && !first; attempt += 1) {
-      first = await get('/tierlist/').catch(() => null);
+      first = await get('/standard/meta/').catch(() => null);
       if (!first) await new Promise(resolve => setTimeout(resolve, 40));
     }
     assert.ok(first, 'temporary edge must start');
     assert.equal(first.headers['x-proxy-cache'], 'MISS');
-    const second = await get('/tierlist/');
+    const second = await get('/standard/meta/');
     assert.equal(second.headers['x-proxy-cache'], 'HIT');
     assert.equal(second.body, first.body, 'a guest receives the stored anonymous document');
     assert.equal(second.headers['cache-control'], 'private, no-cache', 'browsers keep the application policy');
     assert.equal(second.headers['x-hearthpulse-edge-cache'], undefined, 'the marker never reaches the browser');
     assert.match(second.headers.vary || '', /next-router-state-tree/, 'browsers keep the RSC Vary');
 
-    const signedIn = await get('/tierlist/', { Cookie: '__Host-manacost_auth_token=reader' });
+    const signedIn = await get('/standard/meta/', { Cookie: '__Host-manacost_auth_token=reader' });
     assert.equal(signedIn.headers['x-proxy-cache'], 'BYPASS', 'a signed-in visitor never reads the shared copy');
     assert.match(signedIn.body, /reader #2$/);
-    assert.equal((await get('/tierlist/')).body, first.body, 'a signed-in rendering never replaces the shared copy');
+    assert.equal((await get('/standard/meta/')).body, first.body, 'a signed-in rendering never replaces the shared copy');
     await get('/account-first/', { Cookie: 'a=1' });
     assert.equal((await get('/account-first/')).headers['x-proxy-cache'], 'MISS',
       'a request with a cookie never fills the shared copy');
     assert.equal((await get('/bearer/', { Authorization: 'Bearer x' })).headers['x-proxy-cache'], 'BYPASS');
 
-    const rsc = await get('/tierlist/', { RSC: '1', 'Next-Router-State-Tree': '%5B%22%22%5D' });
-    assert.match(rsc.body, /\/tierlist\/ 1 guest/, 'an RSC payload is a separate entry');
-    assert.equal((await get('/tierlist/', { RSC: '1', 'Next-Router-State-Tree': '%5B%22%22%5D' })).body, rsc.body);
-    assert.notEqual((await get('/tierlist/', { RSC: '1', 'Next-Router-State-Tree': '%5B%22other%22%5D' })).body, rsc.body,
+    const rsc = await get('/standard/meta/', { RSC: '1', 'Next-Router-State-Tree': '%5B%22%22%5D' });
+    assert.match(rsc.body, /\/standard\/meta\/ 1 guest/, 'an RSC payload is a separate entry');
+    assert.equal((await get('/standard/meta/', { RSC: '1', 'Next-Router-State-Tree': '%5B%22%22%5D' })).body, rsc.body);
+    assert.notEqual((await get('/standard/meta/', { RSC: '1', 'Next-Router-State-Tree': '%5B%22other%22%5D' })).body, rsc.body,
       'a different router state is a different payload');
 
     const prefetched = await get('/prefetched/', { 'X-Middleware-Prefetch': '1', 'X-Nextjs-Data': '1' });

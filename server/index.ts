@@ -2883,11 +2883,11 @@ function newsletterTemplates() {
       label: 'Обновился тир-лист',
       description: 'Короткое письмо об актуальных данных Арены.',
       subject: 'Тир-лист Арены обновлён',
-      preheader: 'Свежие позиции классов и актуальные данные уже на HearthPulse.',
+      preheader: 'Свежие позиции классов и актуальные данные уже на hs-manacost.ru.',
       htmlBody: sanitizeNewsletterFragment(`
         <h2>Тир-лист Арены обновлён</h2>
         <p>Мы пересчитали актуальные позиции классов по свежей статистике. Проверьте лидеров и подготовьтесь к следующему забегу.</p>
-        <p><a href="${escapeNewsletterHtml(`${APP_URL}/tierlist`)}">Открыть новый тир-лист →</a></p>
+        <p><a href="https://hs-manacost.ru/arena/card-tier-list/">Открыть новый тир-лист →</a></p>
       `),
     },
   ];
@@ -7316,7 +7316,7 @@ app.use(createConstructedCardSeoRouter({
 }));
 
 app.use(createBattlegroundHeroSeoRouter({
-  frontendAssets: constructedCardFrontendAssets, heroPowers: () => originalCardTexts.heroPowers(2_000),
+  heroPowers: () => originalCardTexts.heroPowers(2_000),
   onError: error => console.error(
     '[battleground-hero-seo] catalog failed:',
     error instanceof Error ? error.message : error,
@@ -7324,7 +7324,7 @@ app.use(createBattlegroundHeroSeoRouter({
 }));
 
 app.use(createBattlegroundLibrarySeoRouter({
-  frontendAssets: constructedCardFrontendAssets, auxiliaryCatalogBaseUrl: KOLODAHS_API_BASE_URL,
+  auxiliaryCatalogBaseUrl: KOLODAHS_API_BASE_URL,
   onError: error => console.error(
     '[battleground-library-seo] catalog failed:',
     error instanceof Error ? error.message : error,

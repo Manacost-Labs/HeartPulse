@@ -12,7 +12,7 @@ import { mkdirSync } from 'fs';
 
 const BASE = (process.argv.find(a => a.startsWith('--url=')) || '--url=https://hearthpulse.net').slice(6).replace(/\/$/, '');
 const OUT = 'screenshot/qa';
-const PAGES = ['/', '/tierlist', '/legendaries', '/classes'];
+const PAGES = ['/', '/standard/meta', '/standard/matchups', '/standard/cards'];
 const failures = [];
 
 mkdirSync(OUT, { recursive: true });

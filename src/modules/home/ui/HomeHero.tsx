@@ -9,6 +9,7 @@ const HERO_AVIF_SRCSET = [720, 960, 1280]
 // at 360-2560px: the stacked layout up to 900px, then the stage's right side,
 // capped at 931px from 1920px.
 const HERO_SIZES = '(max-width: 900px) 88vw, (max-width: 1100px) 62vw, (max-width: 1920px) 49vw, 931px';
+const ARENA_CLASSES_URL = 'https://hs-manacost.ru/arena/class-tier-list/';
 const WINRATE = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function HomeHero({ homeSummaryData, loadingHomeSummary, onNavigate }: {
@@ -29,18 +30,18 @@ export function HomeHero({ homeSummaryData, loadingHomeSummary, onNavigate }: {
           <h1 id="draft-home-title">Мета Hearthstone <span>на сегодня</span></h1>
           <div className="home-stage__actions">
             <a
-              href="/tierlist/"
+              href="/standard/meta/"
               className="home-action home-action--primary"
-              onClick={(event: React.MouseEvent) => { event.preventDefault(); onNavigate('tierlist'); }}
+              onClick={(event: React.MouseEvent) => { event.preventDefault(); onNavigate('standard-meta'); }}
             >
-              Открыть тир-лист <ArrowRight size={18} aria-hidden="true" />
+              Открыть мету <ArrowRight size={18} aria-hidden="true" />
             </a>
             <a
-              href="/classes/"
+              href="/standard/cards/"
               className="home-action home-action--secondary"
-              onClick={(event: React.MouseEvent) => { event.preventDefault(); onNavigate('winrates'); }}
+              onClick={(event: React.MouseEvent) => { event.preventDefault(); onNavigate('standard-cards'); }}
             >
-              Сравнить классы
+              Карты и статистика
             </a>
           </div>
         </div>
@@ -61,7 +62,8 @@ export function HomeHero({ homeSummaryData, loadingHomeSummary, onNavigate }: {
           </picture>
         </figure>
 
-        {/* The H1 names the site's subject; this board is Arena's, and says so first. */}
+        {/* The H1 names the site's subject; this board is Arena's, and says so first. Arena moved to hs-manacost.ru
+            (docs/specs/external-page-redirects.md): its links open the class tier list there, as plain links. */}
         <aside data-home-feed="summary" className="home-draft-orbit" aria-live="polite" aria-label="Арена: топ классов">
           <span className="home-draft-orbit__caption">Арена: топ классов</span>
           <div className="home-draft-orbit__board">
@@ -72,9 +74,8 @@ export function HomeHero({ homeSummaryData, loadingHomeSummary, onNavigate }: {
                 return (
                   <a
                     key={classItem.id}
-                    href="/classes/"
+                    href={ARENA_CLASSES_URL}
                     className={`home-orbit-class home-orbit-class--${index + 1}`}
-                    onClick={(event: React.MouseEvent) => { event.preventDefault(); onNavigate('winrates'); }}
                   >
                     <span className="home-orbit-class__icon">
                       {icon
@@ -90,21 +91,13 @@ export function HomeHero({ homeSummaryData, loadingHomeSummary, onNavigate }: {
                 );
               })}
             {!loadingHomeSummary && topClasses.length === 0 && (
-              <a
-                href="/classes/"
-                className="home-orbit-empty"
-                onClick={(event: React.MouseEvent) => { event.preventDefault(); onNavigate('winrates'); }}
-              >
+              <a href={ARENA_CLASSES_URL} className="home-orbit-empty">
                 <BarChart3 size={22} aria-hidden="true" />
                 <span><strong>Срез меты обновляется</strong><small>Рейтинг классов доступен на отдельной странице</small></span>
               </a>
             )}
           </div>
-          <a
-            href="/classes/"
-            className="home-orbit-action"
-            onClick={(event: React.MouseEvent) => { event.preventDefault(); onNavigate('winrates'); }}
-          >
+          <a href={ARENA_CLASSES_URL} className="home-orbit-action">
             Рейтинг классов Арены <ArrowRight size={15} aria-hidden="true" />
           </a>
         </aside>

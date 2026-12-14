@@ -387,7 +387,8 @@ test('the outage page is a full site page that needs neither script nor Express,
     assert.match(html, /<form[^>]*role="search"/);
     assert.match(html, /<a [^>]*href="">Повторить<\/a>/);
     const sections = landmark(html, 'main', undefined).links.map(link => link.href);
-    for (const path of ['/tierlist/', '/standard/meta/', '/heroes/']) assert.ok(sections.includes(path), `the page offers ${path}`);
+    for (const path of ['/standard/meta/', '/standard/cards/', '/articles/']) assert.ok(sections.includes(path), `the page offers ${path}`);
+    for (const path of ['/tierlist/', '/heroes/']) assert.equal(sections.includes(path), false, `${path} moved to hs-manacost.ru`);
     assert.doesNotMatch(html, /backend|Express|на главную<\/a>/i, 'no technical words in the copy');
     // Nothing on the page reads data: no script source, no request to the API, no fetch.
     assert.doesNotMatch(html, /<script[^>]*src=|fetch\(|XMLHttpRequest|["'(]\/api\/(?!v1\/openapi\.json)/);
@@ -439,7 +440,7 @@ test('the outage page menu and footer list the same links as the site shell', as
 // is served as a page must carry the page's data, and a document without any must not look like a page.
 // `minWords` is the least a page with its data has (the page without it is 130-290 words shorter).
 const DATA_PAGES = [
-  { path: '/', minWords: 420, text: 'Статья стенда номер 0' },
+  { path: '/', minWords: 290, text: 'Статья стенда номер 0' },
   { path: '/leaderboards/', minWords: 500, text: 'TrueBench' },
   { path: '/cosmetics/', minWords: 270, text: 'Облик героя номер 0' },
   { path: '/cosmetics/heroes/', minWords: 270, text: 'Облик героя номер 0' },
@@ -557,8 +558,8 @@ test('the home page without its feeds is not kept for everybody, and a cold star
     next = await stand.start();
     const without = await timed(`${next.origin}/`);
     assert.equal(without.response.status, 200, 'the page is useful without its feeds');
-    // The shell alone is about 400 words (the phone's bottom bar added five); with its feeds the page has 420 or more.
-    assert.ok(words(without.html) < 420, 'it is the page without the feeds');
+    // The shell alone is about 220 words (Arena and Battlegrounds moved to hs-manacost.ru); with its feeds the page has 290 or more.
+    assert.ok(words(without.html) < 290, 'it is the page without the feeds');
     assert.equal(without.response.headers.get('x-hearthpulse-edge-cache'), null, 'the edge may not keep it');
     assert.equal(without.response.headers.get('cache-control'), 'private, no-cache');
     assert.ok(without.seconds < 1.5, `the home page waited ${without.seconds}s`);

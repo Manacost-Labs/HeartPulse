@@ -13,7 +13,7 @@ test('an open page tour isolates the Next.js page content behind it', async () =
       headless: true, args: ['--no-sandbox'] });
     const page = await browser.newPage();
     await page.setViewport({ width: 1280, height: 900 });
-    await page.goto(`${runtime.origin}/classes/`, { waitUntil: 'networkidle2' });
+    await page.goto(`${runtime.origin}/standard/cards/`, { waitUntil: 'networkidle2' });
     await page.click('.global-faq-button');
     await page.waitForSelector('.global-help-menu__item.is-tour', { visible: true, timeout: 10_000 });
     await page.click('.global-help-menu__item.is-tour');

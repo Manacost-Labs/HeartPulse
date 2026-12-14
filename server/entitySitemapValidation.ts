@@ -64,7 +64,6 @@ function entryPathIsValid(pathname: string, key: string, segment: SitemapSegment
   if (segment === 'wild-cards') {
     return pathname === `/standard/cards/wild/${encodeURIComponent(key)}/`;
   }
-  if (segment === 'battleground-heroes') return pathname === `/heroes/${key}/`;
   if (segment === 'cosmetics') return pathname === `/cosmetics/${key}/`;
   if (segment === 'guides-archive') return pathname === `/guides-archive/${key}/`;
   if (segment === 'archetypes') {
@@ -72,11 +71,7 @@ function entryPathIsValid(pathname: string, key: string, segment: SitemapSegment
   }
   if (segment === 'decks') return pathname === `/standard/decks/${key}/`;
   if (segment === 'meta-reports') return pathname === (key === 'archive' ? '/reports/meta/' : `/reports/meta/${key}/`);
-  if (segment === 'static-pages') return pathname === key;
-  const libraryKind = segment === 'battleground-minions' ? 'minions' : 'spells';
-  return pathname.startsWith(`/library/${libraryKind}/`)
-    && pathname.endsWith(`-${key}/`)
-    && pathname.length > `/library/${libraryKind}/-${key}/`.length;
+  return segment === 'static-pages' && pathname === key;
 }
 
 function entryLocationIsValid(

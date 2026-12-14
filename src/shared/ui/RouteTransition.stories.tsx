@@ -46,10 +46,10 @@ function ArrivalPreview({ firstLoad = false }: { firstLoad?: boolean }) {
     return () => clearTimeout(timer);
   }, [ready]);
   return <>
-    <button onClick={() => { expectRouteEntrance(`/tierlist/${page + 1}/`); setReady(false); setPage(value => value + 1); }}>
+    <button onClick={() => { expectRouteEntrance(`/standard/matchups/${page + 1}/`); setReady(false); setPage(value => value + 1); }}>
       Открыть тир-лист
     </button>
-    <RouteTransition routeKey={`/tierlist/${page}/`}>
+    <RouteTransition routeKey={`/standard/matchups/${page}/`}>
       <article data-route-content>
         <h1>Тир-лист {page + 1}</h1>
         {ready ? <ol aria-label="Классы"><li>Маг</li><li>Жрец</li></ol>

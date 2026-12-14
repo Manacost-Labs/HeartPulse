@@ -39,28 +39,6 @@ function adminShellAssets(assets) {
     .filter(file => readFileSync(join(nextRoot, file), 'utf8').includes(ADMIN_SHELL_MARKERS[kind])));
 }
 
-// Guests on the Battlegrounds routes see only the gate: the paid views and
-// their stylesheet are lazy assets that load once access is confirmed.
-// The library's paid parts are its card page (the class list of `DetailPage`; its skeleton has another one) and the
-// reader of the protected catalog (the version of its reads): the listing view is shared with guests.
-const PAID_BATTLEGROUNDS_MARKERS = { js: ['bg-heroes-page', 'bg-library-detail-page space-y-6', 'bg-library-20260923-pool-3661'], css: ['.bg-hero-ledger'] };
-// /heroes/ renders the subscriber's hero ranking for everyone (#575: the same view for a guest and a subscriber),
-// so its list and stylesheet belong to the page; the subscriber-only module with the live-data loaders (named by
-// its error text) and the library's card page must still load only once access is confirmed.
-const PAID_HEROES_MARKERS = { js: ['API героев временно недоступен', 'bg-library-detail-page space-y-6', 'bg-library-20260923-pool-3661'], css: [] };
-const PAID_BATTLEGROUNDS_ROUTES = ['/heroes/', '/library/', '/battlegrounds/tier-builder/',
-  '/battlegrounds/strategies/', '/battlegrounds/tier-list/'];
-// The guest views of the tier list and of the library are the subscriber's views (same component, open data): they
-// share the Battlegrounds stylesheet with the paid views, so only the paid views' scripts are checked there.
-const SHARED_SKIN_ROUTES = new Set(['/battlegrounds/tier-list/', '/library/']);
-function paidBattlegroundsAssets(assets, path) {
-  const markers = path === '/heroes/' ? PAID_HEROES_MARKERS : PAID_BATTLEGROUNDS_MARKERS;
-  return (SHARED_SKIN_ROUTES.has(path) ? ['js'] : ['js', 'css']).flatMap(kind => assets[kind].filter(file => {
-    const source = readFileSync(join(nextRoot, file), 'utf8');
-    return markers[kind].some(marker => source.includes(marker));
-  }));
-}
-
 test('initial Next.js JavaScript and CSS of public routes stay within their budgets', async () => {
   assert.deepEqual(budgets.errors, [], 'the budget baselines and approvals must be valid');
   const runtime = await startPublicCardPilot({ pagesEnabled: true, galleryEnabled: true });
@@ -78,13 +56,6 @@ test('initial Next.js JavaScript and CSS of public routes stay within their budg
         assert.deepEqual(assets.js.filter(file => readFileSync(join(nextRoot, file), 'utf8').includes(ARCHETYPE_ANALYSIS_MARKER)), [],
           'the catalog must defer the optional archetype analysis code');
       }
-    }
-
-    for (const path of PAID_BATTLEGROUNDS_ROUTES) {
-      const response = await fetch(`${runtime.nextOrigin}${path}`);
-      assert.equal(response.status, 200, `${path} must render`);
-      assert.deepEqual(paidBattlegroundsAssets(initialAssets(await response.text()), path), [],
-        `${path} must not load the paid Battlegrounds view before access is confirmed`);
     }
 
     const adminResponse = await fetch(`${runtime.nextOrigin}/admin/`);
@@ -107,11 +78,6 @@ test('initial Next.js JavaScript and CSS of public routes stay within their budg
       assert.ok(built.some(file => file.endsWith(`.${kind}`)
         && readFileSync(join(nextRoot, 'static', file), 'utf8').includes(ADMIN_SHELL_MARKERS[kind])),
       `no built ${kind} file contains "${ADMIN_SHELL_MARKERS[kind]}": update the administrator shell marker`);
-      for (const marker of [...PAID_BATTLEGROUNDS_MARKERS[kind], ...PAID_HEROES_MARKERS[kind]]) {
-        assert.ok(built.some(file => file.endsWith(`.${kind}`)
-          && readFileSync(join(nextRoot, 'static', file), 'utf8').includes(marker)),
-        `no built ${kind} file contains "${marker}": update the paid Battlegrounds marker`);
-      }
     }
   } finally {
     await runtime.close();

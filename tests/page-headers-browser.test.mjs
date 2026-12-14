@@ -8,7 +8,7 @@ import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 import { startStorybookStatic } from './helpers/storybookStatic.mjs';
 
 const selector = '.traditional-mode-banner, .constructed-cards__header, .section-banner-modern';
-test('traditional and Arena headers share geometry without clipping or reduced-motion animation', async () => {
+test('traditional headers share geometry without clipping or reduced-motion animation', async () => {
   // The story renders a page header chosen by its `index` argument.
   const storybook = await startStorybookStatic();
   let browser;
@@ -20,7 +20,7 @@ test('traditional and Arena headers share geometry without clipping or reduced-m
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewport({ width, height: 1000 });
       const dimensions = [];
-      for (let index = 0; index < 12; index++) {
+      for (let index = 0; index < 6; index++) {
         await page.goto(storybook.storyUrl('page-headers-consistency--meta-overview', `index:${index}`));
         await page.waitForSelector(selector);
         await page.evaluate(() => document.fonts.ready);

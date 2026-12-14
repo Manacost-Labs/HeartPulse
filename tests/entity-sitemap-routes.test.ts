@@ -43,9 +43,6 @@ async function start(options: {
   directory: string;
   load: () => Promise<any[]>;
   loadWildCards?: () => Promise<any[]>;
-  loadBattlegroundMinions?: () => Promise<any[]>;
-  loadBattlegroundSpells?: () => Promise<any[]>;
-  loadBattlegroundHeroes?: () => Promise<any[]>;
   loadArchetypes?: () => Promise<any[]>;
   minimumArchetypeCount?: number;
   now: () => number;
@@ -57,9 +54,6 @@ async function start(options: {
     staticUrls,
     loadStandardCards: options.load,
     loadWildCards: options.loadWildCards,
-    loadBattlegroundMinions: options.loadBattlegroundMinions,
-    loadBattlegroundSpells: options.loadBattlegroundSpells,
-    loadBattlegroundHeroes: options.loadBattlegroundHeroes,
     loadArchetypes: options.loadArchetypes,
     minimumArchetypeCount: options.minimumArchetypeCount,
     stateDirectory: options.directory,
@@ -67,9 +61,6 @@ async function start(options: {
     cacheTtlMs: options.cacheTtlMs ?? 300_000,
     minimumStandardCardCount: 1,
     minimumWildCardCount: 1,
-    minimumBattlegroundMinionCount: 1,
-    minimumBattlegroundSpellCount: 1,
-    minimumBattlegroundHeroCount: 1,
     retryAfterSeconds: 17,
   }));
   app.use((_request, response) => response.status(299).send('DOWNSTREAM_SHELL'));
@@ -333,28 +324,6 @@ const allSegments = await start({
     dbf: 202,
     name: { ru: 'Только Вольный', en: 'Wild Only' },
   }],
-  loadBattlegroundMinions: async () => [{
-    dbf: 98582,
-    card_id: 'BG26_146',
-    name: { ru: 'Баюбот', en: 'Lullabot' },
-    text: { ru: 'Получает +1/+1.' },
-    card_type: { slug: 'minion', name_ru: 'Существо' },
-    in_pool: true,
-  }],
-  loadBattlegroundSpells: async () => [{
-    dbf: 105752,
-    card_id: 'BG28_897',
-    name: { ru: 'Банан в меню', en: 'Tavern Dish Banana' },
-    text: { ru: 'Дает существу +1/+1.' },
-    card_type: { slug: 'spell', name_ru: 'Заклинание' },
-    in_pool: true,
-  }],
-  loadBattlegroundHeroes: async () => [{
-    dbfId: 132608,
-    id: 'BG36_HERO_105',
-    hero: 'Повелитель кошмаров Ксавий',
-    hero_power: { card: { name: 'Сила кошмара', text: 'Пассивная сила.' } },
-  }],
   loadArchetypes: async () => [{
     item: { slug: 'pure-paladin', archetype: 'Pure Paladin', format: 'standard', games: 5_000, deckCount: 2, popularity: 2 },
     updatedAt: '2026-09-03T05:00:00+00:00',
@@ -371,18 +340,12 @@ try {
       'https://arena.hs-manacost.ru/sitemaps/static.xml',
       'https://arena.hs-manacost.ru/sitemaps/standard-cards.xml',
       'https://arena.hs-manacost.ru/sitemaps/wild-cards.xml',
-      'https://arena.hs-manacost.ru/sitemaps/battleground-minions.xml',
-      'https://arena.hs-manacost.ru/sitemaps/battleground-spells.xml',
-      'https://arena.hs-manacost.ru/sitemaps/battleground-heroes.xml',
       'https://arena.hs-manacost.ru/sitemaps/archetypes.xml',
     ],
   );
 
   const expectedLocations = new Map([
     ['/sitemaps/wild-cards.xml', '/standard/cards/wild/WILD_ONLY_1/'],
-    ['/sitemaps/battleground-minions.xml', '/library/minions/%D0%B1%D0%B0%D1%8E%D0%B1%D0%BE%D1%82-98582/'],
-    ['/sitemaps/battleground-spells.xml', '/library/spells/%D0%B1%D0%B0%D0%BD%D0%B0%D0%BD-%D0%B2-%D0%BC%D0%B5%D0%BD%D1%8E-105752/'],
-    ['/sitemaps/battleground-heroes.xml', '/heroes/132608/'],
     ['/sitemaps/archetypes.xml', '/standard/archetypes/standard/pure-paladin/'],
   ]);
   for (const [segmentPath, entityPath] of expectedLocations) {

@@ -103,6 +103,6 @@ test('cosmetics keep their direct-media lightbox, frameless tiles and game-data 
   assert.match(styles, /\.cosmetics-related-gallery\s*\{[\s\S]*?grid-template-columns:/);
   assert.match(pageClient, /<PublicPageShell activeTab="cosmetics"(?![^>]*\beditorial\b)[^>]*>/,
     'cosmetics must use the parchment game-data shell, not the editorial one');
-  assert.match(pageShell, /editorial \? 'editorial' : BG_TAB_IDS\.has\(activeTab\) \? 'battlegrounds' : 'game-data'/,
-    'pages that are neither editorial nor Battlegrounds get the game-data surface');
+  assert.match(pageShell, /editorial \? 'editorial' : 'game-data'/,
+    'pages that are not editorial get the game-data surface');
 });

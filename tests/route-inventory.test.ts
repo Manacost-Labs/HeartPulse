@@ -94,9 +94,18 @@ for (const route of inventory.routes) {
     // A page moved to another site: one permanent redirect owned by `externalRedirects.mjs`, never indexed here.
     const moved = EXTERNAL_PAGE_REDIRECTS.find(entry => entry.from === route.pattern);
     assert.ok(moved, `${route.id} must be in EXTERNAL_PAGE_REDIRECTS`);
+    // A target computed per request (a card's own page, a class view) is listed by the page it falls back to.
+    const target = typeof moved.to === 'function' ? moved.base : moved.to;
+    assert.ok(target, `${route.id}: a function target names its base page`);
     assert.deepEqual([route.htmlStrategy, route.expectedStatus, route.redirectTarget, route.canonicalPolicy, route.sitemap],
-      ['external-redirect', 301, moved.to, 'none', false], `${route.id} is a permanent redirect to ${moved.to}`);
-    assert.notEqual(new URL(moved.to).hostname, new URL(inventory.canonicalOrigin).hostname, `${route.id} leaves the site`);
+      ['external-redirect', 301, target, 'none', false], `${route.id} is a permanent redirect to ${target}`);
+    assert.notEqual(new URL(target).hostname, new URL(inventory.canonicalOrigin).hostname, `${route.id} leaves the site`);
+    // The inventory constrains each segment exactly as the redirect validates it.
+    for (const [name, rule] of Object.entries(moved.params ?? {})) {
+      const constraint = route.pathParameters?.[name];
+      const accepted = constraint?.allowedValues ? `^(?:${constraint.allowedValues.join('|')})$` : constraint?.pattern;
+      assert.equal(accepted, rule.source, `${route.id} :${name} matches the redirect's own rule`);
+    }
   } else {
     assert.equal(route.redirectTarget, undefined, `${route.id}: only an external redirect names a target`);
   }
@@ -128,6 +137,11 @@ for (const route of inventory.routes) {
       assert.ok(constraint.integerRange.minimum <= constraint.integerRange.maximum);
     }
   }
+}
+
+for (const moved of EXTERNAL_PAGE_REDIRECTS) {
+  assert.equal(inventory.routes.find(route => route.pattern === moved.from)?.kind, 'external-redirect',
+    `${moved.from} is listed in the inventory as an external redirect`);
 }
 
 for (const requiredPattern of [
@@ -202,22 +216,9 @@ assert.equal(unknownRoute?.expectedStatus, 404);
 assert.equal(unknownRoute?.indexPolicy, 'noindex-nofollow');
 assert.equal(inventory.routes.at(-1)?.id, 'unknown-path', 'catch-all policy must remain last');
 
-assert.equal(byId.get('bg-library-detail')?.htmlStrategy, 'server-ssr',
-  'base BG card details must use the authoritative server resolver');
-assert.deepEqual(
-  byId.get('bg-library-detail')?.pathParameters?.kind?.allowedValues,
-  ['minions', 'spells'],
-  'the authoritative BG card resolver must stay scoped to the two base catalogs',
-);
-assert.equal(byId.get('bg-library-additional-detail')?.htmlStrategy, 'snapshot',
-  'additional BG object details must retain their existing shell strategy');
-assert.deepEqual(
-  byId.get('bg-library-additional-detail')?.pathParameters?.additionalKind?.allowedValues,
-  ['anomalies', 'dark-gifts', 'quests', 'rewards', 'darkmoon-prizes', 'trinkets', 'timewarped'],
-  'additional BG object kinds must remain explicit and disjoint from base catalogs',
-);
-assert.equal(byId.get('bg-library-archive-detail')?.htmlStrategy, 'snapshot',
-  'archive BG details are outside the base SSR slice');
+// One redirect owns every card address of the old library, base and additional kinds alike.
+assert.equal(byId.get('bg-library-detail')?.kind, 'external-redirect');
+assert.equal(byId.get('bg-library-additional-detail'), undefined, 'the additional kinds share the one card redirect');
 
 function routeMatchesPath(route: InventoryRoute, path: string): boolean {
   if (route.kind === 'fallback') return false;
@@ -326,9 +327,6 @@ for (const route of inventory.routes) {
 const segmentSamplePaths: Record<string, string> = {
   'standard-cards': '/standard/cards/standard/EX1_001/',
   'wild-cards': '/standard/cards/wild/EX1_001/',
-  'battleground-minions': '/library/minions/murloc-tidehunter-1/',
-  'battleground-spells': '/library/spells/banana-1/',
-  'battleground-heroes': '/heroes/1/',
   cosmetics: '/cosmetics/heroes/57944/',
   'guides-archive': '/guides-archive/some-guide/',
   archetypes: '/standard/archetypes/standard/aggro-hunter/',

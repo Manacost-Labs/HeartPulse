@@ -11,9 +11,6 @@ import { registerPublicBattlegroundHeroRoute } from '../server/battlegroundHeroP
 import { createHeroStatsLoader } from '../server/battlegroundHeroStatsLoader';
 import { projectBattlegroundHeroStats } from '../server/battlegroundHeroStatsProjection';
 import { countHeroOwnFacts, isIndexableBattlegroundHero } from '../shared/battlegroundHeroIndexing';
-import { heroStatsSummary, parsePublicBattlegroundHeroStats } from '../apps/public-web/lib/publicBattlegroundHeroStats';
-import { parsePublicBattlegroundHeroesRanking } from '../apps/public-web/lib/publicBattlegroundHeroesData';
-import { seoStructuredDataGraph } from '../src/seo/structuredData';
 import { buildHeroCatalog, closedValues, HERO_COUNT, OPEN_ROWS, UPDATED_AT } from './helpers/battlegroundHeroesFixture';
 
 // The open hero ranking: what a guest and a robot may read, and the sentinel check that nothing
@@ -77,40 +74,6 @@ test('a sample size passes only when the row carries one; odd rows are skipped',
   assert.equal(projectBattlegroundHeroRanking({ ok: false }, 'solo'), null);
   assert.equal(projectBattlegroundHeroRanking({ view: { heroes: [] } }, 'solo'), null);
   assert.equal(projectBattlegroundHeroRanking(null, 'solo'), null);
-});
-
-test('the page parser copies only the whitelisted fields, caps the list and drops odd values', () => {
-  const ranking = projectBattlegroundHeroRanking(buildHeroCatalog('TOP_50_PERCENT', 'solo'), 'solo')!;
-  const dirty = structuredClone(ranking) as typeof ranking & Record<string, unknown>;
-  dirty.ranges = { TOP_1_PERCENT: { avgPlacement: 4.4321 } };
-  dirty.heroes.forEach((hero, index) => Object.assign(hero, {
-    placementDistribution: ['12.3456%'], adjustedAvgPlacement: 3.9876, anomalyAdjusted: true, avgPlacement1: 4.4321, top4Rate: index ? hero.top4Rate : 140,
-  }));
-  const parsed = parsePublicBattlegroundHeroesRanking(dirty, 'solo')!;
-  assert.equal(parsed.heroes.length, HERO_COUNT);
-  assert.deepEqual(Object.keys(parsed.heroes[0]).sort(), ['avgPlacement', 'bestComposition', 'dbfId', 'games', 'heroPowerImage', 'heroPowerName',
-    'heroPowerText', 'image', 'keyMinions', 'name', 'pickRate', 'tier', 'top4Rate']);
-  assert.equal(parsed.heroes[0].top4Rate, null, 'a share over 100 is dropped');
-  assert.deepEqual(leaks(JSON.stringify(parsed)), []);
-  assert.equal(parsePublicBattlegroundHeroesRanking(ranking, 'duos'), null, 'the mode must match');
-  for (const bad of [null, [], 'x', {}, { mode: 'solo', heroes: [] }, { mode: 'solo', heroes: [{ dbfId: 1, name: 'A', tier: 'A', avgPlacement: 12 }] }]) {
-    assert.equal(parsePublicBattlegroundHeroesRanking(bad, 'solo'), null, JSON.stringify(bad));
-  }
-});
-
-test('the JSON-LD of /heroes names the closed part, has an ItemList equal to the table and no closed value', async () => {
-  const ranking = projectBattlegroundHeroRanking(buildHeroCatalog('TOP_50_PERCENT', 'solo'), 'solo')!;
-  const items = ranking.heroes.map(hero => ({ name: hero.name, url: `https://hearthpulse.net/heroes/${hero.dbfId}/` }));
-  const graph = (await seoStructuredDataGraph('/heroes', { dateModified: ranking.updatedAt, items }))!['@graph'];
-  const dataset = graph.find(node => node['@type'] === 'Dataset')!;
-  assert.equal(dataset.isAccessibleForFree, false);
-  assert.deepEqual(dataset.hasPart, { '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: '.paywalled-heroes' });
-  assert.equal('license' in dataset, false);
-  assert.equal('creator' in dataset, false);
-  const list = graph.find(node => node['@type'] === 'ItemList') as { numberOfItems: number; itemListElement: Array<{ name: string; url: string }> };
-  assert.equal(list.numberOfItems, HERO_COUNT);
-  assert.deepEqual(list.itemListElement.map(({ name, url }) => ({ name, url })), items);
-  assert.deepEqual(leaks(JSON.stringify(graph)), []);
 });
 
 function startService(state: { reads: string[]; down: boolean }) {
@@ -296,24 +259,6 @@ test('the indexing rule needs both modes, then counts the open facts', () => {
   assert.equal(isIndexableBattlegroundHero({ ...live, heroPowerName: null, solo: { ...live.solo, top4Rate: null } }), false);
 });
 
-test('the hero page parser copies the whitelisted fields only', () => {
-  const stats = projectBattlegroundHeroStats(1002, { solo: rankingOf('solo'), duos: rankingOf('duos') })!;
-  const dirty = structuredClone(stats) as unknown as Record<string, any>;
-  dirty.ranges = { TOP_1_PERCENT: { avgPlacement: 4.4321 } };
-  for (const mode of ['solo', 'duos']) Object.assign(dirty.modes[mode], {
-    placementDistribution: ['12.3456%'], adjustedAvgPlacement: 3.9876, compositions: [{ name: 'SENTINEL_PATCH_9' }], history: [{ avg: 4.6666 }],
-  });
-  assert.notDeepEqual(leaks(JSON.stringify(dirty)), [], 'mutation: the dirty answer does carry closed values, so the check below is not vacuous');
-  const parsed = parsePublicBattlegroundHeroStats(dirty)!;
-  assert.deepEqual(Object.keys(parsed).sort(), ['heroPowerName', 'modes', 'source', 'updatedAt']);
-  assert.deepEqual(Object.keys(parsed.modes.solo!).sort(), ['avgPlacement', 'bestComposition', 'games', 'keyMinions', 'of', 'pickRate', 'rank', 'tier', 'top4Rate']);
-  assert.deepEqual(leaks(JSON.stringify(parsed)), []);
-  assert.equal(parsePublicBattlegroundHeroStats({ ...dirty, modes: { solo: { ...dirty.modes.solo, tier: 'Z' }, duos: { ...dirty.modes.duos, avgPlacement: 12 } } }), null);
-  for (const bad of [null, [], 'x', {}, { modes: {} }]) assert.equal(parsePublicBattlegroundHeroStats(bad), null, JSON.stringify(bad));
-  assert.match(heroStatsSummary('Герой 2', parsed)!, /^Герой 2 в рейтинге «Топ 50%», Соло: тир B, среднее место 3,95, топ-4 /);
-  assert.equal(heroStatsSummary('Герой', null), null);
-});
-
 test('GET /bg/heroes/public/:dbfId carries the statistics, keeps the last copy and answers 503 on a cold start without a source', async () => {
   const state = { reads: [] as string[], down: false };
   const service = await startService(state);
@@ -380,11 +325,9 @@ test('a source that kept its last full ranking for lack of figures (as right aft
   const collecting = projectBattlegroundHeroRanking(withStatus({ cached_after_failure: true, serving_cached_dataset: true,
     last_refresh_error: 'source contract failed: avg_placement fill rate 6.78% below 70%; tier fill rate 6.78% below 70%' }), 'solo')!;
   assert.equal(collecting.collecting, true);
-  assert.equal(parsePublicBattlegroundHeroesRanking(collecting, 'solo')?.collecting, true, 'the page keeps the mark');
   // A refresh that failed for another reason (the source did not answer) says nothing about the patch.
   const failed = projectBattlegroundHeroRanking(withStatus({ cached_after_failure: true, last_refresh_error: 'HTTP 503' }), 'solo')!;
   assert.equal('collecting' in failed, false);
   assert.equal('collecting' in projectBattlegroundHeroRanking(withStatus({ cached_after_failure: false,
     last_refresh_error: 'fill rate 6.78% below 70%' }), 'solo')!, false, 'a fresh ranking is not marked');
-  assert.equal(parsePublicBattlegroundHeroesRanking(failed, 'solo')?.collecting, undefined);
 });

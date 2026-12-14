@@ -24,7 +24,8 @@ function fixture({ approvals = {} } = {}) {
 test('the committed budget policy, baselines and approvals are valid', () => {
   const config = loadBudgetConfig();
   assert.deepEqual(config.errors, []);
-  assert.ok(Object.keys(config.baselines).length >= 20, 'every public route keeps a baseline');
+  // 18 since the Arena and Battlegrounds pages moved to hs-manacost.ru (2026-12-14).
+  assert.ok(Object.keys(config.baselines).length >= 18, 'every public route keeps a baseline');
 });
 
 test('release SHA and chunk hashes do not change the measured size', () => {

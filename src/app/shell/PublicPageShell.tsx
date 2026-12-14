@@ -5,7 +5,7 @@ import { PublicNavigationContext } from './PublicNavigationContext';
 import GlobalUtilityHeader from '../../components/GlobalUtilityHeader';
 import SiteFooter from '../../components/SiteFooter';
 import { OptionalSurface } from '../../components/OptionalSurface';
-import { BG_TAB_IDS, type TabId } from '../routing/navigationRoutes';
+import type { TabId } from '../routing/navigationRoutes';
 import type { AuthUser } from '../../modules/identity/public';
 import type { SubscriptionStatus } from '../../modules/subscriptions/public';
 
@@ -22,12 +22,11 @@ type Access = { user: AuthUser | null; checking: boolean; admin: boolean; contes
   /** The access state's phase: locks show only once the server confirmed the access. */
   state?: { phase: string } };
 // Route styles are scoped by these classes: account pages and the home page
-// have their own surfaces; every other page is editorial, Battlegrounds or
-// game data plus its tab.
+// have their own surfaces; every other page is editorial or game data plus its tab.
 function surfaceClasses(activeTab: TabId, editorial: boolean, account: boolean): string {
   if (account) return 'arena-app-profile';
   if (activeTab === 'home') return 'arena-app-home';
-  const surface = editorial ? 'editorial' : BG_TAB_IDS.has(activeTab) ? 'battlegrounds' : 'game-data';
+  const surface = editorial ? 'editorial' : 'game-data';
   return `arena-app-${surface} arena-app-${activeTab}`;
 }
 

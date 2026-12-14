@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { TierBadge } from '../../modules/arenaTierList/public';
+import { TierBadge } from '../../shared/ui/TierBadge';
 import { TrendValue } from '../../vendor/varylo-ui/widgets/TrendValue';
 import { PaidFilterLock, PaidMetricLock } from '../../shared/ui/PaidLocks';
 import { LockMark } from './LockMark';

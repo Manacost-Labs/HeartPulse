@@ -160,7 +160,7 @@ is a separate administrator workspace and retains its permission gate.
   part of the first load of every page and would cost about 1.8 KB of gzip
   JavaScript there. So when the shell itself throws, the error page fails
   with it and the visitor sees the built-in screen.
-- Link to pages with their trailing slash (`/tierlist/`). The slash-less URL
+- Link to pages with their trailing slash (`/standard/meta/`). The slash-less URL
   answers with an uncached 301, which costs a round trip per click and keeps
   the link out of the canonical router cache. `navigate()` adds the slash for
   scripted navigation; an `href` has to carry it itself, written out or through
@@ -230,8 +230,8 @@ is a separate administrator workspace and retains its permission gate.
   `Link` response header, or at the top of `<head>` for a prerendered page.
   A route can pass `parchmentPreload="tablet-up"` to restrict that hint to
   `media="(min-width: 768px)"`; phones then load the material through CSS.
-  The current route assignments apply this restriction to `/tierlist/`,
-  `/classes/`, `/legendaries/`, `/guides-archive/`, cosmetics, and
+  The current route assignments apply this restriction to
+  `/guides-archive/`, cosmetics, and
   `/standard/matchups/`, `/standard/vicious-gold/`, `/standard/cards/` and
   its format catalogs, and `/articles/`. Matchups, Vicious Gold, card catalogs
   and articles render `<PageBannerPreload />` for the banner AVIF.
@@ -335,20 +335,21 @@ is a separate administrator workspace and retains its permission gate.
   points at). A page that prints the date of its data passes the teaser it
   shows: `<SeoStructuredData path="/route" data={teaser} />` writes
   `dateModified` from its `updatedAt`, and a page without a public date has
-  none. Entity pages (card, hero, library card, cosmetic) build their own.
+  none. Entity pages (card, cosmetic) build their own.
 
 ## Mode hubs
 
-`/standard/`, `/arena/`, `/battlegrounds/` and `/wild/` are prerendered
-server pages (`revalidate = 300`) built by `ui/ModeHubPage.tsx` inside the
-shared `ui/SharedPageShell.tsx`, so they add no client code of their own.
-The text and the links of each hub live in `lib/modeHubs.ts`; a link goes
-only to an indexable page of the route inventory, at its canonical address.
-The «Сейчас в режиме» block (`ui/ModeHubNow.tsx`) prints a few rows of the
-open layer the source page already gives a guest, with its date; without
-data it is not rendered. Nginx routes each hub by an exact location
-(`= /standard/`), so the pages below a hub keep their own rules. Query
-ownership: `docs/specs/seo-query-clusters.md`, «Mode hubs».
+`/standard/` and `/wild/` are prerendered server pages (`revalidate = 300`)
+built by `ui/ModeHubPage.tsx` inside the shared `ui/SharedPageShell.tsx`, so
+they add no client code of their own. The text and the links of each hub live in
+`lib/modeHubs.ts` (the Arena and Battlegrounds hubs moved to hs-manacost.ru,
+`docs/specs/external-page-redirects.md`); a link goes only to an indexable page
+of the route inventory, at its canonical address. The «Сейчас в режиме» block
+(`ui/ModeHubNow.tsx`) prints a few rows of the open layer the source page
+already gives a guest, with its date; without data it is not rendered. Nginx
+routes each hub by an exact location (`= /standard/`), so the pages below a hub
+keep their own rules. Query ownership: `docs/specs/seo-query-clusters.md`, «Mode
+hubs».
 
 ## Add a public page
 
@@ -359,7 +360,7 @@ ownership: `docs/specs/seo-query-clusters.md`, «Mode hubs».
    string and has no other request input (its data loads in the browser) uses
    `seoStaticPageMetadata()` and `export const revalidate = 300` instead of
    `dynamic`, so Next prerenders it and a menu link can prepare it cheaply
-   (as `/tierlist/` does). The template below is for a page with server reads.
+   (as `/guides-archive/` does). The template below is for a page with server reads.
 2. Create `app/<route>/page.tsx`:
 
    ```tsx

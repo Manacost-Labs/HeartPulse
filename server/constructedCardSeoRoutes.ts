@@ -410,7 +410,7 @@ export function renderConstructedCardSeoDocument(options: {
       </article>
       <nav class="card-seo__links" aria-label="Связанные разделы">
         <a href="/standard/cards/${options.format}/">Библиотека карт</a>
-        <a href="/tierlist/">Тир-лист карт Арены</a>
+        <a href="https://hs-manacost.ru/arena/card-tier-list/">Тир-лист карт Арены</a>
         <a href="/standard/meta/">Мета Hearthstone</a>
       </nav>
       ${renderRelatedCards(options.card, origin)}

@@ -1,4 +1,4 @@
-const ENTITY_DETAIL_PATH = /^\/(?:(?:standard|wild)\/cards\/[^/]+\/[^/]+|library\/(?:minions|spells)\/[^/]+|heroes\/[^/]+)$/;
+const ENTITY_DETAIL_PATH = /^\/(?:standard|wild)\/cards\/[^/]+\/[^/]+$/;
 
 function entityNameFromDocumentTitle(documentTitle: string | undefined): string | null {
   const separatorIndex = documentTitle?.indexOf(' — ') ?? -1;
@@ -12,8 +12,6 @@ export function subscriptionPaywallHeading(
   documentTitle = globalThis.document?.title,
 ): string {
   const normalizedPath = pathname?.replace(/\/$/, '') || '/';
-  if (normalizedPath === '/tierlist') return 'Тир-лист карт';
-  if (normalizedPath === '/battlegrounds/tier-list') return 'Тир-лист Полей сражений';
   if (ENTITY_DETAIL_PATH.test(normalizedPath)) return entityNameFromDocumentTitle(documentTitle) ?? title;
   return title;
 }

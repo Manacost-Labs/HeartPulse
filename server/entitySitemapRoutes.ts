@@ -4,8 +4,6 @@ import { Router, type Request, type RequestHandler, type Response } from 'expres
 import { type SemanticSitemapDocument, type SitemapSegment, type SitemapSemanticEntry } from './entitySitemapStore.js';
 import {
   canonicalSitemapOrigin,
-  projectBattlegroundHeroSitemapCatalog,
-  projectBattlegroundLibrarySitemapCatalog,
   projectConstructedArchetypeSitemapCatalog,
   projectConstructedCardSitemapCatalog,
   projectStandardCardSitemapCatalog,
@@ -39,9 +37,6 @@ type CachedDocument = {
 export type EntitySitemapRouterDependencies = {
   loadStandardCards: () => Promise<unknown[]>;
   loadWildCards?: () => Promise<unknown[]>;
-  loadBattlegroundMinions?: () => Promise<unknown[]>;
-  loadBattlegroundSpells?: () => Promise<unknown[]>;
-  loadBattlegroundHeroes?: () => Promise<unknown[]>;
   loadCosmetics?: () => Promise<unknown[]>;
   loadGuidesArchive?: () => Promise<unknown[]>;
   loadArchetypes?: () => Promise<unknown[]>;
@@ -56,9 +51,6 @@ export type EntitySitemapRouterDependencies = {
   cacheTtlMs?: number;
   minimumStandardCardCount?: number;
   minimumWildCardCount?: number;
-  minimumBattlegroundMinionCount?: number;
-  minimumBattlegroundSpellCount?: number;
-  minimumBattlegroundHeroCount?: number;
   minimumCosmeticsCount?: number;
   minimumGuideCount?: number;
   minimumArchetypeCount?: number;
@@ -78,9 +70,6 @@ export type EntitySitemapRouterDependencies = {
 const ENTITY_SITEMAP_PATHS: DynamicSitemapDefinition['pathname'][] = [
   '/sitemaps/standard-cards.xml',
   '/sitemaps/wild-cards.xml',
-  '/sitemaps/battleground-minions.xml',
-  '/sitemaps/battleground-spells.xml',
-  '/sitemaps/battleground-heroes.xml',
   '/sitemaps/cosmetics.xml',
   '/sitemaps/guides-archive.xml',
   '/sitemaps/archetypes.xml',
@@ -89,8 +78,8 @@ const ENTITY_SITEMAP_PATHS: DynamicSitemapDefinition['pathname'][] = [
 ];
 
 export {
-  loadStaticSitemapArtifact, renderSitemapIndex, renderSitemapUrlset, projectBattlegroundHeroSitemapCatalog,
-  projectBattlegroundLibrarySitemapCatalog, projectConstructedCardSitemapCatalog, projectStandardCardSitemapCatalog,
+  loadStaticSitemapArtifact, renderSitemapIndex, renderSitemapUrlset,
+  projectConstructedCardSitemapCatalog, projectStandardCardSitemapCatalog,
 };
 
 function documentFromXml(
@@ -179,24 +168,6 @@ function dynamicSitemapDefinitions(
     segment: 'wild-cards', pathname: '/sitemaps/wild-cards.xml', load: dependencies.loadWildCards,
     project: rows => projectConstructedCardSitemapCatalog(rows, 'wild', origin),
     minimumEntryCount: dependencies.minimumWildCardCount ?? 500,
-  });
-  if (dependencies.loadBattlegroundMinions) definitions.push({
-    segment: 'battleground-minions', pathname: '/sitemaps/battleground-minions.xml',
-    load: dependencies.loadBattlegroundMinions,
-    project: rows => projectBattlegroundLibrarySitemapCatalog(rows, 'minion', origin),
-    minimumEntryCount: dependencies.minimumBattlegroundMinionCount ?? 500,
-  });
-  if (dependencies.loadBattlegroundSpells) definitions.push({
-    segment: 'battleground-spells', pathname: '/sitemaps/battleground-spells.xml',
-    load: dependencies.loadBattlegroundSpells,
-    project: rows => projectBattlegroundLibrarySitemapCatalog(rows, 'spell', origin),
-    minimumEntryCount: dependencies.minimumBattlegroundSpellCount ?? 50,
-  });
-  if (dependencies.loadBattlegroundHeroes) definitions.push({
-    segment: 'battleground-heroes', pathname: '/sitemaps/battleground-heroes.xml',
-    load: dependencies.loadBattlegroundHeroes,
-    project: projectBattlegroundHeroSitemapCatalog,
-    minimumEntryCount: dependencies.minimumBattlegroundHeroCount ?? 80,
   });
   if (dependencies.loadCosmetics) definitions.push({
     segment: 'cosmetics', pathname: '/sitemaps/cosmetics.xml', load: dependencies.loadCosmetics,

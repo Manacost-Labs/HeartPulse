@@ -78,7 +78,7 @@ test('an active subscription shows the plan card and links the open sections bef
   assert.match(markup, /\/ месяц/);
   assert.match(markup, /Проверено 02\.10, 21:34/);
   assert.match(markup, /Управлять на Boosty/);
-  assert.deepEqual(sectionLinks(markup), ['/tierlist/', '/standard/meta/']);
+  assert.deepEqual(sectionLinks(markup), ['https://hs-manacost.ru/arena/', '/standard/meta/']);
   assert.ok(markup.indexOf('/standard/meta/') < markup.indexOf('account-access__tile--locked'), 'closed sections follow the open ones');
   assert.match(markup, /<button[^>]*>Проверить снова<\/button>/);
   assert.doesNotMatch(markup, /account-boosty-email/, 'a subscriber is not asked to confirm Boosty again');
@@ -86,7 +86,7 @@ test('an active subscription shows the plan card and links the open sections bef
 
 test('a refresh keeps the open sections on screen and only disables the button', () => {
   const markup = accessCard({ subscription: active, loading: true });
-  assert.deepEqual(sectionLinks(markup), ['/tierlist/', '/standard/meta/']);
+  assert.deepEqual(sectionLinks(markup), ['https://hs-manacost.ru/arena/', '/standard/meta/']);
   assert.match(markup, /<button[^>]*disabled=""[^>]*>Проверяем…<\/button>/);
 });
 

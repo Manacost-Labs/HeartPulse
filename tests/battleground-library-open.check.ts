@@ -8,11 +8,8 @@ import { createLibraryStatsStore, projectLibraryStatsSlice } from '../server/bat
 import { libraryCardIndexingFacts as serverFacts, relatedLibraryCards } from '../server/battlegroundLibraryOpenCard.js';
 import { projectPublicBattlegroundLibraryCard } from '../server/battlegroundLibrarySeoRoutes.js';
 import { countLibraryCardOwnFacts, isIndexableBattlegroundLibraryCard } from '../shared/battlegroundLibraryIndexing.js';
-import { libraryCardIndexingFacts as pageFacts, publicBattlegroundLibraryCard } from '../apps/public-web/lib/publicBattlegroundLibraryCardData.js';
-import { parsePublicLibraryListing } from '../apps/public-web/lib/publicBattlegroundLibraryListingData.js';
-import { openLibraryCards, openLibraryPayload, printedOpenLibraryItems } from '../apps/public-web/lib/openBattlegroundLibrary.js';
 import { encodePublicProjectionList } from '../apps/public-web/lib/publicProjectionHeader.js';
-import { catalogs, CLOSED, fetchImpl, leaks, slug, state, statsPayload } from './helpers/battlegroundLibraryOpenFixture.js';
+import { catalogs, fetchImpl, leaks, slug, state, statsPayload } from './helpers/battlegroundLibraryOpenFixture.js';
 
 // The open library (E21): what a guest and a robot may read of the Battlegrounds library, and the sentinel check that
 // nothing closed leaves with it. Every closed figure of the source (impact, combat win rate, the rounds, purchases,
@@ -153,17 +150,6 @@ try {
   assert.equal(outage.status, 200, 'the held statistics keep serving after a source failure');
   state.statsDown = false;
 
-  // 4. One rule, one decision: the facts the server counts for the sitemap are the facts the page counts.
-  for (const dbfId of [1001, 1002, 1003, 1004]) {
-    const answerOf = await (await fetch(`${cardOrigin}/api/bg/library/public/minion/${dbfId}`)).json();
-    const card = publicBattlegroundLibraryCard(answerOf, 'minions', String(dbfId));
-    const serverCard = projectPublicBattlegroundLibraryCard(catalogs['minion:1'].find(raw => (raw as { dbf: number }).dbf === dbfId), 'minion', true)!;
-    const figures = slice.byDbf.get(dbfId) ?? null;
-    const server = serverFacts(serverCard, figures);
-    const page = pageFacts(card);
-    assert.equal(isIndexableBattlegroundLibraryCard(page), isIndexableBattlegroundLibraryCard(server), `page and sitemap agree on ${dbfId}`);
-    assert.equal(countLibraryCardOwnFacts(page), countLibraryCardOwnFacts(server), `same facts for ${dbfId}`);
-  }
   // 5. The threshold: ten own facts. A thin spell is not indexable, a minion with the golden version and statistics is.
   const spell = projectPublicBattlegroundLibraryCard(catalogs['spell:1'][0], 'spell', true)!;
   assert.equal(countLibraryCardOwnFacts(serverFacts(spell, null)), 4);
@@ -175,60 +161,7 @@ try {
   assert.equal(isIndexableBattlegroundLibraryCard({ name: null, typeName: 'Существо', tavernTier: 1, tribe: 'Зверь', attack: 1, health: 1, text: 'x', mechanicCount: 9, goldenAttack: 1, goldenHealth: 1 }), false, 'no name, no page');
   assert.deepEqual(relatedLibraryCards(minion, [minion], '/library'), [], 'never the card itself');
 
-  // 6. The page parsers copy the allowlist only: a dirty answer cannot put a closed value into the HTML, the RSC payload or the JSON-LD.
-  const dirtyCard = JSON.parse(answer);
-  dirtyCard.stats = { ...dirtyCard.stats, impact: CLOSED[0], combatWinrate: CLOSED[1], rounds: [CLOSED[2]], history: [CLOSED[5]] };
-  dirtyCard.card = { ...dirtyCard.card, impact: CLOSED[0], purchases: [CLOSED[3]], positions: CLOSED[4], raw: CLOSED[6], mechanics: ['Провокация', CLOSED[0]].slice(0, 1) };
-  dirtyCard.related = [{ ...warm.related[0], impact: CLOSED[0] }, { dbfId: 9, name: 'Чужая', path: 'https://evil.example/x-9/' }];
-  assert.notDeepEqual(leaks(JSON.stringify(dirtyCard)), [], 'mutation: the dirty answer does carry closed values');
-  const parsedCard = publicBattlegroundLibraryCard(dirtyCard, 'minions', '1001');
-  assert.deepEqual(leaks(JSON.stringify(parsedCard)), []);
-  assert.deepEqual(Object.keys(parsedCard.stats!).sort(), ['avgPlacementWith', 'avgPlacementWithout', 'gamesWith', 'popularity', 'updatedAt']);
-  assert.equal(parsedCard.related.length, 1, 'a related card off the library paths is dropped');
-  const dirtyListing = JSON.parse(text);
-  dirtyListing.items = dirtyListing.items.map((item: object) => ({ ...item, impact: CLOSED[0], rounds: [CLOSED[2]] }));
-  dirtyListing.items.find((item: { stats?: object }) => item.stats).stats.combatWinrate = CLOSED[1];
-  assert.notDeepEqual(leaks(JSON.stringify(dirtyListing)), []);
-  const parsedListing = parsePublicLibraryListing(dirtyListing, 'minions')!;
-  assert.deepEqual(leaks(JSON.stringify(parsedListing)), []);
-  assert.deepEqual(Object.keys(parsedListing.items.find(item => item.stats)!).sort(),
-    ['attack', 'cardId', 'dbfId', 'duosOnly', 'golden', 'group', 'health', 'mechanics', 'name', 'nameEn', 'path', 'stats', 'tavernTier', 'tier', 'typeName']);
-  // The tile facts are checked too: an id or a picture path that could leave the catalog is dropped.
-  const hostile = parsePublicLibraryListing({ ...dirtyListing, items: [{ ...dirtyListing.items[0], cardId: 'X"><script>', golden: 'golden/../../x.png',
-    nameEn: 'A', tier: 'S', duosOnly: 'yes' }] }, 'minions')!;
-  assert.deepEqual([hostile.items[0].cardId, hostile.items[0].golden, hostile.items[0].tier, hostile.items[0].duosOnly], [null, null, 'S', false]);
-
-  // 6b. The open listing as the subscriber's listing view reads it: the client gets the tile facts only (no statistics,
-  // no paths), Duos-only cards are hidden like for a subscriber, and the JSON-LD names exactly the printed first page.
-  const tiles = (count: number, extra: (index: number) => object) => ({ kind: 'minions', slice: null, items: Array.from({ length: count }, (_value, index) => ({
-    dbfId: 500 + index, name: `Карта ${String(index).padStart(2, '0')}`, typeName: 'Существо', path: `/library/minions/karta-${500 + index}/`,
-    tavernTier: 1 + (index % 3), group: 'Зверь', attack: 1, health: 1, cardId: `BG_X${index}`, ...extra(index),
-  })) });
-  const fortyCards = parsePublicLibraryListing(tiles(40, index => index < 2 ? { duosOnly: true, mechanics: ['Провокация', 'Яд'] }
-    : index === 2 ? { golden: 'golden/BG_X2-ab.png', mechanics: ['Яд'] } : {}), 'minions')!;
-  const payload = openLibraryPayload(fortyCards);
-  assert.deepEqual(Object.keys(payload.items[0]).sort(), ['cardId', 'dbfId', 'duosOnly', 'group', 'm', 'name', 'tavernTier']);
-  assert.deepEqual([payload.mechanics, payload.items[0].m, payload.items[2].m], [['Провокация', 'Яд'], [0, 1], [1]], 'each mechanic name is sent once');
-  const cards = openLibraryCards(payload);
-  const golden = cards.find(card => card.dbf === 502)!;
-  assert.deepEqual(golden.images, { card: '/api/public-resource/db/uploads/cards/BG_X2.png', golden: '/api/public-resource/db/uploads/golden/BG_X2-ab.png' });
-  assert.deepEqual(golden.creature_type, { slug: 'beast', name_ru: 'Зверь' }, 'the tribe gets the slug of its icon');
-  assert.deepEqual(golden.mechanics, [{ slug: 'Яд', name_ru: 'Яд' }], 'the mechanics come back by name, as the search and filter read them');
-  const printed = printedOpenLibraryItems(fortyCards);
-  assert.equal(printed.length, 36, 'the first page of the listing');
-  assert.ok(printed.every(item => item.dbfId !== 500 && item.dbfId !== 501), 'Duos-only cards are hidden by default');
-  assert.deepEqual(printed.slice(0, 3).map(item => item.tavernTier), [1, 1, 1], 'by tavern tier first');
-  const prizes = parsePublicLibraryListing({ kind: 'darkmoon-prizes', items: [
-    { dbfId: 9001, name: 'Приз Б', typeName: 'Приз', path: '/library/darkmoon-prizes/priz-b-9001/', tier: '2', cardId: 'BGS_T1' },
-    { dbfId: 9002, name: 'Приз А', typeName: 'Приз', path: '/library/darkmoon-prizes/priz-a-9002/', tier: '1', cardId: 'BGS_T2' },
-  ] }, 'darkmoon-prizes')!;
-  assert.deepEqual(printedOpenLibraryItems(prizes).map(item => item.dbfId), [9002, 9001], 'prizes by their rating');
-  assert.equal(openLibraryCards(openLibraryPayload(prizes))[0].images.card, '/api/public-resource/hsjson/v1/bgs/latest/ruRU/512x/BGS_T1.png');
-  assert.equal(parsePublicLibraryListing({ ...dirtyListing, items: [] }, 'minions'), null, 'an empty listing is not a page');
-  assert.equal(parsePublicLibraryListing(dirtyListing, 'spells'), null, 'another kind is not this listing');
-  assert.equal(parsePublicLibraryListing({ ...dirtyListing, items: [{ ...dirtyListing.items[0], path: '//evil.example/x-1001/' }] }, 'minions'), null);
-
-  // 7. The related header: the longest prefix that fits, never a failure.
+  // 6. The related header: the longest prefix that fits, never a failure.
   const many = Array.from({ length: 6 }, (_value, index) => ({ dbfId: index + 1, name: 'Я'.repeat(170), path: `/library/minions/${'я'.repeat(70)}-${index + 1}/` }));
   const encoded = encodePublicProjectionList(many);
   assert.ok(encoded && encoded.length <= 4096);

@@ -24,13 +24,11 @@ const navigationLink = (id: NavigationId, label?: string): FooterLink => {
 const MODE_HUB_LINKS: readonly FooterLink[] = [
   { label: 'Стандарт', href: '/standard/' },
   { label: 'Вольный формат', href: '/wild/' },
-  { label: 'Арена', href: '/arena/' },
-  { label: 'Поля сражений', href: '/battlegrounds/' },
 ];
 
 export const FOOTER_COLUMNS: readonly FooterColumn[] = [
   { title: 'Режимы', navLabel: 'Режимы игры', links: MODE_HUB_LINKS },
-  { title: 'Разделы', navLabel: 'Навигация по сайту', links: (['home', 'winrates', 'tierlist', 'legendaries', 'articles', 'gallery'] as const).map(id => navigationLink(id)) },
+  { title: 'Разделы', navLabel: 'Навигация по сайту', links: (['home', 'standard-meta', 'standard-cards', 'articles', 'gallery'] as const).map(id => navigationLink(id)) },
   { title: 'Сообщество', links: [
     { label: 'Telegram', href: 'https://t.me/manacost_ru', external: true },
     { label: 'Boosty', href: 'https://boosty.to/kolodahearthstone', external: true }] },

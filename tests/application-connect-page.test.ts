@@ -110,7 +110,6 @@ test('application connect keeps its layout and dependency contracts', () => {
   const styles = read('../src/modules/applicationConnect/applicationConnect.css');
   const accountRoute = read('../src/modules/accountRoute/AccountRoute.tsx');
   const identityPublicEntry = read('../src/modules/identity/public.ts');
-  const deferredRoutes = read('../src/features/DeferredRoutes.tsx');
   const accessSource = read('../apps/public-web/ui/usePublicAccess.ts');
 
   assert.match(styles, /:focus-visible/);
@@ -136,9 +135,7 @@ test('application connect keeps its layout and dependency contracts', () => {
     'the public-profile card must remain behind its route-level lazy boundary');
   assert.doesNotMatch(identityPublicEntry, /export\s+\{\s*LoginPanel\s*\}/,
     'the large login panel must not become an eager identity public export');
-  assert.doesNotMatch(deferredRoutes, /export function LoginPanel\s*\(/,
-    'the legacy deferred-route bundle must not own the account login panel');
-  for (const [label, source] of [['usePublicAccess', accessSource], ['DeferredRoutes', deferredRoutes]] as const) {
+  for (const [label, source] of [['usePublicAccess', accessSource]] as const) {
     assert.doesNotMatch(source, /type AuthUser\s*=/, `${label} must consume the canonical identity user contract`);
     assert.match(source, /modules\/identity\/public/, `${label} must reach identity through its public entry`);
   }
