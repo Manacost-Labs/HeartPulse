@@ -144,13 +144,20 @@ test('the mobile drawer opens before hydration, animates both ways and closes as
     await waitForDrawer(page, { open: true, shown: true, locked: 'fixed' });
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#arena-mobile-menu')).opacity === '1');
     // A low phone window makes the list longer than the drawer.
-    await page.setViewport({ width: 390, height: 600 });
-    await page.evaluate(() => { document.querySelector('#arena-mobile-menu').scrollTop = 160; });
+    await page.setViewport({ width: 390, height: 500 });
+    // Scroll by a part of the overflow, not a fixed offset: the list length
+    // follows the menu, and a clamped scrollTop would never match.
+    const kept = await page.evaluate(() => {
+      const menu = document.querySelector('#arena-mobile-menu');
+      menu.scrollTop = Math.min(160, Math.floor((menu.scrollHeight - menu.clientHeight) / 2));
+      return menu.scrollTop;
+    });
+    assert.ok(kept > 0, 'the drawer list is longer than a low phone window');
     await page.keyboard.press('Escape');
     await waitForDrawer(page, { shown: false, locked: '' });
     await page.click('.arena-mobile-nav-toggle');
     await waitForDrawer(page, { open: true, shown: true });
-    await page.waitForFunction(() => document.querySelector('#arena-mobile-menu').scrollTop === 160, { timeout: 2_000 });
+    await page.waitForFunction(top => document.querySelector('#arena-mobile-menu').scrollTop === top, { timeout: 2_000 }, kept);
     await page.evaluate(() => {
       const menu = document.querySelector('#arena-mobile-menu');
       const point = (type, x, y) => menu.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }));
