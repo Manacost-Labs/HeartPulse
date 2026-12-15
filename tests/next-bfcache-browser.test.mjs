@@ -5,10 +5,27 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startNextServer } from '../scripts/lib/next-server.mjs';
 import { closeLocal, listenLocal } from './helpers/publicCardFixture.mjs';
+import { OPEN_FRAME } from './fixtures/viciousGoldSentinels.mjs';
+
+// A well-formed paid report (the sentinel REPORT is for the open-frame field checks, not for drawing).
+const row = (deck, deckLabel, cls, classLabel, classIcon, frequency) => ({ deck, deckLabel, class: cls, classLabel, classIcon,
+  frequency, archetypeSlug: null, build: null });
+const REPORT = {
+  title: 'Vicious Syndicate Gold', format: 'Standard', games: 917_331, source: 'Vicious Syndicate Live',
+  sourceUrl: 'https://www.vicioussyndicate.com/data-reaper-live/', updatedAt: '2026-11-20T08:15:00.000Z', minimumDeckFrequency: 0.5,
+  timeRanges: { distribution: 'lastDay', tierLadder: 'lastWeek', tierMatchups: 'last2Weeks' },
+  classDistribution: [{ class: 'Warrior', classLabel: 'Воин', classIcon: 'warrior', frequency: 58.4 },
+    { class: 'Mage', classLabel: 'Маг', classIcon: 'mage', frequency: 41.6 }],
+  deckDistribution: [row('Dragon Warrior', 'Драконий Воин', 'Warrior', 'Воин', 'warrior', 17.73),
+    row('Protoss Mage', 'Протосс Маг', 'Mage', 'Маг', 'mage', 9.47)],
+  tierList: [{ rankBracket: 'All ranks', rankLabel: 'Все ранги', decks: [
+    { ...row('Protoss Mage', 'Протосс Маг', 'Mage', 'Маг', 'mage'), rank: 1, winrate: 54.91 }] }],
+  buildCoverage: { found: 0, total: 2 },
+};
 
 const READER = { id: 'bf-reader', email: 'reader@example.test', name: 'Читатель Кэша', role: 'user' };
 const OTHER = { id: 'bf-other', email: 'other@example.test', name: 'Другой Посетитель', role: 'user' };
-const SUBSCRIBED = { hasAccess: true, entitlements: { battlegrounds: true, arena: true }, source: 'boosty', checkedAt: null,
+const SUBSCRIBED = { hasAccess: true, entitlements: { standard: true, arena: true }, source: 'boosty', checkedAt: null,
   stale: false, message: '', boosty: { checked: true, hasAccess: true }, patreon: {}, telegram: {} };
 const UNSUBSCRIBED = { ...SUBSCRIBED, hasAccess: false, entitlements: {}, boosty: { checked: true, hasAccess: false } };
 const ACCOUNTS = { reader: { user: READER, subscription: SUBSCRIBED }, other: { user: OTHER, subscription: UNSUBSCRIBED } };
@@ -41,14 +58,11 @@ async function startGateway(nextOrigin) {
       if (gateway.subscriptionDelay === 'error') return json(503, { error: 'unavailable' });
       return setTimeout(() => json(200, account.subscription), gateway.subscriptionDelay);
     }
-    if (url.pathname === '/api/bg/tier-lists') {
-      return account?.subscription.entitlements.battlegrounds
-        ? json(200, { list: url.searchParams.get('list'), count: 0, tiers: { S: [], A: [], B: [], C: [], D: [] } })
-        : json(401, { error: 'guest' });
-    }
-    if (url.pathname === '/api/winrates') {
-      return account?.subscription.entitlements.arena ? json(200, { source: 'hsreplay', updatedAt: new Date().toISOString(),
-        classes: [{ id: 'mage', name: 'Маг', winrate: 55.5, color: '#3366ff', games: 1000 }] }) : json(401, { error: 'guest' });
+    // VS Gold, the paid page of these scenarios: the open frame for everyone, the paid report only for the plan.
+    if (url.pathname === '/api/vicious-syndicate-gold/public') return json(200, OPEN_FRAME);
+    if (url.pathname === '/api/vicious-syndicate-gold' || url.pathname === '/api/vicious-syndicate-gold/builds') {
+      if (!account?.subscription.entitlements.standard) return json(401, { error: 'guest' });
+      return json(200, url.pathname.endsWith('/builds') ? { builds: [], buildCoverage: REPORT.buildCoverage } : REPORT);
     }
     if (url.pathname.startsWith('/api/')) return json(401, { error: 'guest' });
     const upstream = http.request(next, { method: request.method, path: request.url, headers: request.headers },
@@ -56,6 +70,14 @@ async function startGateway(nextOrigin) {
     request.pipe(upstream);
   });
   return Object.assign(gateway, { server, origin: await listenLocal(server), sessions });
+}
+
+// Express as Next.js reads it on the server: VS Gold's open frame prints into the HTML; anything else is refused.
+function startExpress() {
+  return http.createServer((request, response) => {
+    if (new URL(request.url, 'http://express').pathname !== '/api/vicious-syndicate-gold/public') return response.writeHead(401).end();
+    response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(OPEN_FRAME));
+  });
 }
 
 // Navigates like a link the visitor follows (renderer-initiated, not prerendered).
@@ -76,20 +98,14 @@ async function watchRestore(page) {
     if (window.__restoreWatched) return;
     window.__restoreWatched = true;
     const snapshot = () => ({
-      paid: Boolean(document.querySelector('.arena-paid-view, ol.arena-classes-board')),
+      // VS Gold's paid report: the open frame carries `data-locked`, the report does not.
+      paid: Boolean(document.querySelector('div.vsgold:not([data-locked])')),
       reader: document.body.textContent.includes('Читатель Кэша'),
       avatar: Boolean(document.querySelector('.arena-sidebar-profile-avatar')),
     });
-    // Whether a lock (the gate) shows, sampled every frame after the restore.
-    const gates = () => { window.__restoredGates.push(Boolean(document.querySelector('.arena-paywall'))); };
     addEventListener('pageshow', event => {
       if (!event.persisted) return;
       window.__restored = { event: snapshot(), later: [] };
-      window.__restoredGates = [];
-      gates();
-      const until = performance.now() + 1500;
-      const sample = () => { gates(); if (performance.now() < until) requestAnimationFrame(sample); };
-      requestAnimationFrame(sample);
       requestAnimationFrame(() => { window.__restored.frame = snapshot(); });
       for (const wait of [300, 1000, 2500, 6500]) setTimeout(() => window.__restored.later.push(snapshot()), wait);
     });
@@ -102,7 +118,13 @@ async function restoredState(page, settled = 0) {
   return page.evaluate(() => ({ marker: window.__restoreMarker === true, restored: window.__restored ?? null }));
 }
 
-async function openReader(browser, origin, account, path = '/battlegrounds/tier-builder/', paid = '.arena-paid-view') {
+// Arena and Battlegrounds, whose pages were closed whole, moved to hs-manacost.ru: VS Gold is the paid page here.
+const PAID_PAGE = '/standard/vicious-gold/';
+const PAID_VIEW = 'div.vsgold:not([data-locked])';
+// Where a guest's page settles: the open frame with its locks drawn.
+const LOCKED_VIEW = '.vsgold[data-locked][data-access-settled]';
+
+async function openReader(browser, origin, account, path = PAID_PAGE, paid = PAID_VIEW) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1440, height: 900 });
   const pageErrors = [];
@@ -140,16 +162,15 @@ test('public documents allow the back/forward cache and account documents keep n
     };
     // Only anonymous public documents invite the regional edge to keep a copy.
     const edge = async path => (await fetch(`${next.origin}${path}`, { redirect: 'manual' })).headers.get('x-hearthpulse-edge-cache');
-    for (const path of ['/', '/tierlist/', '/classes/', '/standard/matchups/', '/heroes/', '/library/minions/',
-      '/battlegrounds/tier-list/', '/guides-archive/', '/cosmetics/']) {
+    for (const path of ['/', '/standard/matchups/', '/standard/vicious-gold/', '/guides-archive/', '/cosmetics/']) {
       assert.equal(await header(path), '200 private, no-cache', path);
     }
-    assert.equal(await header('/tierlist/', { method: 'HEAD' }), '200 private, no-cache');
-    for (const path of ['/', '/?utm_source=x', '/tierlist/', '/standard/matchups/']) assert.equal(await edge(path), 'anonymous', path);
+    assert.equal(await header('/standard/matchups/', { method: 'HEAD' }), '200 private, no-cache');
+    for (const path of ['/', '/?utm_source=x', '/standard/matchups/']) assert.equal(await edge(path), 'anonymous', path);
     for (const path of ['/?login', '/?login=1', '/admin/', '/id/abc/', '/faq/']) assert.equal(await edge(path), null, path);
     // Like Cache-Control, the marker rides on every status of a listed family;
     // the edge stores only a 200, so this 503 is never kept.
-    assert.equal(await edge('/heroes/123/'), 'anonymous');
+    assert.equal(await edge('/standard/cards/standard/CARD_QA_1/'), 'anonymous');
     // The account page, cookie-dependent admin documents, profiles and errors keep Next's no-store.
     const noStore = 'private, no-cache, no-store, max-age=0, must-revalidate';
     for (const path of ['/?login', '/admin/', '/deck-builder/', '/archetypes/']) {
@@ -159,7 +180,9 @@ test('public documents allow the back/forward cache and account documents keep n
       assert.equal(await header(path), `404 ${noStore}`, path);
     }
     // proxy.ts answers an unverifiable entity itself; its 503 is never cached.
-    assert.equal(await header('/heroes/123/'), '503 private, no-store');
+    assert.equal(await header('/standard/cards/standard/CARD_QA_1/'), '503 private, no-store');
+    // Arena and Battlegrounds moved to hs-manacost.ru: their old addresses are permanent redirects, never kept here.
+    for (const path of ['/tierlist/', '/heroes/123/']) assert.match(await header(path), /^301 public, max-age=86400$/, path);
     // Prerendered support pages keep their own caching.
     assert.equal(await header('/faq/'), '200 s-maxage=31536000');
   } finally {
@@ -169,7 +192,7 @@ test('public documents allow the back/forward cache and account documents keep n
 });
 
 test('Back restores public pages from the back/forward cache and never shows a signed-out viewer paid data', async () => {
-  const express = http.createServer((request, response) => response.writeHead(401).end());
+  const express = startExpress();
   let next; let gateway; let browser;
   try {
     next = await startNextServer({ legacyOrigin: await listenLocal(express) });
@@ -184,11 +207,11 @@ test('Back restores public pages from the back/forward cache and never shows a s
     await cdp.send('Page.enable');
     const notRestored = [];
     cdp.on('Page.backForwardCacheNotUsed', event => notRestored.push(...event.notRestoredExplanations.map(item => item.reason)));
-    await guest.goto(`${gateway.origin}/tierlist/`, { waitUntil: 'load' });
-    await guest.waitForSelector('.arena-paywall');
+    await guest.goto(`${gateway.origin}${PAID_PAGE}`, { waitUntil: 'load' });
+    await guest.waitForSelector(LOCKED_VIEW);
     await guest.evaluate(() => scrollTo(0, 600));
     await watchRestore(guest);
-    await follow(guest, '/classes/');
+    await follow(guest, '/faq/');
     await back(guest);
     const guestState = await restoredState(guest);
     assert.deepEqual(notRestored, [], 'the guest page must be restorable');
@@ -200,11 +223,11 @@ test('Back restores public pages from the back/forward cache and never shows a s
     // scrollable page, not to the menu the document was left with.
     const phone = await browser.newPage();
     await phone.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-    await phone.goto(`${gateway.origin}/tierlist/`, { waitUntil: 'load' });
+    await phone.goto(`${gateway.origin}${PAID_PAGE}`, { waitUntil: 'load' });
     await phone.click('button[aria-controls="arena-mobile-menu"]');
     await phone.waitForSelector('#arena-mobile-menu', { visible: true });
     await watchRestore(phone);
-    await follow(phone, '/classes/');
+    await follow(phone, '/faq/');
     await back(phone);
     const phoneState = await restoredState(phone);
     assert.equal(phoneState.marker, true, 'the phone page must be restored');
@@ -225,7 +248,7 @@ test('Back restores public pages from the back/forward cache and never shows a s
     // since a frozen page cannot know whether the session still holds, and
     // shows the paid view again once the server confirms it.
     const { page: reader, pageErrors } = await openReader(browser, gateway.origin, 'reader');
-    await follow(reader, '/classes/');
+    await follow(reader, '/faq/');
     await back(reader);
     const kept = await restoredState(reader, 2);
     assert.equal(kept.marker, true, 'the subscriber page must be restored');
@@ -235,8 +258,8 @@ test('Back restores public pages from the back/forward cache and never shows a s
     // The session is revoked on the server while the page is frozen, and no
     // page of ours hears of it: the restored page still never shows the viewer.
     await watchRestore(reader);
-    await follow(reader, '/classes/');
-    await reader.waitForSelector('ol.arena-classes-board', { timeout: 15000 });
+    await follow(reader, '/faq/');
+    await reader.waitForFunction(() => document.body.textContent.includes('Читатель Кэша'), { timeout: 15000 });
     gateway.sessions.delete('reader');
     await back(reader);
     const revoked = await restoredState(reader, 3);
@@ -245,11 +268,11 @@ test('Back restores public pages from the back/forward cache and never shows a s
       ...revoked.restored.later.map((shown, index) => [`check ${index}`, shown])]) {
       assert.deepEqual(shown, HIDDEN, `revoked while frozen, ${moment}: the viewer and the paid view stay hidden`);
     }
-    await reader.waitForSelector('.arena-paywall .arena-paywall__dialog', { timeout: 15000 });
+    await reader.waitForSelector(LOCKED_VIEW, { timeout: 15000 });
     gateway.sessions.add('reader');
 
-    await reader.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'load' });
-    await reader.waitForSelector('.arena-paid-view', { timeout: 15000 });
+    await reader.goto(`${gateway.origin}${PAID_PAGE}`, { waitUntil: 'load' });
+    await reader.waitForSelector(PAID_VIEW, { timeout: 15000 });
     await watchRestore(reader);
 
     // The subscriber signs out on the account page, then goes Back.
@@ -265,26 +288,12 @@ test('Back restores public pages from the back/forward cache and never shows a s
     assert.equal(signedOut.marker, true, 'the paid page must come back from the back/forward cache');
     assert.deepEqual({ event: signedOut.restored.event, frame: signedOut.restored.frame }, { event: HIDDEN, frame: HIDDEN },
       'a page restored after sign-out must hide the paid view and the signed-in header before its first frame');
-    await reader.waitForSelector('.arena-paywall .arena-paywall__dialog', { timeout: 10000 });
-    assert.equal(await reader.$('.arena-paid-view'), null);
+    await reader.waitForSelector(LOCKED_VIEW, { timeout: 10000 });
+    assert.equal(await reader.$(PAID_VIEW), null);
     assert.equal(await reader.$('.arena-sidebar-profile-avatar'), null);
     assert.deepEqual(pageErrors, []);
     await reader.close();
 
-    // The same on /classes/: its statistics leave in the render that hides the viewer.
-    gateway.sessions.add('reader');
-    const classes = await openReader(browser, gateway.origin, 'reader', '/classes/', 'ol.arena-classes-board');
-    await follow(classes.page, '/?login');
-    const classesLogout = await classes.page.waitForSelector('.account-logout', { timeout: 15000 });
-    await classesLogout.evaluate(button => button.click());
-    for (let attempt = 0; gateway.sessions.has('reader') && attempt < 50; attempt += 1) await delay(50);
-    await back(classes.page);
-    const classesState = await restoredState(classes.page);
-    assert.equal(classesState.marker, true);
-    assert.deepEqual({ event: classesState.restored.event, frame: classesState.restored.frame }, { event: HIDDEN, frame: HIDDEN },
-      'restored /classes/ must drop the class statistics before its first frame');
-    assert.deepEqual(classes.pageErrors, []);
-    await classes.page.close();
   } finally {
     if (browser) await browser.close();
     if (gateway) await closeLocal(gateway.server);
@@ -299,7 +308,7 @@ test('Back restores public pages from the back/forward cache and never shows a s
 // scenarios wait out answers and deadlines, so they run side by side, each
 // with its own gateway and browser context, on one Next server.
 test('a restored page shows an account only with its confirmed subscription', async () => {
-  const express = http.createServer((request, response) => response.writeHead(401).end());
+  const express = startExpress();
   let next; let browser; const gateways = [];
   try {
     next = await startNextServer({ legacyOrigin: await listenLocal(express) });
@@ -315,8 +324,8 @@ test('a restored page shows an account only with its confirmed subscription', as
     // The session answers at once but the subscription late, or never.
     const subscriber = subscriptionDelay => scenario(async (gateway, context) => {
       const { page: reader } = await openReader(context, gateway.origin, 'reader');
-      await follow(reader, '/classes/');
-      await reader.waitForSelector('ol.arena-classes-board', { timeout: 15000 });
+      await follow(reader, '/faq/');
+      await reader.waitForFunction(() => document.body.textContent.includes('Читатель Кэша'), { timeout: 15000 });
       gateway.subscriptionDelay = subscriptionDelay;
       await back(reader);
       const partial = await restoredState(reader, 2);
@@ -325,11 +334,13 @@ test('a restored page shows an account only with its confirmed subscription', as
         assert.deepEqual(shown, HIDDEN, `subscription ${subscriptionDelay}, ${moment}: no account before its subscription`);
       }
       if (subscriptionDelay === 'hang') {
-        await reader.waitForSelector('.arena-access-unavailable', { timeout: 20000 });
+        // The check gives up after its deadline; the page then settles on its open frame.
+        await reader.waitForSelector(LOCKED_VIEW, { timeout: 20000 });
         assert.equal(await reader.evaluate(() => document.body.textContent.includes('Читатель Кэша')), false,
           'a subscription that never answers leaves the restored page without the account');
+        assert.equal(await reader.$(PAID_VIEW), null, 'nor its paid report');
       } else {
-        await reader.waitForSelector('.arena-paid-view', { timeout: 15000 });
+        await reader.waitForSelector(PAID_VIEW, { timeout: 15000 });
       }
     });
 
@@ -337,10 +348,10 @@ test('a restored page shows an account only with its confirmed subscription', as
     const signedInElsewhere = subscriptionDelay => scenario(async (gateway, context) => {
       const guestPage = await context.newPage();
       await guestPage.setViewport({ width: 1440, height: 900 });
-      await guestPage.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'load' });
-      await guestPage.waitForSelector('.arena-paywall .arena-paywall__dialog', { timeout: 15000 });
+      await guestPage.goto(`${gateway.origin}${PAID_PAGE}`, { waitUntil: 'load' });
+      await guestPage.waitForSelector(LOCKED_VIEW, { timeout: 15000 });
       await watchRestore(guestPage);
-      await follow(guestPage, '/classes/');
+      await follow(guestPage, '/faq/');
       await guestPage.setCookie({ name: 'bf_session', value: 'reader', url: gateway.origin });
       gateway.subscriptionDelay = subscriptionDelay;
       gateway.meDelay = 1200;
@@ -351,33 +362,17 @@ test('a restored page shows an account only with its confirmed subscription', as
         ['300 ms', signedIn.restored.later[0]], ['1 s', signedIn.restored.later[1]]]) {
         assert.equal(shown.reader, false, `guest page, subscription ${subscriptionDelay}, ${moment}: no account before its subscription`);
       }
-      // The guest's old gate goes before the first frame: no lock while both answers are on their way.
-      assert.deepEqual(await guestPage.evaluate(() => window.__restoredGates.filter(Boolean).length), 0,
-        `guest page, subscription ${subscriptionDelay}: no lock frame after the restore`);
+      // The whole-page gate these scenarios once covered left with Arena and Battlegrounds; VS Gold keeps the
+      // guest's inline locks until the answers arrive, which shows no account or paid value.
       gateway.meDelay = 0;
       if (subscriptionDelay !== 'error') {
-        await guestPage.waitForSelector('.arena-paid-view', { timeout: 15000 });
+        await guestPage.waitForSelector(PAID_VIEW, { timeout: 15000 });
         return;
       }
-      await guestPage.waitForSelector('.arena-access-unavailable', { timeout: 20000 });
+      await guestPage.waitForSelector(LOCKED_VIEW, { timeout: 20000 });
       assert.equal(await guestPage.evaluate(() => document.body.textContent.includes('Читатель Кэша')), false,
         'a failed subscription check leaves the restored page without the account');
-      // «Повторить проверку» stays atomic while the page is still unconfirmed:
-      // a retry that fails again, then one that is late but succeeds.
-      for (const retry of ['error', 2500]) {
-        gateway.subscriptionDelay = retry;
-        await guestPage.evaluate(() => {
-          window.__afterRetry = [];
-          document.querySelector('.arena-access-unavailable button').click();
-          for (const wait of [300, 1000, 2000]) {
-            setTimeout(() => window.__afterRetry.push(document.body.textContent.includes('Читатель Кэша')), wait);
-          }
-        });
-        await guestPage.waitForFunction(() => window.__afterRetry.length === 3, { timeout: 10000 });
-        assert.deepEqual(await guestPage.evaluate(() => window.__afterRetry), [false, false, false],
-          `retry with subscription ${retry}: no account before its subscription`);
-        await guestPage.waitForSelector(retry === 'error' ? '.arena-access-unavailable' : '.arena-paid-view', { timeout: 20000 });
-      }
+      assert.equal(await guestPage.$(PAID_VIEW), null, 'nor its paid report');
     });
 
     await Promise.all([subscriber(2500), subscriber('hang'), signedInElsewhere(2500), signedInElsewhere('error')]);
@@ -395,7 +390,7 @@ test('a restored page shows an account only with its confirmed subscription', as
 // first account hides before its first frame, also when the browser is
 // offline and the re-check cannot reach the server.
 test('a page restored after an account switch or offline never shows the previous viewer', async () => {
-  const express = http.createServer((request, response) => response.writeHead(401).end());
+  const express = startExpress();
   let next; let gateway; let browser;
   try {
     next = await startNextServer({ legacyOrigin: await listenLocal(express) });
@@ -422,7 +417,7 @@ test('a page restored after an account switch or offline never shows the previou
         assert.equal(shown.reader, false, `offline=${offline} ${moment}: the previous viewer's name must stay hidden`);
       }
       if (!offline) {
-        await page.waitForSelector('.arena-paywall .arena-paywall__dialog', { timeout: 10000 });
+        await page.waitForSelector(LOCKED_VIEW, { timeout: 10000 });
         assert.ok(await page.evaluate(() => document.body.textContent.includes('Другой Посетитель')));
       }
       assert.deepEqual(pageErrors, []);
@@ -433,7 +428,7 @@ test('a page restored after an account switch or offline never shows the previou
     gateway.sessions.add('reader');
     const context = await browser.createBrowserContext();
     const { page } = await openReader(context, gateway.origin, 'reader');
-    await follow(page, '/classes/');
+    await follow(page, '/faq/');
     await page.setOfflineMode(true);
     await back(page);
     const offlineState = await restoredState(page, 3);
@@ -482,22 +477,23 @@ test('client routes revalidate shared access after revocation and account change
     browser = await launchBrowser({ executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', headless: true, args: ['--no-sandbox'] });
     const { page, pageErrors } = await openReader(browser, gateway.origin, 'reader');
     await page.evaluate(() => { window.__sharedMenu = document.querySelector('.arena-sidebar'); });
-    // The Arena banner is the way to the classes page.
-    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/classes/"]');
-    await page.waitForSelector('ol.arena-classes-board');
     assert.equal(await page.evaluate(() => window.__sharedMenu === document.querySelector('.arena-sidebar')), true);
     gateway.sessions.delete('reader');
-    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/tierlist/"]');
-    await page.click('.arena-sidebar .hp-nav-list a[href="/tierlist/"]');
-    await page.waitForFunction(() => location.pathname === '/tierlist/' && !document.body.textContent.includes('Читатель Кэша'));
+    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/standard/matchups/"]');
+    await page.click('.arena-sidebar .hp-nav-list a[href="/standard/matchups/"]');
+    await page.waitForFunction(() => location.pathname === '/standard/matchups/' && !document.body.textContent.includes('Читатель Кэша'));
     await page.evaluate(() => history.back());
-    await page.waitForFunction(() => location.pathname === '/classes/');
-    assert.equal(await page.$('ol.arena-classes-board'), null, 'revoked access must not reappear on client Back');
+    await page.waitForFunction(() => location.pathname === '/standard/vicious-gold/');
+    await page.waitForSelector('.vsgold');
+    assert.equal(await page.$(PAID_VIEW), null, 'revoked access must not reappear on client Back');
     await page.setCookie({ name: 'bf_session', value: 'other', url: gateway.origin });
-    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/battlegrounds/tier-builder/"]');
-    await page.click('.arena-sidebar .hp-nav-list a[href="/battlegrounds/tier-builder/"]');
-    await page.waitForFunction(() => location.pathname === '/battlegrounds/tier-builder/' && document.body.textContent.includes('Другой Посетитель'));
-    assert.equal(await page.$('.arena-paid-view'), null, 'the new account has no paid grants');
+    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/standard/archetypes/"]');
+    await page.click('.arena-sidebar .hp-nav-list a[href="/standard/archetypes/"]');
+    await page.waitForFunction(() => location.pathname === '/standard/archetypes/');
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => location.pathname === '/standard/vicious-gold/' && document.body.textContent.includes('Другой Посетитель'));
+    await page.waitForSelector('.vsgold');
+    assert.equal(await page.$(PAID_VIEW), null, 'the new account has no paid grants');
     assert.equal(await page.evaluate(() => window.__sharedMenu === document.querySelector('.arena-sidebar')), true);
     assert.deepEqual(pageErrors, []);
   } finally {

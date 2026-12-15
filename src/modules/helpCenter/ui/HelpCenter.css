@@ -100,3 +100,11 @@
   .faq-page__footer { padding: 22px 18px; }
   .faq-page__footer a { width: 100%; }
 }
+
+/* Forced colors paint the accent blocks with the system Canvas: their light text follows the system colours too.
+   Last in the file and inside `.arena-content` so it outranks the page's own colour rules. */
+@media (forced-colors: active) {
+  .arena-content .faq-page, .arena-content .faq-page :not(a, a *, button, button *) { color: CanvasText; }
+  .arena-content .faq-page :is(a, a *) { color: LinkText; }
+  .arena-content .faq-page :is(button, button *) { border-color: ButtonText; color: ButtonText; }
+}

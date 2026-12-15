@@ -1,5 +1,12 @@
 # Arena cards and class chart motion
 
+> **Moved to hs-manacost.ru (2026-12-14).** The HearthPulse pages this spec
+> describes were no longer rendered: each old address answers one permanent
+> redirect to its page on hs-manacost.ru
+> (`docs/specs/external-page-redirects.md`). The rest of this document is kept
+> as the record of how the pages worked; its page tests were removed with the
+> pages.
+
 ## Objective
 
 Keep Arena tier-list cards stable when image sources have different intrinsic

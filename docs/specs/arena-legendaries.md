@@ -1,5 +1,12 @@
 # Arena legendary groups
 
+> **Moved to hs-manacost.ru (2026-12-14).** The HearthPulse page this spec
+> describes is no longer rendered: each old address answers one permanent
+> redirect to its page on hs-manacost.ru
+> (`docs/specs/external-page-redirects.md`). The `/api/legendaries` data it
+> reads stays on HearthPulse. The rest of this document is kept as the record of
+> how the page worked; its page tests were removed with the pages.
+
 `/legendaries/` shows groups of first-pick legendary cards for Arena. Each
 group has a key legendary, optional companion cards, overall metrics and
 optional class-specific metrics. The class filter includes neutral groups.

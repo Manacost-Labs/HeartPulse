@@ -1,9 +1,6 @@
 import type { ReactNode } from 'react';
 import { seoDataDate } from '@/apps/public-web/lib/seoDataDate';
 import { hsguruSourceUrl } from '@/apps/public-web/lib/seoDataSource';
-import { HEROES_RANKING_COLLECTING_NOTE, type PublicBattlegroundHeroesRanking } from '@/apps/public-web/lib/publicBattlegroundHeroesData';
-import type { PublicClassesTeaser } from '@/apps/public-web/lib/publicClassesTeaserData';
-import type { PublicTierlist } from '@/apps/public-web/lib/publicTierlistData';
 import { INDEXABLE_ARCHETYPE_MIN_GAMES } from '@/shared/constructedArchetypeIndexing';
 import type { ArchetypeCatalog } from '@/src/features/ConstructedArchetypes';
 import type { StandardMetaTeaserSeed } from '@/src/features/standardMetaTeaser';
@@ -95,54 +92,9 @@ export function WildNow({ catalog }: { catalog: ArchetypeCatalog | null }) {
     rows={rows.map(row => ({ key: row.slug, name: row.label, facts: archetypeFacts(row) }))} />;
 }
 
-/** The pool's best cards by winrate, one row per card (a neutral card keeps the class where it did best). */
-function bestCards(tierlist: PublicTierlist) {
-  const best = new Map<string, { cardId: string; name: string; className: string; tier: string; winrate: number }>();
-  for (const entry of tierlist.classes) {
-    for (const card of entry.cards) {
-      if (card.winrate === null || (best.get(card.cardId)?.winrate ?? -1) >= card.winrate) continue;
-      best.set(card.cardId, { cardId: card.cardId, name: card.name, className: entry.name, tier: card.tier, winrate: card.winrate });
-    }
-  }
-  return [...best.values()].sort((a, b) => b.winrate - a.winrate).slice(0, TOP);
-}
-
-/** Arena: the order of the classes and the best cards of the open tier list. */
-export function ArenaNow({ classes: openClasses, tierlist }: { classes: PublicClassesTeaser | null; tierlist: PublicTierlist | null }) {
-  let classes = openClasses;
-  if (!arenaHasRows(classes, tierlist)) return null;
-  const cards = tierlist && dated(tierlist.updatedAt) ? bestCards(tierlist) : [];
-  if (classes && !dated(classes.updatedAt)) classes = null;
-  const unit = classes?.sampleUnit === 'drafts' ? 'забеги' : classes?.sampleUnit === 'games' ? 'игры' : null;
-  return <>
-    {classes ? <NowList caption="Классы по проценту побед" note={<DataNote updatedAt={classes.updatedAt} source={classes.source} />}
-      rows={classes.classes.map(item => ({
-        key: item.id, name: item.name,
-        facts: [['винрейт', percent(item.winrate)], [unit ?? '', item.sample !== null && unit ? count(item.sample) : null]],
-      }))} /> : null}
-    {tierlist && cards.length ? <NowList caption="Карты с самым высоким винрейтом"
-      note={<DataNote updatedAt={tierlist.updatedAt} source={tierlist.source} />}
-      rows={cards.map(card => ({
-        key: card.cardId, name: `${card.name} (${card.className})`,
-        facts: [['тир', card.tier], ['винрейт', percent(card.winrate)]],
-      }))} /> : null}
-  </>;
-}
-
-/** Battlegrounds: the head of the open hero ranking (solo, or duos when solo has no data), linked to the hero pages. */
 /** Whether a hub has a dated open slice to show; without one the page prints no «Сейчас в …» block. */
 export function standardHasRows(seed: StandardMetaTeaserSeed | null): boolean {
   return Boolean(seed && seed.data.items.length > 0 && dated(seed.data.updatedAt));
-}
-
-export function arenaHasRows(classes: PublicClassesTeaser | null, tierlist: PublicTierlist | null): boolean {
-  return Boolean((classes && classes.classes.length > 0 && dated(classes.updatedAt))
-    || (tierlist && dated(tierlist.updatedAt) && bestCards(tierlist).length > 0));
-}
-
-export function battlegroundsHasRows(solo: PublicBattlegroundHeroesRanking | null, duos: PublicBattlegroundHeroesRanking | null): boolean {
-  const ranking = solo ?? duos;
-  return Boolean(ranking && ranking.heroes.length > 0 && dated(ranking.updatedAt));
 }
 
 export function wildHasRows(catalog: ArchetypeCatalog | null): boolean {

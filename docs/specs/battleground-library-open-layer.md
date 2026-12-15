@@ -1,5 +1,12 @@
 # Battlegrounds library: the open layer (E21)
 
+> **Moved to hs-manacost.ru (2026-12-14).** The HearthPulse pages this spec
+> describes were no longer rendered: each old address answers one permanent
+> redirect to its page on hs-manacost.ru
+> (`docs/specs/external-page-redirects.md`). The `/api/bg/library/*` data stays
+> on HearthPulse. The rest of this document is kept as the record of how the
+> pages worked; its page tests were removed with the pages.
+
 What a guest and a robot read of the Battlegrounds library without a
 subscription, and what stays closed. Owner decision of 2026-11-18: the base
 slice of the library statistics is open (average place and popularity of a

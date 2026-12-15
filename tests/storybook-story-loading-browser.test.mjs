@@ -4,8 +4,8 @@ import test from 'node:test';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { openStory, startStorybookStatic } from './helpers/storybookStatic.mjs';
 
-const STORY = 'tier-list-measured-loading-geometry--ready';
-const STORY_MODULE = '/assets/TierListSkeleton.stories-';
+const STORY = 'articles-measured-loading-geometry--ready';
+const STORY_MODULE = '/assets/ArticlesTab.stories-';
 
 async function withStoryPage(run) {
   const storybook = await startStorybookStatic();
@@ -59,7 +59,7 @@ test('a load the browser aborted for a network change opens the story again', as
     await openStory(page, url, { transientError: 'net::ERR_CONNECTION_RESET' });
     assert.equal(story.failedLoads(), 1);
     assert.equal(story.loads(), 2, 'the aborted load is opened once more');
-    await page.waitForSelector('.tierlist-group', { visible: true, timeout: 10_000 });
+    await page.waitForSelector('.article-card-modern', { visible: true, timeout: 10_000 });
   });
 });
 

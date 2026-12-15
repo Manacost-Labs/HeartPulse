@@ -92,8 +92,8 @@
 | --- | --- |
 | [Стандарт](https://hearthpulse.net/standard/) | [Мета](https://hearthpulse.net/standard/meta/) и [матчапы](https://hearthpulse.net/standard/matchups/) по рангам и периодам, [архетипы](https://hearthpulse.net/standard/archetypes/), [лучшие колоды](https://hearthpulse.net/standard/decks/) и [фан-колоды](https://hearthpulse.net/standard/fun-decks/), [карты](https://hearthpulse.net/standard/cards/) со статистикой и историей изменений, [Vicious Syndicate Gold](https://hearthpulse.net/standard/vicious-gold/), [конструктор колод](https://hearthpulse.net/standard/deck-builder/), [патчноуты](https://hearthpulse.net/standard/patches/) |
 | [Вольный](https://hearthpulse.net/wild/) | [Мета](https://hearthpulse.net/standard/meta/wild/), [архетипы](https://hearthpulse.net/standard/archetypes/wild/), [матчапы](https://hearthpulse.net/standard/matchups/?format=wild), [карты](https://hearthpulse.net/standard/cards/wild/) и [конструктор](https://hearthpulse.net/standard/deck-builder/?format=wild) в формате Вольного |
-| [Арена](https://hearthpulse.net/arena/) | [Тир-лист карт](https://hearthpulse.net/tierlist/), [винрейты классов](https://hearthpulse.net/classes/), [легендарки](https://hearthpulse.net/legendaries/) |
-| [Поля сражений](https://hearthpulse.net/battlegrounds/) | [Герои](https://hearthpulse.net/heroes/), [библиотека](https://hearthpulse.net/library/), [тир-лист](https://hearthpulse.net/battlegrounds/tier-list/), [стратегии](https://hearthpulse.net/battlegrounds/strategies/), [конструктор тир-листа](https://hearthpulse.net/battlegrounds/tier-builder/) |
+
+Арена и Поля сражений переехали на [Манакост](https://hs-manacost.ru/): [Арена](https://hs-manacost.ru/arena/), [Поля сражений](https://hs-manacost.ru/battlegrounds/). Старые адреса HearthPulse ведут туда постоянной переадресацией (`docs/specs/external-page-redirects.md`).
 
 Общее для всех режимов: [еженедельные мета-отчёты](https://hearthpulse.net/reports/meta/)
 (по понедельникам), [статьи](https://hearthpulse.net/articles/),

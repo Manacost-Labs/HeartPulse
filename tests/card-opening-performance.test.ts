@@ -7,7 +7,6 @@ const cardsStyles = readFileSync(new URL('../src/features/StandardCards.css', im
 const detailPrefetchSource = readFileSync(new URL('../src/features/constructedCardDetailPrefetch.ts', import.meta.url), 'utf8');
 const listPrefetchSource = readFileSync(new URL('../src/features/constructedCardListPrefetch.ts', import.meta.url), 'utf8');
 const lightboxSource = readFileSync(new URL('../src/features/ConstructedCardLightbox.tsx', import.meta.url), 'utf8');
-const deferredSource = readFileSync(new URL('../src/features/DeferredRoutes.tsx', import.meta.url), 'utf8');
 
 // A card page is a new document and its API response is no-store, so a detail
 // response warmed by the catalog was always thrown away. Links warm only the
@@ -43,11 +42,5 @@ assert.match(cardsStyles, /\.constructed-cards__state\s*\{[^}]*min-height:\s*70v
 
 assert.match(lightboxSource, /thumb: item\.thumbnailUrl/,
   'constructed-card lightboxes must show an already-loaded preview while full media decodes');
-assert.match(deferredSource, /onPointerEnter=\{\(\) => preloadImage\(fullSrc\)\}/,
-  'legendary card thumbnails must warm the full render on hover');
-assert.match(deferredSource, /ready \|\| !hasPreview \? fullSrc : previewSrc/,
-  'Arena card lightboxes must keep the cached thumbnail visible until the full render is ready');
-assert.doesNotMatch(deferredSource, /const (?:ProgressiveDeckCardImage|DeckCardLightbox)/,
-  'retired deck lightboxes must not return to the Arena route bundle');
 
 console.log('card opening and lightbox performance contracts passed');

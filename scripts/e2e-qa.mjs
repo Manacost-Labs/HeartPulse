@@ -499,54 +499,12 @@ async function auditPageTour(page, { label, expectedSteps = null, minSteps = 2, 
   return violationCount;
 }
 
-async function auditDelayedPageTourResume(page, label) {
-  const prepared = await page.evaluate(() => {
-    const target = document.querySelector('[data-tour-id="bg-library-search"]');
-    const storageKey = Object.keys(window.localStorage)
-      .find(key => key.startsWith('manacost:page-tour:battlegrounds-library:'));
-    if (!(target instanceof HTMLElement) || !storageKey) return false;
-    target.hidden = true;
-    window.localStorage.setItem(storageKey, JSON.stringify({ status: 'dismissed', stepId: 'search' }));
-    return true;
-  });
-  if (!prepared) {
-    failures.push(`${label}: could not prepare delayed-target resume check`);
-    return;
-  }
-
-  await page.click('.global-faq-button');
-  await page.waitForSelector('.global-help-menu__item.is-tour', { visible: true, timeout: 10_000 });
-  await page.click('.global-help-menu__item.is-tour');
-  await page.waitForFunction(() => document.querySelector('.page-tour__state')?.textContent?.includes('Готовим подсказку'), { timeout: 10_000 });
-  const pendingStep = await page.evaluate(() => {
-    const entry = Object.entries(window.localStorage)
-      .find(([key]) => key.startsWith('manacost:page-tour:battlegrounds-library:'));
-    try { return entry ? JSON.parse(entry[1]).stepId : ''; } catch { return ''; }
-  });
-  if (pendingStep !== 'search') failures.push(`${label}: delayed target overwrote the saved step before it appeared`);
-
-  await page.$eval('[data-tour-id="bg-library-search"]', target => { target.hidden = false; });
-  await page.waitForFunction(() => (
-    document.querySelector('.page-tour__dialog .ui-tour__progress-text')?.textContent || ''
-  ).startsWith('Шаг 2 из '), { timeout: 10_000 });
-  const restoredStep = await page.evaluate(() => {
-    const entry = Object.entries(window.localStorage)
-      .find(([key]) => key.startsWith('manacost:page-tour:battlegrounds-library:'));
-    try { return entry ? JSON.parse(entry[1]).stepId : ''; } catch { return ''; }
-  });
-  if (restoredStep !== 'search') failures.push(`${label}: delayed target did not resume at the saved step`);
-  await page.keyboard.press('Escape');
-  await page.waitForSelector('.page-tour__dialog', { hidden: true, timeout: 10_000 });
-}
-
 // Next.js hashes CSS file names, so a source stylesheet is proven loaded by a
 // selector that only that file declares.
 const CSS_OWNER_MARKERS = {
   routeParchment: '.arena-paywall__preview', // src/route-parchment.css
   deferredRoutes: '.card-stats-tooltip-header', // src/features/DeferredRoutes.css
   loginPanel: '.login-card__emblem', // src/modules/identity/ui/LoginPanel.css
-  homeArena: '.arena-app-home .home-arena-directory__links', // HomeArenaDirectory.css
-  homeBattlegrounds: '.arena-app-home .home-bg-directory__links', // HomeBattlegrounds.css
   homeArticles: '.arena-app-home .home-latest-articles__board', // HomeLatestArticles.css
   faq: '.faq-section__list', // src/components/FAQSection.css
   supportPrompt: '.support-prompt__trigger', // src/components/SupportPrompt.css
@@ -714,17 +672,12 @@ function assertLayout(path, layout) {
   }
   if (layout.bannerHeight) {
     const routePath = path.split(' ')[0].replace(/\/$/, '');
-    // /legendaries keeps a short banner on a phone (min-height 96px in LegendariesOpenLayer.css, ~98px with
-    // its title) so the name, composition and winrate of the first group fit a 390×844 first screen.
-    // /tierlist and /classes do the same (TierListPage.css and ClassesPage.css, #410): the open data is the first screen.
     // Other phone banners are at least 14.5rem (232px, tokens.css) and grow with a longer title or summary
     // (docs/specs/public-page-headers.md); the cap keeps the page data on a 390×844 first screen.
-    // A data page's compact banner (.page-banner--compact: heroes, tier list, strategy builder, library, the
-    // Battlegrounds hub) keeps to its title line, with a link or a lead line at most.
+    // A data page's compact banner (.page-banner--compact) keeps to its title line, with a link or a lead line at most.
     const expectedHeight = layout.bannerCompact ? (layout.mobile ? [60, 150] : [80, 170])
       : routePath === '/faq' ? (layout.mobile ? [180, 200] : 210)
-      : (routePath === '/legendaries' || routePath === '/tierlist') && layout.mobile ? 98
-        : routePath === '/classes' && layout.mobile ? 96 : (layout.mobile ? [232, 300] : 320);
+      : (layout.mobile ? [232, 300] : 320);
     const [low, high] = Array.isArray(expectedHeight) ? expectedHeight : [expectedHeight, expectedHeight];
     if (layout.bannerHeight < low - 1 || layout.bannerHeight > high + 1) {
       const expected = low === high ? `${low}px` : `${low}–${high}px`;
@@ -846,7 +799,7 @@ function assertSharedMobileChrome(label, profileId, chrome) {
     && targetIsLargeEnough(chrome.searchInput)
     && targetIsLargeEnough(chrome.faqButton)
     && chrome.footerColumnCount === expectedFooterColumns
-    && chrome.footerLinks.length === 16
+    && chrome.footerLinks.length === 13
     && chrome.footerLinks.every(targetIsLargeEnough)
     && chrome.footer?.height <= footerHeightMaximum
     && !chrome.pageOverflows
@@ -1051,20 +1004,10 @@ const authenticatedRouteFilter = (process.env.QA_AUTH_ROUTE_FILTER || '')
 const authenticatedRoutes = [
   { path: '/articles', expected: 'Первая статья', selector: '.article-image-shell img' },
   { path: '/faq', expected: 'Частые вопросы', selector: '.faq-page__questions details' },
-  { path: '/classes', expected: 'Паладин', selector: '.arena-app-winrates', tour: { expectedSteps: 2 } },
-  { path: '/tierlist', expected: 'Тир-лист', selector: '.hs-tier-card', tour: { expectedSteps: 5 } },
-  { path: '/legendaries', expected: 'Медив Освященный', selector: '.legendary-group-card', tour: { expectedSteps: 3 } },
   { path: '/guides-archive', expected: 'Контрольный гайд Арены', selector: '.guide-archive-card' },
-  { path: '/battlegrounds/tier-list?list=spells', expected: 'Тир-лист заклинаний', selector: '.bg-tier-list-page', tour: { minSteps: 2 } },
-  { path: '/heroes', expected: 'Контрольный герой', selector: '.bg-hero-row', tour: { expectedSteps: 3 } },
-  { path: '/heroes/9001', expected: 'Контрольный герой', selector: '.bg-hero-detail-page', tour: { minSteps: 5 } },
-  { path: '/library', expected: 'Библиотека Полей сражений', selector: '.bg-library-page', tour: { expectedSteps: 4 } },
-  { path: '/library/minions/kontrolnoe-sushchestvo-9101', expected: 'Контрольное существо', selector: '.bg-library-detail-page', tour: { expectedSteps: 4 } },
-  { path: '/battlegrounds/strategies', expected: 'Готовые сборки', selector: '[data-tour-id="bg-strategy-builder-presets"]', tour: { expectedSteps: 7 } },
-  { path: '/battlegrounds/tier-builder', expected: 'Поиск по картам', selector: '[data-tour-id="bg-tier-builder-board"]', tour: { expectedSteps: 7 } },
 ].filter(route => authenticatedRouteFilter.length === 0 || authenticatedRouteFilter.includes(route.path));
 
-async function assertArenaDataRoutePresentation(page, path, device) {
+async function assertRoutePresentation(page, path, device) {
   const state = await page.evaluate(routePath => {
     const style = (selector, pseudo) => {
       const element = document.querySelector(selector);
@@ -1081,54 +1024,6 @@ async function assertArenaDataRoutePresentation(page, path, device) {
       display: computed.display,
     } : null;
 
-    if (routePath === '/classes') {
-      return {
-        kind: 'classes',
-        winner: snapshot(style(".arena-class-row[data-rank='1']")),
-        title: snapshot(style(".arena-class-row[data-rank='1'] .font-hs")),
-        games: snapshot(style(".arena-class-row[data-rank='1'] > div:last-child span")),
-      };
-    }
-    if (routePath === '/tierlist') {
-      const grid = document.querySelector('.tierlist-card-grid');
-      const firstCard = document.querySelector('.hs-tier-card');
-      const firstFrame = firstCard?.querySelector('.hs-tier-card-inner');
-      const firstImage = firstCard?.querySelector('.hs-tier-card-inner > img');
-      const firstFrameStyle = firstFrame ? getComputedStyle(firstFrame) : null;
-      const frameRect = firstFrame?.getBoundingClientRect();
-      const imageRect = firstImage?.getBoundingClientRect();
-      const firstImageStyle = firstImage ? getComputedStyle(firstImage) : null;
-      return {
-        kind: 'tierlist',
-        sourceShell: snapshot(style('.tierlist-source-toggle')),
-        activeSource: snapshot(style(".tierlist-source-toggle .source-toggle-button[data-active='true']")),
-        classTabs: snapshot(style('.arena-tier-controls')),
-        activeFilter: snapshot(style(".arena-tier-select select")),
-        heading: snapshot(style('.tierlist-group-heading h3')),
-        gridColumns: grid ? getComputedStyle(grid).gridTemplateColumns.split(/\s+/).filter(Boolean).length : 0,
-        gridGap: grid ? getComputedStyle(grid).gap : '',
-        gridPaddingInline: grid ? getComputedStyle(grid).paddingInline : '',
-        firstCardRarity: firstCard?.getAttribute('data-rarity') || '',
-        firstCardMaxWidth: firstCard ? getComputedStyle(firstCard).maxWidth : '',
-        firstFrameMaxWidth: firstFrameStyle?.maxWidth || '',
-        firstFrameAspectRatio: firstFrameStyle?.aspectRatio || '',
-        imageFillsFrame: Boolean(frameRect && imageRect && frameRect.width > 0 && frameRect.height > 0
-          && Math.abs(frameRect.width - imageRect.width) < 1 && Math.abs(frameRect.height - imageRect.height) < 1),
-        firstImageObjectFit: firstImageStyle?.objectFit || '',
-      };
-    }
-    if (routePath === '/legendaries') {
-      return {
-        kind: 'legendaries',
-        sourceShell: snapshot(style('.legendary-source-toggle')),
-        activeSource: snapshot(style(".legendary-source-toggle .source-toggle-button[data-active='true']")),
-        classTabs: snapshot(style('.legendary-class-tabs')),
-        selectedClass: snapshot(style(".legendary-class-tabs button[aria-pressed='true'] > div")),
-        count: snapshot(style('.legendary-count-pill')),
-        firstCard: snapshot(style(".legendary-group-card[data-rank='1']")),
-        firstCardAfter: snapshot(style(".legendary-group-card[data-rank='1']", '::after')),
-      };
-    }
     if (routePath === '/articles') {
       const image = document.querySelector('.article-image-shell img');
       const shell = image?.closest('.article-image-shell');
@@ -1141,13 +1036,6 @@ async function assertArenaDataRoutePresentation(page, path, device) {
         imageRatio: image?.naturalHeight ? image.naturalWidth / image.naturalHeight : 0,
       };
     }
-    if (routePath === '/heroes') {
-      return {
-        kind: 'heroes',
-        rows: document.querySelectorAll('.bg-hero-row').length,
-        cardOverflow: style('.battleground-hero-card')?.overflow || '',
-      };
-    }
     return { kind: 'other' };
   }, path);
 
@@ -1157,64 +1045,6 @@ async function assertArenaDataRoutePresentation(page, path, device) {
       failures.push(`${prefix}: article cover is cropped (${JSON.stringify(state)})`);
     }
     return;
-  }
-  if (state.kind === 'classes') {
-    if (!state.winner?.backgroundImage.includes('arena-rail-red.jpg') || !state.winner?.borderImageSource.includes('main-page-rail-border.png')) {
-      failures.push(`${prefix}: winner row lost its red timber material`);
-    }
-    if (state.title?.color !== 'rgb(255, 240, 197)' || state.title?.textShadow === 'none') {
-      failures.push(`${prefix}: winner title color changed (${state.title?.color || 'missing'})`);
-    }
-    if (state.games?.color !== 'rgb(225, 195, 139)') failures.push(`${prefix}: winner games color changed (${state.games?.color || 'missing'})`);
-    return;
-  }
-  if (state.kind === 'heroes') {
-    // The list of rows is the default view; the cards (checked for clipping on hover below) are a view of their own.
-    if (!state.rows) failures.push(`${prefix}: the hero list has no rows`);
-    if (state.cardOverflow && state.cardOverflow !== 'visible') failures.push(`${prefix}: hero hover cards are clipped (${state.cardOverflow})`);
-    return;
-  }
-  if (state.kind === 'tierlist' || state.kind === 'legendaries') {
-    if (state.kind === 'legendaries' && (!hasParchmentTexture(state.sourceShell?.backgroundImage ?? '') || state.sourceShell?.borderRadius !== '2px')) {
-      failures.push(`${prefix}: source switcher lost its parchment frame`);
-    }
-    if (state.activeSource?.backgroundColor !== 'rgb(109, 17, 23)' || state.activeSource?.color !== 'rgb(255, 240, 196)') {
-      failures.push(`${prefix}: active source material changed (${JSON.stringify(state.activeSource)})`);
-    }
-    if (!state.classTabs?.borderImageSource.includes(state.kind === 'tierlist' ? 'main-page-rail-border.png' : 'linear-gradient')) failures.push(`${prefix}: class controls lost their frame`);
-  }
-  if (state.kind === 'tierlist') {
-    if (state.sourceShell?.backgroundColor !== 'rgba(255, 244, 216, 0.55)' || state.sourceShell?.borderRadius !== '6px') failures.push(`${prefix}: compact source switcher material changed`);
-    if (state.activeFilter?.backgroundColor !== 'rgb(255, 244, 217)' || state.activeFilter?.color !== 'rgb(61, 41, 29)') {
-      failures.push(`${prefix}: active filter material changed (${JSON.stringify(state.activeFilter)})`);
-    }
-    if (state.heading?.color !== 'rgb(61, 41, 29)') failures.push(`${prefix}: tier heading color changed (${state.heading?.color || 'missing'})`);
-    const expectedColumns = device === 'desktop' ? 6 : 2;
-    if (state.gridColumns !== expectedColumns || state.firstCardRarity !== 'legendary') {
-      failures.push(`${prefix}: responsive card grid or rarity metadata changed (${JSON.stringify({ columns: state.gridColumns, rarity: state.firstCardRarity })})`);
-    }
-    const expectedFrameMaxWidth = device === 'desktop' ? '230px' : '190px';
-    const expectedGap = device === 'desktop' ? '17.28px' : '7.2px';
-    const expectedPaddingInline = device === 'desktop' ? '4.8px' : '0px';
-    if (state.firstCardMaxWidth !== '230px'
-      || state.firstFrameMaxWidth !== expectedFrameMaxWidth
-      || state.firstFrameAspectRatio !== '512 / 776'
-      || !state.imageFillsFrame
-      || state.firstImageObjectFit !== 'contain'
-      || state.gridGap !== expectedGap
-      || state.gridPaddingInline !== expectedPaddingInline) {
-      failures.push(`${prefix}: tier cards no longer match the constructed-card scale (${JSON.stringify(state)})`);
-    }
-  }
-  if (state.kind === 'legendaries') {
-    if (state.count?.backgroundColor !== 'rgb(77, 11, 16)' || state.count?.color !== 'rgb(224, 195, 141)') {
-      failures.push(`${prefix}: group count material changed (${JSON.stringify(state.count)})`);
-    }
-    if (!state.firstCard?.backgroundImage.includes('arena-rail-red.jpg') || !state.firstCard?.borderImageSource.includes('main-page-rail-border.png')) {
-      failures.push(`${prefix}: first legendary group lost its red timber material`);
-    }
-    if (state.firstCardAfter?.display !== 'none') failures.push(`${prefix}: retired legendary overlay became visible`);
-    if (!state.selectedClass?.boxShadow.includes('rgb(239, 197, 104)')) failures.push(`${prefix}: selected class ring changed (${state.selectedClass?.boxShadow || 'missing'})`);
   }
 }
 
@@ -1236,220 +1066,7 @@ if (qaPart !== 'interactions') {
         await page.goto(BASE + route.path, { waitUntil: 'domcontentloaded', timeout: 45_000 });
         await waitForMeaningfulPage(page, route.expected);
         await page.waitForSelector(route.selector, { timeout: 20_000 });
-        await assertArenaDataRoutePresentation(page, route.path, device);
-        if (route.path === '/battlegrounds/strategies' && device === 'desktop') {
-          await page.waitForFunction(() => [...document.querySelectorAll('#builder-source-filters button')]
-            .some(button => button.textContent?.trim() === 'Герои'), { timeout: 10_000 });
-          await page.evaluate(() => {
-            const heroesButton = [...document.querySelectorAll('#builder-source-filters button')]
-              .find(button => button.textContent?.trim() === 'Герои');
-            if (!(heroesButton instanceof HTMLElement)) throw new Error('Фильтр героев не найден');
-            heroesButton.click();
-          });
-          await page.type('#builder-search', 'Ксавий');
-          await page.waitForFunction(() => {
-            const cards = [...document.querySelectorAll('#builder-library .builder-card')];
-            return cards.length === 1
-              && cards[0].classList.contains('is-hero')
-              && cards[0].getAttribute('title')?.includes('Ксавий');
-          }, { timeout: 10_000 });
-          await page.waitForSelector('.builder-card.is-hero[title*="Ксавий"]', { visible: true, timeout: 10_000 });
-          await page.$eval('.builder-card.is-hero[title*="Ксавий"]', card => card.scrollIntoView({ block: 'center' }));
-          await page.waitForFunction(() => {
-            const image = document.querySelector('.builder-card.is-hero[title*="Ксавий"] img');
-            return Boolean(image?.complete && image.naturalWidth >= 300 && image.naturalHeight >= 400);
-          }, { timeout: 10_000 });
-          const liveHeroState = await page.$eval('.builder-card.is-hero[title*="Ксавий"]', card => {
-            const image = card.querySelector('img');
-            return {
-              title: card.getAttribute('title') || '',
-              decoded: Boolean(image?.complete && image.naturalWidth >= 300 && image.naturalHeight >= 400),
-            };
-          });
-          if (!liveHeroState.title.includes('Повелитель кошмаров Ксавий') || !liveHeroState.decoded) {
-            failures.push(`/battlegrounds/strategies [desktop]: current hero did not render at full fixture quality (${JSON.stringify(liveHeroState)})`);
-          }
-          await page.click('.builder-card.is-hero[title*="Ксавий"]');
-          await page.waitForFunction(() => document.querySelector('#builder-counter')?.textContent?.startsWith('1 '));
-          await page.waitForFunction(() => {
-            const image = document.querySelector('.placed-card-art');
-            return Boolean(image?.complete && image.naturalWidth >= 300 && image.naturalHeight >= 400);
-          }, { timeout: 10_000 });
-          await page.screenshot({ path: `${OUT}/battlegrounds-strategies-live-hero-desktop.png`, fullPage: false });
-          await page.click('#builder-clear');
-          await page.$eval('#builder-search', input => {
-            input.value = '';
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-          });
-          await page.evaluate(() => {
-            const allButton = [...document.querySelectorAll('#builder-source-filters button')]
-              .find(button => button.textContent?.trim() === 'Все карты');
-            if (!(allButton instanceof HTMLElement)) throw new Error('Общий фильтр не найден');
-            allButton.click();
-          });
-        }
-        if (route.path === '/battlegrounds/tier-builder' && device === 'desktop') {
-          const sources = '[data-tour-id="bg-tier-builder-source"] button';
-          const poolHero = '.ui-tier-list__row[data-pool] [data-tier-item][title*="Ксавий"]';
-          const sTierHero = '.ui-tier-list__row:first-child [data-tier-item][title*="Ксавий"]';
-          await page.waitForFunction(selector => [...document.querySelectorAll(selector)]
-            .some(button => button.textContent?.trim() === 'Герои'), { timeout: 10_000 }, sources);
-          await page.click('#tier-builder-unassigned').catch(() => {});
-          await page.evaluate(selector => {
-            const heroesButton = [...document.querySelectorAll(selector)].find(button => button.textContent?.trim() === 'Герои');
-            if (!(heroesButton instanceof HTMLElement)) throw new Error('Фильтр героев не найден');
-            heroesButton.click();
-          }, sources);
-          await page.type('#tier-builder-search', 'Ксавий');
-          await page.waitForFunction(() => {
-            const cards = [...document.querySelectorAll('.ui-tier-list__row[data-pool] [data-tier-item]')];
-            return cards.length === 1 && cards[0].getAttribute('title')?.includes('Ксавий');
-          }, { timeout: 10_000 });
-          await page.waitForSelector(poolHero, { visible: true, timeout: 10_000 });
-          const liveHeroState = await page.$eval(poolHero, async card => {
-            const image = card.querySelector('img');
-            await image?.decode().catch(() => {});
-            return {
-              title: card.getAttribute('title') || '',
-              decoded: Boolean(image?.complete && image.naturalWidth >= 300 && image.naturalHeight >= 400),
-            };
-          });
-          if (!liveHeroState.title.includes('Повелитель кошмаров Ксавий') || !liveHeroState.decoded) {
-            failures.push(`/battlegrounds/tier-builder [desktop]: current hero did not render at full fixture quality (${JSON.stringify(liveHeroState)})`);
-          }
-          // VaryloUI tier list keyboard move: Space picks the card up, ArrowUp climbs from the pool to S, Space drops it.
-          await page.focus(poolHero);
-          await page.keyboard.press('Space');
-          for (let step = 0; step < 5; step += 1) await page.keyboard.press('ArrowUp');
-          await page.keyboard.press('Space');
-          await page.waitForSelector(sTierHero, { visible: true, timeout: 10_000 });
-          await page.waitForFunction(async selector => {
-            const image = document.querySelector(`${selector} img`);
-            await image?.decode().catch(() => {});
-            return Boolean(image?.complete && image.naturalWidth >= 300 && image.naturalHeight >= 400);
-          }, { timeout: 10_000 }, sTierHero);
-          await page.waitForFunction(selector => (
-            !document.querySelector(selector)
-            && document.querySelector('#tier-builder-counter')?.textContent?.startsWith('1 ')
-          ), { timeout: 10_000 }, poolHero);
-          await page.screenshot({ path: `${OUT}/battlegrounds-tier-builder-live-hero-desktop.png`, fullPage: false });
-          await page.click('#tier-builder-unassigned');
-          await page.click('#tier-builder-reset');
-          await page.waitForFunction(selector => (
-            document.querySelector('#tier-builder-counter')?.textContent?.startsWith('0 ')
-            && document.querySelector('#tier-builder-search')?.value === ''
-            && [...document.querySelectorAll(selector)].find(button => button.getAttribute('aria-pressed') === 'true')
-              ?.textContent?.trim() === 'Все карты'
-          ), { timeout: 10_000 }, sources);
-        }
-        if (route.path === '/heroes' && device === 'desktop') {
-          if (!await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
-            throw new Error('Desktop hero hover QA requires a fine pointer');
-          }
-          const hoverHeroSelector = '.battleground-hero-card[data-has-related="true"]';
-          await page.click('button[aria-label="Показать карточками"]');
-          await page.waitForSelector(hoverHeroSelector, { visible: true, timeout: 10_000 });
-          const cardOverflow = await page.$eval('.battleground-hero-card', card => getComputedStyle(card).overflow);
-          if (cardOverflow !== 'visible') failures.push(`/heroes [desktop]: hero hover cards are clipped (${cardOverflow})`);
-          await page.hover(hoverHeroSelector);
-          await page.waitForFunction((selector) => {
-            const related = document.querySelector(selector)?.querySelector('.battleground-hero-related-card');
-            return related && Number.parseFloat(getComputedStyle(related).opacity) > 0.9;
-          }, { timeout: 10_000 }, hoverHeroSelector);
-          const hoverContainment = await page.evaluate((selector) => {
-            const clippedBy = (element) => {
-              const rect = element.getBoundingClientRect();
-              const ancestors = [];
-              for (let ancestor = element.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
-                const style = getComputedStyle(ancestor);
-                const clipsX = style.overflowX === 'hidden' || style.overflowX === 'clip';
-                const clipsY = style.overflowY === 'hidden' || style.overflowY === 'clip';
-                const ancestorRect = ancestor.getBoundingClientRect();
-                if ((clipsX && (rect.left < ancestorRect.left - 1 || rect.right > ancestorRect.right + 1))
-                  || (clipsY && (rect.top < ancestorRect.top - 1 || rect.bottom > ancestorRect.bottom + 1))) {
-                  ancestors.push(ancestor.className || ancestor.tagName);
-                }
-              }
-              return ancestors;
-            };
-            const hoveredCard = document.querySelector(selector);
-            const main = hoveredCard?.querySelector('.battleground-hero-main');
-            const related = hoveredCard?.querySelector('.battleground-hero-related-card');
-            return {
-              main: main ? clippedBy(main) : ['missing-main-card'],
-              related: related ? clippedBy(related) : ['missing-related-card'],
-            };
-          }, hoverHeroSelector);
-          if (hoverContainment.main.length || hoverContainment.related.length) {
-            failures.push(`/heroes [desktop]: hover cards are clipped (${JSON.stringify(hoverContainment)})`);
-          }
-          await page.screenshot({ path: `${OUT}/heroes-hover-desktop.png`, fullPage: false });
-          await page.mouse.move(1, 1);
-        }
-        if (route.path === '/tierlist' && device === 'desktop') {
-          await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
-          await page.hover('.hs-tier-card');
-          await page.waitForFunction(() => {
-            const transform = getComputedStyle(document.querySelector('.hs-tier-card .hs-tier-card-inner')).transform;
-            if (transform === 'none') return false;
-            const matrix = new DOMMatrixReadOnly(transform);
-            return matrix.m22 > 1.001 || matrix.m42 < -0.1;
-          });
-          const rarityHoverState = await page.$eval('.hs-tier-card', card => ({
-            cardFilter: getComputedStyle(card.querySelector('.hs-tier-card-inner')).filter,
-            cardTransform: getComputedStyle(card.querySelector('.hs-tier-card-inner')).transform,
-            transitionProperty: getComputedStyle(card.querySelector('.hs-tier-card-inner')).transitionProperty,
-            transitionDuration: getComputedStyle(card.querySelector('.hs-tier-card-inner')).transitionDuration,
-            transitionTiming: getComputedStyle(card.querySelector('.hs-tier-card-inner')).transitionTimingFunction,
-          }));
-          if (rarityHoverState.cardFilter !== 'none'
-            || rarityHoverState.cardTransform === 'none'
-            || rarityHoverState.transitionProperty !== 'transform'
-            || rarityHoverState.transitionDuration !== '0.28s'
-            || !rarityHoverState.transitionTiming.includes('cubic-bezier')) {
-            failures.push(`/tierlist [desktop]: smooth hover motion regressed (${JSON.stringify(rarityHoverState)})`);
-          }
-          await page.mouse.move(1, 1);
-          await page.waitForSelector('.card-stats-tooltip--parchment', { hidden: true, timeout: 5_000 });
-          await page.focus('.hs-tier-card');
-          await page.keyboard.press('Enter');
-          await page.waitForSelector('.card-modal-lightbox', { visible: true });
-          await page.keyboard.press('Escape');
-          await page.waitForSelector('.card-modal-lightbox', { hidden: true });
-        }
-        if (route.path === '/tierlist' && device === 'mobile') {
-          await page.type('.arena-tier-search input', 'Медив');
-          await page.waitForSelector('[aria-label="Очистить поиск"]');
-          const searchTargets = await page.evaluate(() => {
-            const bounds = selector => document.querySelector(selector)?.getBoundingClientRect();
-            const input = bounds('.arena-tier-search input');
-            const clear = bounds('[aria-label="Очистить поиск"]');
-            return { input: input ? [input.width, input.height] : null, clear: clear ? [clear.width, clear.height] : null };
-          });
-          if (!searchTargets.input || searchTargets.input[1] < 44
-            || !searchTargets.clear || searchTargets.clear[0] < 44 || searchTargets.clear[1] < 44) {
-            failures.push(`/tierlist [mobile]: search targets are smaller than 44px (${JSON.stringify(searchTargets)})`);
-          }
-          await page.click('[aria-label="Очистить поиск"]');
-          await page.waitForFunction(() => document.querySelector('.arena-tier-search input')?.value === '');
-          await page.click('.arena-tier-view button:last-child');
-          await page.waitForSelector('.hsrdv-table-card');
-          const tableCardHeight = await page.$eval('.hsrdv-table-card', element => element.getBoundingClientRect().height);
-          if (tableCardHeight < 44) failures.push(`/tierlist [mobile]: table card target is ${tableCardHeight}px high`);
-          await page.click('.arena-tier-view button:first-child');
-          await page.waitForSelector('.hs-tier-card');
-        }
-        if (route.path === '/legendaries' && device === 'desktop') {
-          await page.focus('.legendary-card-button');
-          await page.keyboard.press('Enter');
-          await page.waitForSelector('.card-modal-lightbox', { visible: true });
-          await page.keyboard.press('Escape');
-          await page.waitForSelector('.card-modal-lightbox', { hidden: true });
-        }
-        if (route.path === '/tierlist') {
-          const firstTier = await page.$('.tierlist-group');
-          await firstTier?.screenshot({ path: `${OUT}/tierlist-cards-${device}.png` });
-        }
+        await assertRoutePresentation(page, route.path, device);
         if (route.path === '/faq') {
           await page.click('.global-faq-button');
           await page.waitForSelector('.global-help-menu', { visible: true, timeout: 10_000 });
@@ -1462,7 +1079,7 @@ if (qaPart !== 'interactions') {
             activeHeaderLink: document.querySelector('.global-help-menu a[href="/faq/"]')?.getAttribute('aria-current') || '',
             overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
           }));
-          if (faqPageState.sections !== 8 || faqPageState.questions !== 52 || !faqPageState.search || faqPageState.topics !== 9
+          if (faqPageState.sections !== 6 || faqPageState.questions !== 42 || !faqPageState.search || faqPageState.topics !== 7
             || faqPageState.authLinks < 1 || faqPageState.activeHeaderLink !== 'page' || faqPageState.overflow) {
             failures.push(`/faq [${device}]: standalone help content regressed (${JSON.stringify(faqPageState)})`);
           }
@@ -1504,9 +1121,6 @@ if (qaPart !== 'interactions') {
         const tourViolationCount = route.tour
           ? await auditPageTour(page, { label: `${route.path} [${device}]`, mobile: device === 'mobile', ...route.tour })
           : 0;
-        if (route.path === '/library' && device === 'desktop') {
-          await auditDelayedPageTourResume(page, '/library [desktop]');
-        }
         const violationCount = await auditAccessibility(page, `${route.path} [${device}]`);
         const paywallVisible = await page.$eval('.arena-paywall', element => getComputedStyle(element).display !== 'none').catch(() => false);
         if (paywallVisible) failures.push(`${route.path} [${device}]: subscriber still sees paywall`);
@@ -4119,9 +3733,9 @@ for (const width of [320, 430]) {
         { name: 'prefers-reduced-motion', value: 'reduce' },
       ],
     });
-    await page.goto(`${BASE}/classes`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await waitForMeaningfulPage(page, 'Паладин');
-    await page.waitForSelector('.arena-app-winrates');
+    await page.goto(`${BASE}/faq`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+    await waitForMeaningfulPage(page, 'Частые вопросы');
+    await page.waitForSelector('.faq-page__questions details');
     await page.focus('.arena-skip-link');
     const state = await page.evaluate(() => {
       const skip = document.querySelector('.arena-skip-link');
@@ -4140,7 +3754,7 @@ for (const width of [320, 430]) {
     if (state.scrollWidth > state.clientWidth + 1) failures.push(`200% reflow: horizontal overflow ${state.scrollWidth} > ${state.clientWidth}`);
     if (state.transitionSeconds > 0.001) failures.push(`reduced motion: skip-link transition still lasts ${state.transitionSeconds}s`);
     if (state.focusOutlineWidth < 2 || state.focusOutlineStyle === 'none') failures.push('forced colors: focused skip link has no durable outline');
-    const violationCount = await auditAccessibility(page, '/classes [200% reflow + forced colors + reduced motion]');
+    const violationCount = await auditAccessibility(page, '/faq [200% reflow + forced colors + reduced motion]');
     await page.goto(`${BASE}/admin?section=standard-data`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     await page.waitForSelector('.admin-parser-control', { timeout: 20_000 });
     await page.waitForSelector('.admin-parser-audit__entry', { timeout: 20_000 });
@@ -4173,38 +3787,6 @@ for (const width of [320, 430]) {
     failures.push(`accessibility media and reflow: ${error.message}`);
   } finally {
     await client.detach().catch(() => {});
-    await page.close();
-  }
-}
-
-// Guest access must render the themed paywall instead of leaking private data.
-{
-  const page = await createQaPage();
-  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await mockApplicationApi(page, { authenticated: false });
-  try {
-    await page.goto(`${BASE}/classes`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await page.waitForSelector('.arena-paywall', { visible: true, timeout: 20_000 });
-    const state = await page.$eval('.arena-paywall', element => {
-      const preview = element.querySelector('.arena-paywall__preview');
-      const dialog = element.querySelector('.arena-paywall__dialog');
-      return {
-        text: element.textContent || '',
-        previewInert: preview?.hasAttribute('inert') || false,
-        previewHidden: preview?.getAttribute('aria-hidden') === 'true',
-        landmark: dialog?.tagName || '',
-        purchaseLinks: element.querySelectorAll('.arena-paywall__purchase-options a').length,
-      };
-    });
-    if (!state.text.includes('подпис')) failures.push('/classes [guest]: paywall copy is missing');
-    if (!state.previewInert || !state.previewHidden) failures.push('/classes [guest]: private preview is exposed to interaction or assistive technology');
-    if (state.landmark !== 'SECTION') failures.push(`/classes [guest]: paywall must be a section, got ${state.landmark || 'nothing'}`);
-    if (state.purchaseLinks !== 2) failures.push(`/classes [guest]: expected 2 purchase links, got ${state.purchaseLinks}`);
-    const violationCount = await auditAccessibility(page, '/classes [mobile guest]');
-    console.log(`✓ /classes [mobile guest] paywall + axe (${violationCount} violations)`);
-  } catch (error) {
-    failures.push(`/classes [mobile guest]: ${error.message}`);
-  } finally {
     await page.close();
   }
 }
@@ -4409,50 +3991,6 @@ for (const [device, viewport] of [
   }
 }
 
-// Locked Battlegrounds routes must load their route shell skin even though the
-// paywall deliberately prevents the heavy data component from mounting.
-for (const [device, viewport] of [
-  ['desktop', { width: 1280, height: 800, deviceScaleFactor: 1 }],
-  ['mobile', { width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
-]) {
-  const page = await createQaPage();
-  await page.setViewport(viewport);
-  await mockApplicationApi(page, { authenticated: false });
-  try {
-    await page.goto(`${BASE}/library`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await page.waitForSelector('.arena-app-battlegrounds .bg-library-locks', { visible: true, timeout: 20_000 });
-    const surface = await page.evaluate(() => {
-      const app = document.querySelector('.arena-app-battlegrounds');
-      const workspace = document.querySelector('.arena-workspace');
-      const main = document.querySelector('.arena-main');
-      const content = document.querySelector('.arena-content');
-      const style = element => getComputedStyle(element);
-      return {
-        appBackground: style(app).backgroundImage,
-        appVeilBackground: getComputedStyle(app, '::after').backgroundImage,
-        workspaceBackground: style(workspace).backgroundColor,
-        workspaceImage: style(workspace).backgroundImage,
-        mainBackground: style(main).backgroundColor,
-        mainImage: style(main).backgroundImage,
-        contentBackground: style(content).backgroundImage,
-      };
-    });
-    const prefix = `/library [${device} guest]`;
-    if (!hasParchmentTexture(surface.appBackground)) failures.push(`${prefix}: BG route shell parchment is missing`);
-    if (surface.appVeilBackground !== 'none') failures.push(`${prefix}: legacy blue shell veil remains above the parchment`);
-    if (surface.workspaceBackground !== 'rgba(0, 0, 0, 0)' || surface.workspaceImage !== 'none') failures.push(`${prefix}: workspace paints a white frame`);
-    if (surface.mainBackground !== 'rgba(0, 0, 0, 0)' || surface.mainImage !== 'none') failures.push(`${prefix}: main canvas paints a white frame`);
-    if (!hasParchmentTexture(surface.contentBackground)) failures.push(`${prefix}: content parchment does not cover the locked route`);
-    await page.screenshot({ path: `${OUT}/library-guest-${device}.png`, fullPage: true });
-    const violationCount = await auditAccessibility(page, prefix);
-    console.log(`✓ ${prefix} continuous parchment + axe (${violationCount} violations)`);
-  } catch (error) {
-    failures.push(`/library [${device} guest]: ${error.message}`);
-  } finally {
-    await page.close();
-  }
-}
-
 // Public auth keeps one material owner across login, registration and reset.
 for (const [device, viewport] of [
   ['desktop', { width: 1280, height: 800, deviceScaleFactor: 1 }],
@@ -4566,31 +4104,6 @@ for (const [device, viewport] of [
   }
 }
 
-// The directories are in the document, so the page index works on
-// the first click, before any section script loads. Its own page: a pointer
-// click would change which focus the next block's keyboard checks see.
-{
-  const page = await createQaPage();
-  await page.setViewport({ width: 1440, height: 900 });
-  await mockApplicationApi(page, { authenticated: true });
-  try {
-    await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    const missingIndexTargets = await page.evaluate(() => ['#home-bg-heading', '#home-arena-directory-heading']
-      .filter(target => !document.querySelector(`#root ${target}`)));
-    if (missingIndexTargets.length) throw new Error(`targets missing from the document: ${missingIndexTargets.join(', ')}`);
-    await page.click('.home-page-index a[href="#home-arena-directory-heading"]');
-    await page.waitForFunction(() => {
-      const top = document.getElementById('home-arena-directory-heading')?.getBoundingClientRect().top ?? -1;
-      return top >= 0 && top < window.innerHeight;
-    }, { timeout: 5_000 });
-    console.log('✓ home page index reaches server-rendered sections on the first click');
-  } catch (error) {
-    failures.push(`home page index: ${error.message}`);
-  } finally {
-    await page.close();
-  }
-}
-
 // Below-fold home chunks and the delayed prompt must remain independently usable.
 {
   const page = await createQaPage();
@@ -4603,26 +4116,20 @@ for (const [device, viewport] of [
     // Streaming server rendering can hold a section in a hidden chunk after the
     // application root until React reveals it, so wait for the revealed copy.
     await page.waitForSelector('#root .home-latest-articles', { visible: true });
-    await page.waitForSelector('#root .home-bg-directory', { visible: true });
-    await page.waitForSelector('#root .home-arena-directory', { visible: true });
     await page.waitForSelector('.arena-footer__link');
     const homeLandmarks = await page.evaluate(() => ({
       stage: Boolean(document.querySelector('.home-stage')),
       character: Boolean(document.querySelector('.home-stage__character img')),
       articles: Boolean(document.querySelector('.home-latest-articles')),
-      battlegrounds: Boolean(document.querySelector('.home-bg-directory')),
-      arena: Boolean(document.querySelector('.home-arena-directory')),
       community: Boolean(document.querySelector('.home-community')),
     }));
     if (Object.values(homeLandmarks).some(value => value === false)) {
       failures.push(`home landmarks: one or more primary elements disappeared (${JSON.stringify(homeLandmarks)})`);
     }
-    const cssOwners = await loadedCssOwners(page, ['homeArena', 'homeBattlegrounds', 'homeArticles']);
+    const cssOwners = await loadedCssOwners(page, ['homeArticles']);
     const homeCssState = {
       routeCssLoaded: cssOwners.routeParchment,
       deferredRoutesCssLoaded: cssOwners.deferredRoutes,
-      arenaCss: cssOwners.homeArena,
-      battlegroundsCss: cssOwners.homeBattlegrounds,
       articlesCss: cssOwners.homeArticles,
       supportCss: cssOwners.supportPrompt,
       footerCss: cssOwners.siteFooter,
@@ -4633,7 +4140,7 @@ for (const [device, viewport] of [
     };
     if (homeCssState.routeCssLoaded) failures.push('home lazy sections: route-only parchment CSS leaked into the initial home route');
     if (homeCssState.deferredRoutesCssLoaded) failures.push('home lazy sections: deferred route-owner CSS leaked into the initial home route');
-    if (!homeCssState.arenaCss || !homeCssState.battlegroundsCss || !homeCssState.articlesCss) failures.push(`home lazy sections: one or more owner CSS chunks did not load (${JSON.stringify(homeCssState)})`);
+    if (!homeCssState.articlesCss) failures.push(`home lazy sections: one or more owner CSS chunks did not load (${JSON.stringify(homeCssState)})`);
     if (await page.$('.home-faq-zone, #faq-heading, .home-page-index a[href="#faq-heading"]')) {
       failures.push('home lazy sections: retired FAQ block or index link is still rendered');
     }
@@ -4642,12 +4149,9 @@ for (const [device, viewport] of [
     const expectedFooterLinks = [
       '/standard/',
       '/wild/',
-      '/arena/',
-      '/battlegrounds/',
       '/',
-      '/classes/',
-      '/tierlist/',
-      '/legendaries/',
+      '/standard/meta/',
+      '/standard/cards/',
       '/articles/',
       '/gallery/',
       '/developers/api/',
@@ -4659,7 +4163,7 @@ for (const [device, viewport] of [
       failures.push(`home lazy sections: canonical footer links are incomplete (${homeCssState.footerLinks.join(', ')})`);
     }
     const initiallyVisibleHomeSections = await page.$$eval(
-      '.home-latest-articles, .home-bg-directory, .home-arena-directory, .home-community',
+      '.home-latest-articles, .home-community',
       elements => elements.map(element => ({
         classes: element.className,
         opacity: Number(getComputedStyle(element).opacity),
@@ -4716,115 +4220,6 @@ for (const [device, viewport] of [
       || desktopHeading.headingColor !== 'rgb(59, 42, 31)'
       || desktopHeading.summaryShown) {
       failures.push(`home headings: desktop parchment typography changed (${JSON.stringify(desktopHeading)})`);
-    }
-    const desktopArenaDirectory = await page.$eval('.home-arena-directory', element => {
-      const headingRow = element.querySelector('.home-section-heading');
-      const signLabel = element.querySelector('.home-arena-directory__sign > span');
-      const signHeading = element.querySelector('.home-arena-directory__sign h2');
-      const summary = element.querySelector('.home-section-heading > p');
-      const shown = node => { const box = node?.getBoundingClientRect(); return Boolean(box && box.width > 0 && box.height > 0); };
-      const links = element.querySelector('.home-arena-directory__links');
-      const linkStyles = links ? getComputedStyle(links) : null;
-      // One look for every tile: same title type and padding, no coloured inset rail.
-      const tileLooks = new Set(Array.from(element.querySelectorAll('.home-arena-directory__link'), tile => {
-        const title = tile.querySelector('strong');
-        return [getComputedStyle(tile).padding, title ? getComputedStyle(title).font : ''].join('|');
-      }));
-      const insetRail = Array.from(element.querySelectorAll('.home-arena-directory__link'))
-        .some(tile => getComputedStyle(tile).boxShadow.includes('inset'));
-      return {
-        tileLooks: tileLooks.size,
-        insetRail,
-        headingMargin: headingRow ? getComputedStyle(headingRow).marginBottom : '',
-        labelColor: signLabel ? getComputedStyle(signLabel).color : '',
-        labelSize: signLabel ? getComputedStyle(signLabel).fontSize : '',
-        headingColor: signHeading ? getComputedStyle(signHeading).color : '',
-        headingSize: signHeading ? getComputedStyle(signHeading).fontSize : '',
-        summaryShown: shown(summary),
-        gridGap: linkStyles?.gap || '',
-        gridPadding: linkStyles?.padding || '',
-        gridBorder: linkStyles?.borderTopWidth || '',
-        gridBackground: linkStyles?.backgroundColor || '',
-      };
-    });
-    if (desktopArenaDirectory.tileLooks !== 1
-      || desktopArenaDirectory.insetRail
-      || desktopArenaDirectory.headingMargin !== '16px'
-      || desktopArenaDirectory.labelColor !== 'rgb(239, 197, 104)'
-      || desktopArenaDirectory.labelSize !== '11px'
-      || desktopArenaDirectory.headingColor !== 'rgb(255, 240, 200)'
-      || desktopArenaDirectory.headingSize !== '29.6px'
-      || desktopArenaDirectory.summaryShown
-      || desktopArenaDirectory.gridGap !== '8.8px'
-      || desktopArenaDirectory.gridPadding !== '11.2px'
-      || desktopArenaDirectory.gridBorder !== '66px'
-      || desktopArenaDirectory.gridBackground !== 'rgb(195, 167, 126)') {
-      failures.push(`home Arena directory: desktop frame changed (${JSON.stringify(desktopArenaDirectory)})`);
-    }
-    const desktopBgDirectory = await page.$eval('.home-bg-directory', element => {
-      const rootStyles = getComputedStyle(element);
-      const headingRow = element.querySelector('.home-section-heading');
-      const signLabel = element.querySelector('.home-bg-directory__sign > span');
-      const signHeading = element.querySelector('.home-bg-directory__sign h2');
-      const summary = element.querySelector('.home-section-heading > p');
-      const shown = node => { const box = node?.getBoundingClientRect(); return Boolean(box && box.width > 0 && box.height > 0); };
-      const links = element.querySelector('.home-bg-directory__links');
-      const linkStyles = links ? getComputedStyle(links) : null;
-      const featured = element.querySelector('.home-bg-directory__link[data-featured="true"]');
-      const featuredStyles = featured ? getComputedStyle(featured) : null;
-      const featuredLabel = featured?.querySelector('small');
-      const tileLooks = new Set(Array.from(element.querySelectorAll('.home-bg-directory__link'), tile => {
-        const title = tile.querySelector('strong');
-        return [getComputedStyle(tile).padding, title ? getComputedStyle(title).font : ''].join('|');
-      }));
-      return {
-        tileLooks: tileLooks.size,
-        overflow: rootStyles.overflow,
-        border: rootStyles.borderTopWidth,
-        radius: rootStyles.borderRadius,
-        color: rootStyles.color,
-        backgroundImage: rootStyles.backgroundImage,
-        shadow: rootStyles.boxShadow,
-        headingMargin: headingRow ? getComputedStyle(headingRow).marginBottom : '',
-        labelColor: signLabel ? getComputedStyle(signLabel).color : '',
-        labelSize: signLabel ? getComputedStyle(signLabel).fontSize : '',
-        headingColor: signHeading ? getComputedStyle(signHeading).color : '',
-        headingSize: signHeading ? getComputedStyle(signHeading).fontSize : '',
-        summaryShown: shown(summary),
-        gridGap: linkStyles?.gap || '',
-        gridPadding: linkStyles?.padding || '',
-        gridBorder: linkStyles?.borderTopWidth || '',
-        gridBackground: linkStyles?.backgroundColor || '',
-        featuredHeight: featuredStyles?.minHeight || '',
-        featuredRadius: featuredStyles?.borderRadius || '',
-        featuredColor: featuredStyles?.color || '',
-        featuredBackground: featuredStyles?.backgroundColor || '',
-        featuredLabelShown: shown(featuredLabel),
-      };
-    });
-    if (desktopBgDirectory.tileLooks !== 1
-      || desktopBgDirectory.overflow !== 'visible'
-      || desktopBgDirectory.border !== '0px'
-      || desktopBgDirectory.radius !== '0px'
-      || desktopBgDirectory.color !== 'rgb(48, 37, 28)'
-      || desktopBgDirectory.backgroundImage !== 'none'
-      || desktopBgDirectory.shadow !== 'none'
-      || desktopBgDirectory.headingMargin !== '12.8px'
-      || desktopBgDirectory.labelColor !== 'rgb(217, 185, 130)'
-      || desktopBgDirectory.labelSize !== '11px'
-      || desktopBgDirectory.headingColor !== 'rgb(255, 240, 200)'
-      || desktopBgDirectory.headingSize !== '29.6px'
-      || desktopBgDirectory.summaryShown
-      || desktopBgDirectory.gridGap !== '8.8px'
-      || desktopBgDirectory.gridPadding !== '11.2px'
-      || desktopBgDirectory.gridBorder !== '66px'
-      || desktopBgDirectory.gridBackground !== 'rgb(195, 167, 126)'
-      || desktopBgDirectory.featuredHeight !== '0px'
-      || desktopBgDirectory.featuredRadius !== '0px'
-      || desktopBgDirectory.featuredColor !== 'rgb(62, 47, 35)'
-      || desktopBgDirectory.featuredBackground !== 'rgba(255, 245, 218, 0.48)'
-      || desktopBgDirectory.featuredLabelShown) {
-      failures.push(`home Battlegrounds directory: desktop frame changed (${JSON.stringify(desktopBgDirectory)})`);
     }
     await page.evaluate(() => {
       const board = document.querySelector('.home-draft-orbit__board');
@@ -5193,48 +4588,6 @@ for (const [device, viewport] of [
       || Math.abs(mobileHeading.sectionPaddingTop - 35.2) > 0.1) {
       failures.push(`home headings: mobile parchment typography changed (${JSON.stringify(mobileHeading)})`);
     }
-    const mobileArenaDirectory = await page.$eval('.home-arena-directory', element => {
-      const heading = element.querySelector('.home-arena-directory__sign h2');
-      const links = element.querySelector('.home-arena-directory__links');
-      const linkStyles = links ? getComputedStyle(links) : null;
-      return {
-        headingSize: heading ? getComputedStyle(heading).fontSize : '',
-        gridPadding: linkStyles?.padding || '',
-        gridBorder: linkStyles?.borderTopWidth || '',
-        gridWidth: links?.getBoundingClientRect().width || 0,
-        viewportWidth: document.documentElement.clientWidth,
-      };
-    });
-    if (mobileArenaDirectory.headingSize !== '20.8px'
-      || mobileArenaDirectory.gridPadding !== '0px'
-      || mobileArenaDirectory.gridBorder !== '30px'
-      || mobileArenaDirectory.gridWidth > mobileArenaDirectory.viewportWidth) {
-      failures.push(`home Arena directory: mobile frame changed (${JSON.stringify(mobileArenaDirectory)})`);
-    }
-    const mobileBgDirectory = await page.$eval('.home-bg-directory', element => {
-      const heading = element.querySelector('.home-bg-directory__sign h2');
-      const links = element.querySelector('.home-bg-directory__links');
-      const linkStyles = links ? getComputedStyle(links) : null;
-      const featured = element.querySelector('.home-bg-directory__link[data-featured="true"]');
-      const featuredStyles = featured ? getComputedStyle(featured) : null;
-      return {
-        headingSize: heading ? getComputedStyle(heading).fontSize : '',
-        gridPadding: linkStyles?.padding || '',
-        gridBorder: linkStyles?.borderTopWidth || '',
-        gridWidth: links?.getBoundingClientRect().width || 0,
-        featuredHeight: featuredStyles?.minHeight || '',
-        featuredPadding: featuredStyles?.padding || '',
-        viewportWidth: document.documentElement.clientWidth,
-      };
-    });
-    if (mobileBgDirectory.headingSize !== '20.8px'
-      || mobileBgDirectory.gridPadding !== '0px'
-      || mobileBgDirectory.gridBorder !== '30px'
-      || mobileBgDirectory.featuredHeight !== '0px'
-      || mobileBgDirectory.featuredPadding !== '12.48px'
-      || mobileBgDirectory.gridWidth > mobileBgDirectory.viewportWidth) {
-      failures.push(`home Battlegrounds directory: mobile frame changed (${JSON.stringify(mobileBgDirectory)})`);
-    }
     const mobileShell = await page.$eval('.home-workbench', element => {
       const actions = element.querySelector('.home-stage__actions');
       const actionLinks = Array.from(actions?.querySelectorAll('.home-action') || []);
@@ -5351,22 +4704,22 @@ for (const [device, viewport] of [
     await auditAccessibility(page, 'home lazy sections and support prompt');
     if (runtimeErrors.length) failures.push(`home lazy sections: ${runtimeErrors.join(' | ')}`);
     await page.click('.support-prompt__close');
-    // Home lists Standard; the reader picks the Arena banner of the mode switch to reach its pages.
+    // Home lists Standard; the reader picks the Community banner of the mode switch to reach its pages.
     await page.click('.arena-sidebar details.hp-mode > summary');
     await page.waitForFunction(() => {
-      const card = document.querySelector('.arena-sidebar [data-mode-card][data-mode="arena"]');
+      const card = document.querySelector('.arena-sidebar [data-mode-card][data-mode="community"]');
       return card?.checkVisibility() && !card.getAnimations({ subtree: true }).length && getComputedStyle(card).opacity === '1';
     }, { timeout: 5_000 });
-    await page.click('.arena-sidebar [data-mode-card][data-mode="arena"]');
-    await page.waitForSelector('.arena-sidebar .hp-nav-list a[href="/classes/"]', { visible: true, timeout: 15_000 });
-    await page.click('.arena-sidebar .hp-nav-list a[href="/classes/"]');
-    await page.waitForFunction(() => document.title.startsWith('Лучшие классы'), { timeout: 5_000 });
+    await page.click('.arena-sidebar [data-mode-card][data-mode="community"]');
+    await page.waitForSelector('.arena-sidebar .hp-nav-list a[href="/streamers/"]', { visible: true, timeout: 15_000 });
+    await page.click('.arena-sidebar .hp-nav-list a[href="/streamers/"]');
+    await page.waitForFunction(() => document.title.startsWith('Стримеры Hearthstone'), { timeout: 5_000 });
     const seoRegistryState = await page.evaluate(() => ({
       path: location.pathname,
       description: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
     }));
-    if (seoRegistryState.path.replace(/\/$/, '') !== '/classes'
-      || !seoRegistryState.description.includes('винрейты всех 11 классов')) {
+    if (seoRegistryState.path.replace(/\/$/, '') !== '/streamers'
+      || !seoRegistryState.description.includes('Колоды стримеров Hearthstone')) {
       failures.push(`home lazy sections: client route metadata did not update (${JSON.stringify(seoRegistryState)})`);
     }
     console.log('✓ home lazy sections and delayed support prompt');
@@ -5453,8 +4806,6 @@ for (const [device, viewport] of [
     await page.goto(`${BASE}/`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     await page.$eval('[data-home-deferred-section="Подборка статей"]', element => element.scrollIntoView({ block: 'center' }));
     await page.waitForSelector('[data-home-error]', { visible: true, timeout: 15_000 });
-    await page.waitForSelector('.home-bg-directory', { visible: true });
-    await page.waitForSelector('.home-arena-directory', { visible: true });
     await page.waitForSelector('.home-community', { visible: true });
     const recoveryState = await page.$eval('[data-home-error]', element => {
       const button = element.querySelector('button');
@@ -5533,8 +4884,8 @@ for (const [device, viewport] of [
   await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
   await mockApplicationApi(page, { authenticated: true });
   try {
-    await page.goto(`${BASE}/classes`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await waitForMeaningfulPage(page, 'Паладин');
+    await page.goto(`${BASE}/standard/matchups`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
+    await page.waitForSelector('[data-tour-id="matchups-matrix"]', { timeout: 20_000 });
     await page.waitForSelector('.arena-sidebar', { visible: true });
     const sidebarState = await page.evaluate(() => {
       const sidebar = document.querySelector('.arena-sidebar');
@@ -5678,7 +5029,7 @@ for (const [device, viewport] of [
         mainPaddingTop: mainStyles?.paddingTop || '',
       };
     });
-    if (sidebarState.modeName !== 'Арена') failures.push(`desktop sidebar: the mode button names ${sidebarState.modeName}, the page is Arena`);
+    if (sidebarState.modeName !== 'Стандарт') failures.push(`desktop sidebar: the mode button names ${sidebarState.modeName}, the page is Standard`);
     if (/hsdisplay|hs-display/i.test(sidebarState.profileLabelFont)) failures.push('desktop sidebar: the profile block must not use the HSDisplay font');
     if (sidebarState.visibleLists !== 1) failures.push(`desktop sidebar: ${sidebarState.visibleLists} lists are shown, exactly one is expected`);
     if (sidebarState.overflowX > 0 || sidebarState.asideOverflowX > 0) failures.push(`desktop sidebar: scrolls horizontally (${sidebarState.overflowX}/${sidebarState.asideOverflowX} px)`);
@@ -5785,7 +5136,7 @@ for (const [device, viewport] of [
       || hoveredLink.color !== 'rgb(255, 250, 240)') {
       failures.push(`desktop sidebar: hover treatment changed (${JSON.stringify(hoveredLink)})`);
     }
-    // The mode switch opens on a click only, shows the five banners and closes on Escape with focus back on its button.
+    // The mode switch opens on a click only, shows the three banners and closes on Escape with focus back on its button.
     const switchState = () => page.evaluate(() => {
       const panel = document.querySelector('.arena-sidebar details.hp-mode');
       const cards = [...panel.querySelectorAll('[data-mode-card]')];
@@ -5806,8 +5157,8 @@ for (const [device, viewport] of [
     await page.click('.arena-sidebar details.hp-mode > summary');
     await page.waitForFunction(() => [...document.querySelectorAll('.arena-sidebar [data-mode-card]')].every(card => card.checkVisibility() && !card.getAnimations({ subtree: true }).length), { timeout: 5_000 });
     const opened = await switchState();
-    // Five in a row from 1360 px, three and two below.
-    if (!opened.open || opened.shown !== 5 || JSON.stringify(opened.current) !== '["arena"]' || JSON.stringify(opened.badge) !== '["arena"]' || opened.columns !== 5 || !opened.inViewport) {
+    // Three in a row (Arena and Battlegrounds moved to hs-manacost.ru on 2026-12-14).
+    if (!opened.open || opened.shown !== 3 || JSON.stringify(opened.current) !== '["standard"]' || JSON.stringify(opened.badge) !== '["standard"]' || opened.columns !== 3 || !opened.inViewport) {
       failures.push(`desktop sidebar: the mode panel is wrong (${JSON.stringify(opened)})`);
     }
     await page.screenshot({ path: `${OUT}/desktop-mode-panel.png`, fullPage: false });
@@ -5824,7 +5175,7 @@ for (const [device, viewport] of [
     const afterPick = await page.evaluate(() => ({
       mode: [...document.querySelectorAll('.arena-sidebar .hp-mode-name')].find(item => item.checkVisibility())?.textContent,
       current: document.querySelector('.arena-sidebar a[aria-current="page"]')?.getAttribute('href'),
-      arenaShown: Boolean(document.querySelector('.arena-sidebar .hp-nav-list a[href="/classes/"]')?.checkVisibility()),
+      arenaShown: Boolean(document.querySelector('.arena-sidebar .hp-nav-list a[href="/standard/meta/"]')?.checkVisibility()),
       panelOpen: document.querySelector('.arena-sidebar details.hp-mode').open,
     }));
     if (afterPick.mode !== 'Сообщество' || afterPick.current !== '/articles/' || afterPick.arenaShown || afterPick.panelOpen) failures.push(`desktop sidebar: choosing a banner did not switch the list (${JSON.stringify(afterPick)})`);
@@ -5903,9 +5254,7 @@ for (const [device, viewport] of [
         avatarFrame: getComputedStyle(document.querySelector('.auth-avatar')).backgroundImage,
         avatarSurface: getComputedStyle(document.querySelector('.auth-avatar > span')).backgroundImage,
         missingRoutes: [
-          '/articles', '/standard/matchups', '/standard/deck-builder', '/classes', '/tierlist', '/legendaries',
-          '/heroes', '/library', '/battlegrounds/tier-list', '/battlegrounds/strategies',
-          '/battlegrounds/tier-builder', '/gallery', '/guides-archive', '/contests',
+          '/articles', '/standard/matchups', '/standard/deck-builder', '/gallery', '/guides-archive', '/contests',
         ].filter(path => !document.querySelector(`#arena-mobile-menu .hp-nav-list a[href="${path}/"]`)),
         toggleSize: (() => {
           const toggleRect = toggle?.getBoundingClientRect();
@@ -6077,157 +5426,6 @@ for (const [device, viewport] of [
       label: document.activeElement?.getAttribute('aria-label') || '',
     })).catch(() => ({}));
     failures.push(`mobile menu [${stage}]: ${error.message}; active=${JSON.stringify(active)}`);
-  } finally {
-    await page.close();
-  }
-}
-
-async function assertCardLightboxPresentation(page, label, expectedColumns) {
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.card-modal-lightbox')).opacity === '1');
-  const material = await page.evaluate(() => {
-    const element = selector => document.querySelector(selector);
-    const style = selector => getComputedStyle(element(selector));
-    const rect = selector => {
-      const bounds = element(selector).getBoundingClientRect();
-      return { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom, width: bounds.width, height: bounds.height };
-    };
-    const backdrop = style('.card-modal-backdrop');
-    const shell = style('.card-modal-shell');
-    const stats = style('.card-modal-stats');
-    const close = style('.card-modal-close');
-    const inlineOwners = [
-      '.card-modal-lightbox',
-      '.card-modal-backdrop',
-      '.card-modal-shell',
-      '.card-modal-image',
-      '.card-modal-close',
-    ].filter(selector => element(selector)?.hasAttribute('style'));
-    return {
-      backdropImage: backdrop.backgroundImage,
-      shellImage: shell.backgroundImage,
-      shellBorderImage: shell.borderImageSource,
-      shellBorderWidth: Number.parseFloat(shell.borderTopWidth),
-      shellColumnCount: shell.gridTemplateColumns.split(' ').filter(Boolean).length,
-      statsBackground: stats.backgroundColor,
-      closeBackground: close.backgroundImage,
-      closeSize: [close.width, close.height],
-      shellRect: rect('.card-modal-shell'),
-      imageRect: rect('.card-modal-image'),
-      statsRect: rect('.card-modal-stats'),
-      viewport: { width: innerWidth, height: innerHeight },
-      inlineOwners,
-    };
-  });
-  const prefix = `lightbox ${label}`;
-  if (!material.backdropImage.includes('arena-rail-red.jpg')) failures.push(`${prefix}: canonical red backdrop texture is missing`);
-  if (!material.shellImage.includes('arena-rail-red.jpg')) failures.push(`${prefix}: canonical red panel texture is missing`);
-  if (!material.shellBorderImage.includes('main-page-rail-border.png') || material.shellBorderWidth < 9) failures.push(`${prefix}: wooden panel frame is missing`);
-  if (material.shellColumnCount !== expectedColumns) failures.push(`${prefix}: expected ${expectedColumns} grid columns, received ${material.shellColumnCount}`);
-  if (material.statsBackground !== 'rgba(45, 3, 7, 0.56)') failures.push(`${prefix}: unexpected stats material ${material.statsBackground}`);
-  if (!material.closeBackground.includes('linear-gradient')) failures.push(`${prefix}: shared close-button material is missing`);
-  if (material.closeSize[0] !== '44px' || material.closeSize[1] !== '44px') failures.push(`${prefix}: close target is ${material.closeSize.join(' × ')}`);
-  if (material.inlineOwners.length) failures.push(`${prefix}: presentation leaked back into inline styles (${material.inlineOwners.join(', ')})`);
-  for (const [name, bounds] of [['shell', material.shellRect], ['image', material.imageRect], ['stats', material.statsRect]]) {
-    if (bounds.width <= 0 || bounds.height <= 0) failures.push(`${prefix}: ${name} has no rendered area`);
-    if (bounds.left < -1 || bounds.top < -1 || bounds.right > material.viewport.width + 1 || bounds.bottom > material.viewport.height + 1) {
-      failures.push(`${prefix}: ${name} escapes the viewport (${JSON.stringify(bounds)})`);
-    }
-  }
-}
-
-async function assertCardTooltipPresentation(page, label) {
-  await page.hover('.hs-tier-card');
-  await page.waitForSelector('.card-stats-tooltip--parchment', { visible: true });
-  const material = await page.evaluate(() => {
-    const tooltip = document.querySelector('.card-stats-tooltip--parchment');
-    const header = tooltip.querySelector('.card-stats-tooltip-header');
-    const row = tooltip.querySelector('.card-stats-tooltip-row');
-    const bounds = tooltip.getBoundingClientRect();
-    const tooltipStyle = getComputedStyle(tooltip);
-    const headerStyle = getComputedStyle(header);
-    const rowStyle = getComputedStyle(row);
-    return {
-      borderImage: tooltipStyle.borderImageSource,
-      borderWidth: Number.parseFloat(tooltipStyle.borderTopWidth),
-      background: tooltipStyle.backgroundImage,
-      headerBackground: headerStyle.backgroundImage,
-      rowBackground: rowStyle.backgroundColor,
-      rowRadius: rowStyle.borderRadius,
-      rect: { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom, width: bounds.width, height: bounds.height },
-      viewport: { width: innerWidth, height: innerHeight },
-    };
-  });
-  const prefix = `card tooltip ${label}`;
-  if (!material.borderImage.includes('main-page-rail-border.png') || material.borderWidth < 8) failures.push(`${prefix}: wooden frame is missing`);
-  if (!hasParchmentTexture(material.background)) failures.push(`${prefix}: parchment surface is missing`);
-  if (!material.headerBackground.includes('arena-rail-red.jpg')) failures.push(`${prefix}: red header texture is missing`);
-  if (material.rowBackground !== 'rgba(255, 244, 216, 0.28)' || material.rowRadius !== '0px') failures.push(`${prefix}: row material changed`);
-  if (material.rect.width <= 0 || material.rect.height <= 0) failures.push(`${prefix}: preview has no rendered area`);
-  if (material.rect.left < -1 || material.rect.top < -1 || material.rect.right > material.viewport.width + 1 || material.rect.bottom > material.viewport.height + 1) {
-    failures.push(`${prefix}: preview escapes the viewport (${JSON.stringify(material.rect)})`);
-  }
-}
-
-for (const [label, viewport] of [
-  ['desktop', { width: 1280, height: 720 }],
-  ['compact desktop', { width: 1024, height: 640 }],
-]) {
-  const page = await createQaPage();
-  await page.setViewport({ ...viewport, deviceScaleFactor: 1 });
-  await mockApplicationApi(page, { authenticated: true });
-  try {
-    await page.goto(`${BASE}/tierlist`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await waitForMeaningfulPage(page, 'Тир-лист');
-    await page.waitForSelector('.hs-tier-card');
-    await assertCardTooltipPresentation(page, label);
-    await page.$eval('.hs-tier-card', element => element.click());
-    await page.waitForSelector('.card-modal-lightbox', { visible: true });
-    await assertCardLightboxPresentation(page, label, 2);
-    await page.click('.card-modal-lightbox [aria-label="Закрыть"]');
-    await page.waitForSelector('.card-modal-lightbox', { hidden: true });
-    console.log(`✓ ${label} lightbox material and geometry`);
-  } catch (error) {
-    failures.push(`${label} lightbox: ${error.message}`);
-  } finally {
-    await page.close();
-  }
-}
-
-// Card lightbox: opening it must freeze the underlying mobile document and
-// closing it must restore both the scroll position and inline styles.
-{
-  const page = await createQaPage();
-  await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await mockApplicationApi(page, { authenticated: true });
-  try {
-    await page.goto(`${BASE}/tierlist`, { waitUntil: 'domcontentloaded', timeout: 45_000 });
-    await waitForMeaningfulPage(page, 'Тир-лист');
-    await page.waitForSelector('.hs-tier-card');
-    await page.evaluate(() => window.scrollTo(0, 650));
-    await new Promise(resolve => setTimeout(resolve, 150));
-    await page.$eval('.hs-tier-card', element => element.click());
-    await page.waitForSelector('.card-modal-lightbox', { visible: true });
-    await auditAccessibility(page, 'mobile lightbox open', '.card-modal-lightbox');
-    await assertCardLightboxPresentation(page, 'mobile', 1);
-    const locked = await page.evaluate(() => ({
-      bodyPosition: getComputedStyle(document.body).position,
-      htmlOverflow: getComputedStyle(document.documentElement).overflow,
-      bodyTop: document.body.style.top,
-      scrollY: window.scrollY,
-    }));
-    await page.evaluate(() => window.scrollBy(0, 500));
-    const afterAttempt = await page.evaluate(() => ({ bodyTop: document.body.style.top, scrollY: window.scrollY }));
-    if (locked.bodyPosition !== 'fixed' || locked.htmlOverflow !== 'hidden') failures.push('lightbox: background is not scroll-locked');
-    if (afterAttempt.bodyTop !== locked.bodyTop || afterAttempt.scrollY !== locked.scrollY) failures.push('lightbox: background moved while open');
-    await page.click('.card-modal-lightbox [aria-label="Закрыть"]');
-    await page.waitForSelector('.card-modal-lightbox', { hidden: true });
-    const restored = await page.evaluate(() => ({ position: getComputedStyle(document.body).position, scrollY: window.scrollY }));
-    if (restored.position === 'fixed') failures.push('lightbox: body remained fixed after close');
-    if (restored.scrollY < 500) failures.push(`lightbox: scroll position was not restored (${restored.scrollY})`);
-    console.log('✓ mobile lightbox scroll lock and restore');
-  } catch (error) {
-    const diagnostic = await page.evaluate(() => document.body?.innerText.slice(0, 240).replace(/\s+/g, ' ') || 'empty body').catch(() => 'unavailable body');
-    failures.push(`mobile lightbox: ${error.message}; page: ${diagnostic}`);
   } finally {
     await page.close();
   }

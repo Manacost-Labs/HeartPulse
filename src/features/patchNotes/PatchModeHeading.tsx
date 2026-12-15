@@ -3,8 +3,9 @@ import { NavigationIcon, artUrl } from '../../app/shell/NavigationIcon';
 
 /*
  * The title of a game mode inside a patch: the mode's own emblem (the gold of
- * the site menu) on a strip of that mode's art. Standard, Arena and Battlegrounds
- * use the menu's emblems and strips; the others have a drawn emblem and a banner of their own.
+ * the site menu) on a strip of that mode's art. Standard uses the menu's emblem and strip;
+ * Arena and Battlegrounds (no longer menu modes: their pages moved to hs-manacost.ru) keep
+ * the emblems and plates of public/patch-notes; the others have a drawn emblem and a banner of their own.
  */
 
 /** Strip art of a mode: the menu's wide strips, else the mode's old patch-page banner. */
@@ -12,13 +13,18 @@ const ART: Record<PatchSectionId, string> = {
   standard: artUrl('/menu/banners/standard-face.webp'),
   constructed: artUrl('/menu/banners/standard-face.webp'),
   wild: '/patch-notes/constructed-640.webp',
-  arena: artUrl('/menu/banners/arena-face.webp'),
-  battlegrounds: artUrl('/menu/banners/battlegrounds-face.webp'),
+  arena: '/patch-notes/arena-640.webp',
+  battlegrounds: '/patch-notes/battlegrounds-640.webp',
   other: '/patch-notes/other-640.webp',
 };
 
 const MENU_EMBLEM: Partial<Record<PatchSectionId, string>> = {
-  standard: 'mode-standard', constructed: 'mode-standard', arena: 'mode-arena', battlegrounds: 'mode-battlegrounds',
+  standard: 'mode-standard', constructed: 'mode-standard',
+};
+
+/** Painted emblems of the modes that left the menu (scripts/build-patch-notes-assets.mjs). */
+const PATCH_EMBLEM: Partial<Record<PatchSectionId, string>> = {
+  arena: '/patch-notes/mode-arena-96.webp', battlegrounds: '/patch-notes/mode-battlegrounds-96.webp',
 };
 
 /** Wild and the side modes have no emblem in the menu: the same soft gold with a thin brown outline, drawn. */
@@ -41,10 +47,13 @@ function DrawnEmblem({ id }: { id: PatchSectionId }) {
 
 export function PatchModeHeading({ id, headingId, title }: { id: PatchSectionId; headingId: string; title: string }) {
   const emblem = MENU_EMBLEM[id];
+  const patchEmblem = PATCH_EMBLEM[id];
   return (
     <header className="hp-mode__head" data-mode={id}>
       <img className="hp-mode__art" src={ART[id]} alt="" width={520} height={160} loading="lazy" decoding="async" />
-      {emblem ? <NavigationIcon id={emblem} size={56} /> : <DrawnEmblem id={id} />}
+      {emblem ? <NavigationIcon id={emblem} size={56} />
+        : patchEmblem ? <img className="hp-nav-art" src={patchEmblem} width={56} height={56} loading="lazy" decoding="async" alt="" />
+        : <DrawnEmblem id={id} />}
       <h3 id={headingId} className="hp-mode__title">{title}</h3>
     </header>
   );

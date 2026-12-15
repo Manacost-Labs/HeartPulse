@@ -23,7 +23,7 @@ test('prerendered pages send their query robots policy as a response header', as
   const prerendered = [...pages(appRoot)]
     .filter(file => /^export const revalidate\b/m.test(readFileSync(file, 'utf8')))
     .map(file => `/${relative(appRoot, file).replace(/\/?page\.tsx$/, '')}`);
-  assert.ok(prerendered.includes('/tierlist'), 'fixture must find prerendered pages');
+  assert.ok(prerendered.includes('/standard/matchups'), 'fixture must find prerendered pages');
   const missing = [];
   for (const policy of inventory.queryPolicies) {
     const value = policy.indexPolicy === 'noindex-nofollow' ? 'noindex, nofollow' : 'noindex, follow';

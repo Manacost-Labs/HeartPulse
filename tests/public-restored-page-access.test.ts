@@ -141,7 +141,5 @@ const contestsSource = readFileSync(new URL('../apps/public-web/ui/ContestsPageC
 assert.match(contestsSource, /<ContestsPage key=\{access\.user\?\.id \?\? 'guest'\}/);
 const articleVotesSource = readFileSync(new URL('../src/modules/articles/ui/ArticlesTab.tsx', import.meta.url), 'utf8');
 assert.match(articleVotesSource, /castVotes\.articles === data\.articles \? castVotes\.votes : NO_VOTES/);
-const classesSource = readFileSync(new URL('../src/modules/arenaClasses/useArenaClasses.ts', import.meta.url), 'utf8');
-assert.match(classesSource, /const state = enabled && accountId && view\.accountId === accountId \? view\.state : LOADING;/);
 
 console.log('restored page access tests passed');

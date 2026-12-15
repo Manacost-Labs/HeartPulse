@@ -60,15 +60,13 @@ const SECTION_LABELS: Record<PaletteGroupId, string> = {
   home: '',
   standard: 'Стандарт',
   wild: 'Вольный',
-  arena: 'Арена',
-  battlegrounds: 'Поля сражений',
   community: 'Сообщество',
   footer: 'Справка',
   admin: 'Администрирование',
 };
 
 /** Sections in the order of the menu; help and legal pages last. */
-const GROUP_ORDER: PaletteGroupId[] = ['home', 'standard', 'wild', 'arena', 'battlegrounds', 'community', 'admin', 'footer'];
+const GROUP_ORDER: PaletteGroupId[] = ['home', 'standard', 'wild', 'community', 'admin', 'footer'];
 
 /** The pages of the palette: the sections of the menu and the Standard pages opened in Wild, which a page shared by both formats (patch notes) does not repeat. */
 type PalettePage = { id: string; label: string; path: string; group: PaletteGroupId; adminOnly?: boolean };
@@ -83,7 +81,7 @@ export function normalizeSearchText(value: string): string {
 }
 
 /** Site sections whose name or mode contains every word of the query; all of them for an empty query. */
-/** Labels used by more than one section («Тир-лист» of Arena and Battlegrounds) carry their mode. */
+/** Labels used by more than one section («Мета» of Standard and Wild) carry their mode. */
 const REPEATED_LABELS = new Set(PALETTE_PAGES.map(route => route.label)
   .filter((label, index, labels) => labels.indexOf(label) !== index));
 

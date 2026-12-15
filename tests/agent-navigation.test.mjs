@@ -478,11 +478,11 @@ test('public route inventory rejects unsafe origins, display metadata and symlin
 test('the Next.js public web app resolves to its composition migration area', () => {
   const context = loadAgentContext({
     repositoryRoot: REPOSITORY_ROOT,
-    selector: 'apps/public-web/ui/LegendariesPageClient.tsx',
+    selector: 'apps/public-web/ui/ArticlesPageClient.tsx',
   });
   const plan = loadAgentCheckPlan({
     repositoryRoot: REPOSITORY_ROOT,
-    selector: 'apps/public-web/ui/LegendariesPageClient.tsx',
+    selector: 'apps/public-web/ui/ArticlesPageClient.tsx',
   });
 
   assert.equal(context.id, 'client.nextPublicWeb');

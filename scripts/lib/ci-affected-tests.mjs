@@ -36,8 +36,6 @@ const CODE_ROOTS = [
 // attributes to them cannot stand for what a change to them can break.
 const COMPOSITION_ROOTS = new Set([
   'server/index.ts',
-  'src/features/DeferredRoutes.tsx',
-  'src/features/Battlegrounds.tsx',
 ]);
 const TEST_FILE_PATTERN = /\.(?:test|spec)\.(?:ts|tsx|js|mjs|cjs|sh)$/;
 

@@ -45,13 +45,13 @@ test('the key file is public, named after the key and holds it', () => {
 
 test('one request carries the host, the key, its location and only own addresses', async () => {
   const { notify, sent, lines } = notifier([200]);
-  await notify([`${ORIGIN}/heroes/1/`, `${ORIGIN}/heroes/1/`, 'https://elsewhere.test/x/', `${ORIGIN}/heroes/2/`]);
+  await notify([`${ORIGIN}/standard/decks/mage/`, `${ORIGIN}/standard/decks/mage/`, 'https://elsewhere.test/x/', `${ORIGIN}/standard/decks/rogue/`]);
   assert.deepEqual(sent, [{
     url: 'https://indexnow.test/indexnow',
     body: {
       host: 'hearthpulse.net', key: CONFIG.key,
       keyLocation: 'https://hearthpulse.net/0123456789abcdef0123456789abcdef.txt',
-      urlList: ['https://hearthpulse.net/heroes/1/', 'https://hearthpulse.net/heroes/2/'],
+      urlList: ['https://hearthpulse.net/standard/decks/mage/', 'https://hearthpulse.net/standard/decks/rogue/'],
     },
   }]);
   assert.deepEqual(lines, ['[indexnow] 200: 2 URL sent']);
@@ -144,14 +144,14 @@ test('the first build of a new segment announces all its addresses; the first bu
 
 test('changed addresses: new, changed and removed; none on a first build', () => {
   const document = (entries: Array<[string, string]>) => ({
-    schemaVersion: 1 as const, segment: 'battleground-heroes' as const, updatedAt: '2026-11-20T00:00:00.000Z',
+    schemaVersion: 1 as const, segment: 'decks' as const, updatedAt: '2026-11-20T00:00:00.000Z',
     entryCount: entries.length, contentHash: 'x',
-    entries: entries.map(([key, hash]) => ({ key, location: `${ORIGIN}/heroes/${key}/`, semanticHash: hash, lastmod: '2026-11-20' })),
+    entries: entries.map(([key, hash]) => ({ key, location: `${ORIGIN}/standard/decks/${key}/`, semanticHash: hash, lastmod: '2026-11-20' })),
   });
   const before = document([['1', 'a'], ['2', 'b'], ['3', 'c']]);
   const after = document([['1', 'a'], ['2', 'B'], ['4', 'd']]);
   assert.deepEqual(changedSitemapLocations(before, after),
-    [`${ORIGIN}/heroes/2/`, `${ORIGIN}/heroes/4/`, `${ORIGIN}/heroes/3/`]);
+    [`${ORIGIN}/standard/decks/2/`, `${ORIGIN}/standard/decks/4/`, `${ORIGIN}/standard/decks/3/`]);
   assert.deepEqual(changedSitemapLocations(null, after), []);
   assert.deepEqual(changedSitemapLocations(after, after), []);
 });

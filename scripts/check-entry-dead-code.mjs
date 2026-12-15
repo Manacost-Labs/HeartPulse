@@ -41,31 +41,6 @@ if (diagnostics.length) {
   process.exit(1);
 }
 
-const deferredRoutesSource = readFileSync('src/features/DeferredRoutes.tsx', 'utf8');
-const retiredDeferredAdminSymbols = [
-  'AdminForm',
-  'AdminSectionId',
-  'AdminUserListItem',
-  'BoostySubscriberRow',
-  'BoostySubscribersPayload',
-  'BoostyAdminStatus',
-  'EMPTY_FORM',
-  'ADMIN_SECTIONS',
-  'getInitialAdminSection',
-  'ADMIN_INPUT',
-  'AdminStatCard',
-  'AdminArticleRow',
-  'AdminPanel',
-];
-const returnedAdminSymbols = retiredDeferredAdminSymbols.filter(symbol => (
-  new RegExp(`\\b(?:const|function|interface|type)\\s+${symbol}\\b`).test(deferredRoutesSource)
-));
-
-if (returnedAdminSymbols.length > 0) {
-  console.error(`[entry-dead-code] retired DeferredRoutes admin declarations returned: ${returnedAdminSymbols.join(', ')}`);
-  process.exit(1);
-}
-
 const adminPageSource = readFileSync('apps/public-web/ui/AdminPageClient.tsx', 'utf8');
 const contestsSource = readFileSync('src/features/Contests.tsx', 'utf8');
 if (!/module\.ContestAdminPanel\b/.test(adminPageSource) || !/export\s+function\s+ContestAdminPanel\b/.test(contestsSource)) {

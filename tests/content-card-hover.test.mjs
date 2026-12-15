@@ -8,8 +8,6 @@ import test from 'node:test';
 // (arena tier cards, the card gallery, legendary thumbnails) keep their own.
 const CARDS = [
   ['src/modules/home/ui/HomeLatestArticles.css', '.home-latest-article', ':focus-visible'],
-  ['src/modules/home/ui/HomeArenaDirectory.css', '.home-arena-directory__link', ':focus-visible'],
-  ['src/modules/home/ui/HomeBattlegrounds.css', '.home-bg-directory__link', ':focus-visible'],
   ['src/route-parchment.css', '.article-card-modern', ':has(:focus-visible)'],
   ['src/route-parchment.css', '.legendary-group-card', ':has(:focus-visible)'],
   ['src/route-parchment.css', '.guide-archive-card', ':focus-visible'],
@@ -58,8 +56,6 @@ test('content cards lift by the shared token on hover and on keyboard focus', ()
 test('content-card transforms move at the hover tempo', () => {
   for (const [file, card] of [
     ['src/modules/home/ui/HomeLatestArticles.css', '.home-latest-article'],
-    ['src/modules/home/ui/HomeArenaDirectory.css', '.home-arena-directory__link'],
-    ['src/modules/home/ui/Home.css', '.home-bg-directory__link'],
     ['src/features/DeferredRoutes.css', '.article-card-modern'],
     ['src/features/GuidesArchive.css', '.guide-archive-card'],
   ]) {

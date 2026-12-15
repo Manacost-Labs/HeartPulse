@@ -39,8 +39,6 @@ const iconMarkup = [
 const sourceFiles = [
   'apps/public-web/app/layout.tsx',
   'server/constructedCardSeoRoutes.ts',
-  'server/battlegroundSeoRoutes.ts',
-  'server/battlegroundLibrarySeoRoutes.ts',
 ];
 for (const sourceFile of sourceFiles) {
   const source = readFileSync(join(root, sourceFile), 'utf8');

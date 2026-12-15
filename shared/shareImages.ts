@@ -18,12 +18,6 @@ export type ShareImageSection = typeof SHARE_IMAGE_SECTIONS[number];
 const SECTION_PREFIXES: ReadonlyArray<readonly [string, ShareImageSection]> = [
   ['/standard', 'standard'],
   ['/archetypes', 'standard'],
-  ['/battlegrounds', 'battlegrounds'],
-  ['/heroes', 'battlegrounds'],
-  ['/library', 'battlegrounds'],
-  ['/tierlist', 'arena'],
-  ['/classes', 'arena'],
-  ['/legendaries', 'arena'],
   ['/leaderboards', 'leaderboards'],
   ['/articles', 'articles'],
   ['/guides-archive', 'articles'],

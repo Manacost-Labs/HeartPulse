@@ -13,16 +13,6 @@ const requiredTours = [
   'standard-vicious-gold',
   'standard-cards',
   'standard-card-detail',
-  'arena-classes',
-  'arena-tier-list',
-  'arena-legendaries',
-  'battlegrounds-heroes',
-  'battlegrounds-hero-detail',
-  'battlegrounds-library',
-  'battlegrounds-library-detail',
-  'battlegrounds-strategy-builder',
-  'battlegrounds-tier-builder',
-  'battlegrounds-tier-list',
 ];
 
 assert.deepEqual(
@@ -108,31 +98,13 @@ assert.doesNotMatch(
 for (const tour of PAGE_TOURS) {
   assert.ok(tour.version >= 1, `${tour.id}: version must be positive`);
   assert.ok(tour.paths.length >= 1, `${tour.id}: at least one path is required`);
-  const minimumSteps = tour.id === 'arena-classes' ? 2 : 3;
-  assert.ok(tour.steps.length >= minimumSteps && tour.steps.length <= 7, `${tour.id}: tours must stay useful and concise`);
+  assert.ok(tour.steps.length >= 3 && tour.steps.length <= 7, `${tour.id}: tours must stay useful and concise`);
   assert.equal(new Set(tour.steps.map(step => step.id)).size, tour.steps.length, `${tour.id}: step ids must be unique`);
   assert.equal(new Set(tour.steps.map(step => step.target)).size, tour.steps.length, `${tour.id}: target anchors must be unique`);
   for (const step of tour.steps) {
     assert.match(step.target, /^[a-z][a-z0-9-]+$/, `${tour.id}/${step.id}: target must be a stable data-tour-id`);
     assert.ok(step.title.trim().length >= 4, `${tour.id}/${step.id}: title is too short`);
     assert.ok(step.description.trim().length >= 24, `${tour.id}/${step.id}: description must explain how the feature helps`);
-  }
-}
-
-const builderSources = {
-  'battlegrounds-strategy-builder': ['Battlegrounds.tsx'],
-  // The VaryloUI tier builder renders its anchors from the builder and its controls.
-  'battlegrounds-tier-builder': ['BattlegroundTierBuilder.tsx', 'BattlegroundTierBuilderControls.tsx'],
-};
-for (const [tourId, files] of Object.entries(builderSources)) {
-  const tour = PAGE_TOURS.find(item => item.id === tourId);
-  assert.ok(tour, `${tourId}: builder tour must exist`);
-  const source = files.map(file => readFileSync(new URL(`../src/features/${file}`, import.meta.url), 'utf8')).join('\n');
-  for (const step of tour.steps) {
-    assert.ok(
-      source.includes(`data-tour-id="${step.target}"`),
-      `${tourId}/${step.id}: ${files.join(' or ')} must render the stable ${step.target} anchor`,
-    );
   }
 }
 

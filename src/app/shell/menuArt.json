@@ -1,14 +1,8 @@
 {
-  "version": "60ab7e4360",
+  "version": "6b2b621c0b",
   "icons": [
     "admin-panel",
     "articles",
-    "bg-heroes",
-    "bg-library",
-    "bg-lobby",
-    "bg-strategies",
-    "bg-tier-builder",
-    "bg-tier-list",
     "constructed-archetypes",
     "contests",
     "cosmetics",
@@ -18,9 +12,6 @@
     "guides-archive",
     "home",
     "leaderboards",
-    "legendaries",
-    "mode-arena",
-    "mode-battlegrounds",
     "mode-community",
     "mode-standard",
     "mode-wild",
@@ -28,13 +19,9 @@
     "standard-matchups",
     "standard-meta",
     "standard-vicious-gold",
-    "streamers",
-    "tierlist",
-    "winrates"
+    "streamers"
   ],
   "banners": [
-    "arena",
-    "battlegrounds",
     "community",
     "standard",
     "wild"

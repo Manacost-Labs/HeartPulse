@@ -39,7 +39,7 @@ export const SearchAnswers: Story = {
     await expect(canvas.getByText('Как подтвердить подписку Boosty?')).toBeVisible();
     await userEvent.click(canvas.getByText('Как подтвердить подписку Boosty?'));
     await expect(canvas.getByRole('link', { name: 'Подтвердить Boosty' })).toBeVisible();
-    await expect(canvas.queryByText('Как выбрать класс для Арены?')).not.toBeInTheDocument();
+    await expect(canvas.queryByText('Чем отличаются Стандарт и Вольный?')).not.toBeInTheDocument();
   },
 };
 export const NoResults: Story = {
@@ -53,9 +53,9 @@ export const TopicSelection: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const picker = canvas.queryByRole('combobox', { name: 'Тема вопросов' });
-    if (picker) await userEvent.selectOptions(picker, 'battlegrounds');
-    else await userEvent.click(canvas.getByRole('button', { name: /Герои и библиотека Полей/ }));
-    await expect(canvas.getByText('Как выбрать героя на Полях сражений?')).toBeVisible();
+    if (picker) await userEvent.selectOptions(picker, 'standard');
+    else await userEvent.click(canvas.getByRole('button', { name: /Мета, колоды и матчапы/ }));
+    await expect(canvas.getByText('Чем отличаются Стандарт и Вольный?')).toBeVisible();
     await expect(canvas.queryByText('Как зарегистрироваться?')).not.toBeInTheDocument();
   },
 };

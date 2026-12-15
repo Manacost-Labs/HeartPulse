@@ -8,7 +8,7 @@ import { usePageScrollLock } from '../../hooks/usePageScrollLock';
 import { PublicNavigation } from './PublicNavigation';
 import { HeaderProfileButton } from './HeaderProfileButton';
 import { MobileTabBar } from './MobileTabBar';
-import { ADMIN_ONLY_TAB_IDS, ARENA_TABS, COMMUNITY_TABS, type TabId } from '../routing/navigationRoutes';
+import { ADMIN_ONLY_TAB_IDS, COMMUNITY_TABS, type TabId } from '../routing/navigationRoutes';
 import { pathOfMenuItem } from '../routing/navigationPlace';
 import { useLocationSearch } from '../../shared/navigation/locationSearch';
 import { closeModePanels, useModePanels, useNavigationPlace } from './useModePanels';
@@ -50,7 +50,6 @@ export function PublicNavigationController({ activeTab, pathname, location, acce
   return <>
     <PublicNavigation activeTab={activeTab} activeItem={place.item} pageMode={place.mode} mobileMenuOpen={menu} mode={mode}
     compact={compact} badges={NO_BADGES}
-    visibleArenaTabs={ARENA_TABS.filter(tab => !ADMIN_ONLY_TAB_IDS.has(tab.id) || access.admin)}
     visibleCommunityTabs={COMMUNITY_TABS.filter(tab => !ADMIN_ONLY_TAB_IDS.has(tab.id) || access.admin)}
     appIsContestAdmin={access.contestAdmin} wantsLogin={false} updatedAtLabel={updatedAtLabel} mobileMenuRef={menuRef}
     mobileMenuToggleRef={toggleRef} mobileProfile={<HeaderProfileButton user={access.user} checking={access.checking} variant="mobile" />}

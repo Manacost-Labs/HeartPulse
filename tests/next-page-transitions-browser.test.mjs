@@ -122,7 +122,7 @@ async function openModeFor(page, linkSelector) {
   await page.waitForFunction(selector => document.querySelector(selector)?.getClientRects().length > 0, { timeout: 15_000 }, linkSelector);
 }
 
-/** The mode switch as a reader uses it: opens on a click, shows the five banners with the current one marked, and closes on Escape (focus back on its button) or a press elsewhere. */
+/** The mode switch as a reader uses it: opens on a click, shows the three banners with the current one marked, and closes on Escape (focus back on its button) or a press elsewhere. */
 async function assertModePanelBehavior(page, root) {
   const state = () => page.evaluate(selector => {
     const panel = document.querySelector(`${selector} details.hp-mode`);
@@ -138,9 +138,9 @@ async function assertModePanelBehavior(page, root) {
   // An opened drawer puts focus on its first control, which is the mode switch; the sidebar leaves it where it was.
   assert.deepEqual(await state(), { open: false, visibleCards: 0, current: 0, focusOnButton: root === '#arena-mobile-menu' }, 'the banners start closed');
   await page.click(button);
-  await page.waitForFunction(selector => document.querySelectorAll(`${selector} [data-mode-card]`).length === 5
+  await page.waitForFunction(selector => document.querySelectorAll(`${selector} [data-mode-card]`).length === 3
     && [...document.querySelectorAll(`${selector} [data-mode-card]`)].every(card => card.checkVisibility()), {}, root);
-  assert.deepEqual(await state(), { open: true, visibleCards: 5, current: 1, focusOnButton: true }, 'a click opens five banners, one marked «Текущий»');
+  assert.deepEqual(await state(), { open: true, visibleCards: 3, current: 1, focusOnButton: true }, 'a click opens three banners, one marked «Текущий»');
   await page.keyboard.press('Escape');
   await page.waitForFunction(selector => !document.querySelector(`${selector} details.hp-mode`).open
     && [...document.querySelectorAll(`${selector} [data-mode-card]`)].every(card => !card.checkVisibility()), {}, root);
@@ -257,9 +257,10 @@ test('public navigation preserves the frame, sidebar state and native link behav
     await page.waitForFunction(() => document.querySelector('#arena-mobile-menu').matches(':popover-open'));
     await assertModePanelBehavior(page, '#arena-mobile-menu');
     await watchRouteMotion(page);
-    await openModeFor(page, '#arena-mobile-menu .hp-nav-list a[href="/tierlist/"]');
-    await visitByClick(page, '#arena-mobile-menu .hp-nav-list a[href="/tierlist/"]', '/tierlist/');
-    assert.deepEqual(await routeMotion(page), [], 'reduced motion skips the route animation on phones');
+    await openModeFor(page, '#arena-mobile-menu .hp-nav-list a[href="/standard/matchups/"]');
+    await visitByClick(page, '#arena-mobile-menu .hp-nav-list a[href="/standard/matchups/"]', '/standard/matchups/');
+    // A delayed skeleton reveal stays (its 0.001 ms run moves nothing); no entrance may take visible time.
+    assert.deepEqual((await routeMotion(page)).filter(entry => entry.duration >= 1), [], 'reduced motion skips the route animation on phones');
     await page.waitForFunction(() => !document.querySelector('#arena-mobile-menu').matches(':popover-open') && document.body.style.position !== 'fixed');
     await assertSameFrame(page);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

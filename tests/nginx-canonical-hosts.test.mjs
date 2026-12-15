@@ -45,8 +45,9 @@ function expectedCanonicalPath(route, pathname) {
   if (pathname === '/') return '/';
   // The old archetype family has no page of its own: the edge sends it to the archetype URL in the same hop.
   if (route.id === 'standard-meta-legacy-detail') return '/standard/archetypes/standard/example/';
-  // A page moved to another site keeps its slash form here: that is where the Next.js proxy answers its 301.
-  return ['static', 'listing', 'detail', 'external-redirect'].includes(route.kind) ? `${pathname}/` : pathname;
+  // A page moved to another site keeps its own form: the canonical host passes either form to the Next.js proxy,
+  // whose one 301 leads to the new site.
+  return ['static', 'listing', 'detail'].includes(route.kind) ? `${pathname}/` : pathname;
 }
 
 async function reservePort() {
@@ -209,7 +210,8 @@ http {
       'the edge redirect must normalize an encoded numeric ID to its canonical ASCII path');
 
     for (const unchangedPath of [
-      '/tierlist/',
+      '/standard/matchups/',
+      '/tierlist',
       '/api',
       '/assets/app.js',
       '/sitemap.xml',

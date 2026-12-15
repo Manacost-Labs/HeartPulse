@@ -418,18 +418,18 @@
   background: rgba(255, 248, 227, 0.46);
 }
 
-.arena-app-home :is(#draft-tools-title, #home-data-heading, #home-arena-directory-heading, #home-bg-heading, #home-articles-heading, #faq-heading) {
+.arena-app-home :is(#draft-tools-title, #home-data-heading, #home-articles-heading, #faq-heading) {
   scroll-margin-top: 82px;
 }
 
 /* ─── Shared home sections and wooden separators ──────────────────────── */
 
-.arena-app-home :is(.home-arena-directory, .home-bg-directory, .home-latest-articles, .home-community, .home-faq-zone) {
+.arena-app-home :is(.home-latest-articles, .home-community, .home-faq-zone) {
   position: relative;
   padding-top: clamp(2.2rem, 4vw, 3.5rem);
 }
 
-.arena-app-home :is(.home-arena-directory, .home-bg-directory, .home-latest-articles, .home-community, .home-faq-zone)::before {
+.arena-app-home :is(.home-latest-articles, .home-community, .home-faq-zone)::before {
   content: '';
   position: absolute;
   top: 0;

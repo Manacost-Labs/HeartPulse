@@ -50,10 +50,10 @@ affected. The wrapper now has a stable `key`, so the gate always mounts new
 nodes. Geometry, the phone layout without a preview and the production
 observer's `.arena-paywall` contract are unchanged.
 
-`tests/next-arena-guest-paywall-browser.test.mjs` loads `/classes/`,
+`tests/next-arena-guest-paywall-browser.test.mjs` loaded `/classes/`,
 `/tierlist/` and `/legendaries/` as a guest at 1440 px and 390 px and
-requires a total layout shift below 0.02 after the gate appears. It fails
-on the base commit with 0.2002 for `/legendaries/` at 1440 px.
+required a total layout shift below 0.02 after the gate appeared. The test
+left with those pages when Arena moved to hs-manacost.ru (2026-12-14).
 
 `tests/soft-paywall-browser.test.mjs` fails on the base commit in this
 cloud sandbox as well: Storybook logs `Error loading story index: Failed to
@@ -179,7 +179,6 @@ npm run build:static
 npm run build:next
 CHROMIUM_PATH=/path/to/chromium node --test --test-concurrency=1 \
   tests/next-cards-browser.test.mjs \
-  tests/next-arena-guest-paywall-browser.test.mjs \
   tests/next-font-swap-browser.test.mjs \
   tests/next-archetypes-catalog-rendering-browser.test.mjs
 node --test tests/font-faces.test.mjs

@@ -35,7 +35,7 @@ export const ActiveSubscription: Story = {
     await userEvent.click(canvas.getByRole('tab', { name: 'Подписка' }));
     await canvas.findByRole('heading', { name: 'Ваш план' });
     await expect(canvas.getAllByText(/12 ноября 2099/)).toHaveLength(1);
-    await expect(await canvas.findByRole('link', { name: /^Арена/ })).toHaveAttribute('href', '/tierlist/');
+    await expect(await canvas.findByRole('link', { name: /^Арена/ })).toHaveAttribute('href', 'https://hs-manacost.ru/arena/');
   },
 };
 export const NoSubscription: Story = {

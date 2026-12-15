@@ -47,13 +47,13 @@ test('the Wild banner, the format buttons and Back keep the menu and the page in
     await page.setViewport({ width: 1440, height: 900 });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(`${gateway.origin}/classes/`, { waitUntil: 'networkidle2' });
-    assert.deepEqual((await readMenu(page)).lists, ['arena']);
+    await page.goto(`${gateway.origin}/articles/`, { waitUntil: 'networkidle2' });
+    assert.deepEqual((await readMenu(page)).lists, ['community']);
 
     // The banner opens meta in Wild: the Wild list, Мета current, the page's Wild button pressed, «Текущий» on the Wild banner.
     await page.click('.arena-sidebar details.hp-mode > summary');
     await page.waitForFunction(() => [...document.querySelectorAll('.arena-sidebar [data-mode-card]')].every(card => card.checkVisibility() && !card.getAnimations({ subtree: true }).length));
-    assert.equal(await page.$$eval('.arena-sidebar [data-mode-card]', cards => cards.map(card => card.dataset.mode).join()), 'standard,wild,arena,battlegrounds,community', 'five banners in order');
+    assert.equal(await page.$$eval('.arena-sidebar [data-mode-card]', cards => cards.map(card => card.dataset.mode).join()), 'standard,wild,community', 'three banners in order');
     await page.click('.arena-sidebar [data-mode-card][data-mode="wild"]');
     await page.waitForFunction(() => location.pathname === '/standard/meta/wild/');
     await page.waitForSelector('#main-content .standard-meta__format-control a[aria-current="page"]');

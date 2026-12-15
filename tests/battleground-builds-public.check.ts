@@ -9,8 +9,6 @@ import express, { type RequestHandler } from 'express';
 import { projectBattlegroundBuildsPublic } from '../server/battlegroundBuildsPublicProjection';
 import { createBattlegroundBuildsLoader, createBattlegroundBuildsRouter } from '../server/battlegroundBuildsPublicRoutes';
 import { createBattlegroundProxyRouter } from '../server/battlegroundProxyRoutes';
-import { parsePublicBattlegroundBuilds } from '../apps/public-web/lib/publicBattlegroundBuildsData';
-import { seoStructuredDataGraph } from '../src/seo/structuredData';
 import { buildSourcePayload, BUILD_COUNT, closedValues, OPEN_BUILDS, sourceOf, UPDATED_AT } from './helpers/battlegroundBuildsFixture';
 
 // The open builds of /battlegrounds/tier-list/ and /battlegrounds/strategies/ (E21 R7): what a guest and a robot
@@ -67,42 +65,6 @@ test('the projection is the builds with open fields only, by tier, and skips row
   assert.equal(projectBattlegroundBuildsPublic(buildSourcePayload('firestone'), 'compositions'), null, 'the source must match the list');
   for (const bad of [null, [], 'x', {}, { error: 'Unknown BG tier list' }, { list: 'strategies', source: 'firestone', tiers: {} }]) {
     assert.equal(projectBattlegroundBuildsPublic(bad, 'strategies'), null, JSON.stringify(bad));
-  }
-});
-
-test('the page parser copies only the whitelisted fields, caps the list and drops odd values', () => {
-  const projected = projectBattlegroundBuildsPublic(buildSourcePayload('firestone'), 'strategies')!;
-  const dirty = structuredClone(projected) as typeof projected & Record<string, unknown>;
-  dirty.ranges = { TOP_1_PERCENT: { avgPlacement: 2.1357 } };
-  dirty.builds.forEach((item, index) => Object.assign(item, {
-    games: 7771771, firstPlace: '33.33330', popularity_top_4: 44.4444, trinkets: [{ name: 'SENTINEL_TRINKET_0' }], avgPlacement: index ? item.avgPlacement : 12,
-  }));
-  const parsed = parsePublicBattlegroundBuilds(dirty, 'strategies')!;
-  assert.equal(parsed.builds.length, BUILD_COUNT);
-  assert.deepEqual(Object.keys(parsed.builds[0]).sort(), ['additionalCards', 'archetype', 'avgPlacement', 'coreCards', 'description', 'difficulty',
-    'key', 'popularity', 'tier', 'title']);
-  assert.equal(parsed.builds[0].avgPlacement, null, 'a place outside 1..8 is dropped');
-  assert.deepEqual(leaks(JSON.stringify(parsed)).filter(value => value !== '3.7777'), []);
-  assert.equal(parsePublicBattlegroundBuilds(projected, 'compositions'), null, 'the list must match');
-  for (const bad of [null, [], 'x', {}, { list: 'strategies', builds: [] }, { list: 'strategies', builds: [{ key: 'a', title: 'A', tier: 'S', coreCards: [] }] }]) {
-    assert.equal(parsePublicBattlegroundBuilds(bad, 'strategies'), null, JSON.stringify(bad));
-  }
-});
-
-test('the JSON-LD of both pages names the closed part, has an ItemList equal to the list and no closed value', async () => {
-  for (const [path, list] of [['/battlegrounds/tier-list', 'compositions'], ['/battlegrounds/strategies', 'strategies']] as const) {
-    const builds = projectBattlegroundBuildsPublic(buildSourcePayload(sourceOf(list)), list)!;
-    const items = builds.builds.map(item => ({ name: item.title, url: `https://hearthpulse.net${path}/#build-${item.key}` }));
-    const graph = (await seoStructuredDataGraph(path, { dateModified: builds.updatedAt, items }))!['@graph'];
-    const dataset = graph.find(node => node['@type'] === 'Dataset')!;
-    assert.equal(dataset.isAccessibleForFree, false, path);
-    assert.deepEqual(dataset.hasPart, { '@type': 'WebPageElement', isAccessibleForFree: false, cssSelector: '.paywalled-builds' });
-    assert.equal('license' in dataset, false);
-    assert.equal('creator' in dataset, false);
-    const itemList = graph.find(node => node['@type'] === 'ItemList') as { numberOfItems: number; itemListElement: Array<{ name: string; url: string }> };
-    assert.equal(itemList.numberOfItems, BUILD_COUNT);
-    assert.deepEqual(itemList.itemListElement.map(({ name, url }) => ({ name, url })), items);
-    assert.deepEqual(leaks(JSON.stringify(graph)), [], `${path} JSON-LD`);
   }
 });
 
@@ -260,7 +222,6 @@ test('a list made before the current patch (most builds use retired minions) is 
   const stale = await serve(new Set(cardIds(buildSourcePayload('hsreplay'))));
   const open = await (await fetch(`${stale.origin}/api/bg/tier-lists/public?list=compositions`)).json();
   assert.equal(open.outdated, true);
-  assert.equal(parsePublicBattlegroundBuilds(open, 'compositions')?.outdated, true, 'the page keeps the mark');
   assert.deepEqual(leaks(JSON.stringify(open)), []);
   const guarded = await (await fetch(`${stale.origin}/api/bg/tier-lists?list=strategies&source=hsreplay`)).json();
   assert.equal(guarded.outdated, true, 'the subscriber list carries the same mark');
@@ -270,6 +231,5 @@ test('a list made before the current patch (most builds use retired minions) is 
   const current = await (await fetch(`${fresh.origin}/api/bg/tier-lists/public?list=compositions`)).json();
   assert.equal('outdated' in current, false, 'a list of current minions has no mark');
   assert.equal('outdated' in await (await fetch(`${fresh.origin}/api/bg/tier-lists?list=strategies&source=hsreplay`)).json(), false);
-  assert.equal(parsePublicBattlegroundBuilds(current, 'compositions')?.outdated, undefined);
   await close(fresh.server);
 });

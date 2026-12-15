@@ -19,19 +19,10 @@ test('Next preserves administrator API access and anonymous archetype summaries 
     const context = await browser.createBrowserContext();
     const [name, value] = runtime.cookie.split('=');
     for (const [path, api, protectedRead = true] of [
-      ['/classes/', '/api/winrates'],
-      ['/tierlist/', '/api/tierlist'],
-      ['/legendaries/', '/api/legendaries'],
       ['/standard/matchups/', '/api/standard/matchups'],
       ['/standard/meta/', '/api/standard-meta'],
       ['/standard/archetypes/', '/api/constructed-archetypes', false],
       ['/guides-archive/', '/api/guides-archive'],
-      ['/heroes/', '/api/bg/heroes'],
-      ['/library/', '/api/bg/library/meta'],
-      ['/library/minions/', '/api/bg/library/meta'],
-      ['/library/anomalies/', '/api/bg/library/extra/anomaly'],
-      ['/library/archive/spells/', '/api/bg/library/meta'],
-      ['/library/archive/trinkets/', '/api/bg/library/extra/trinket'],
     ]) {
       const page = await context.newPage();
       await page.setCookie({ name, value, url: runtime.origin });

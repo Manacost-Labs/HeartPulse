@@ -7,15 +7,9 @@ import test from 'node:test';
 import express from 'express';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startNextServer } from '../scripts/lib/next-server.mjs';
-import { createBattlegroundHeroRankingRouter } from '../server/battlegroundHeroRankingRoutes.ts';
-import { createTierlistRouter } from '../server/tierlistRoutes.ts';
-import { createWinrateRouter } from '../server/winrateRoutes.ts';
-import { buildHeroCatalog, closedValues as closedHeroValues } from './helpers/battlegroundHeroesFixture.ts';
-import { buildClassesFixture, closedValues as closedClassValues } from './helpers/classesTeaserFixture.ts';
 import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
-import { buildTierlistFixture, closedValues as closedTierlistValues } from './helpers/tierlistPublicFixture.ts';
 
-// The mode hubs /standard/, /arena/, /battlegrounds/ and /wild/ as a visitor and a
+// The mode hubs /standard/ and /wild/ as a visitor and a
 // crawler get them: one H1 for the mode, the canonical address, indexable, no
 // prose for robots in <main> (owner rule, #538: a one-line lead, then data rows
 // and links), a link to every
@@ -31,22 +25,12 @@ const HUBS = [
   {
     path: '/standard/', heading: 'Стандарт Hearthstone: колоды, мета и архетипы',
     links: ['/standard/meta/', '/standard/decks/', '/standard/archetypes/', '/standard/matchups/', '/standard/fun-decks/', '/standard/cards/',
-      '/standard/cards/standard/', '/arena/', '/battlegrounds/', '/wild/'],
-  },
-  {
-    path: '/arena/', heading: 'Арена Hearthstone: тир-лист карт и классы',
-    links: ['/tierlist/', '/classes/', '/legendaries/', '/standard/', '/battlegrounds/', '/wild/'],
-  },
-  {
-    path: '/battlegrounds/', heading: 'Поля сражений Hearthstone: герои, сборки и карты',
-    links: ['/heroes/', '/battlegrounds/tier-list/', '/battlegrounds/lobby/', '/battlegrounds/strategies/', '/library/', '/library/minions/', '/library/spells/',
-      '/library/anomalies/', '/library/dark-gifts/', '/library/quests/', '/library/rewards/', '/library/darkmoon-prizes/',
-      '/library/trinkets/', '/library/timewarped/', '/standard/', '/arena/', '/wild/'],
+      '/standard/cards/standard/', '/wild/'],
   },
   {
     path: '/wild/', heading: 'Вольный формат Hearthstone: колоды и карты',
     links: ['/standard/meta/wild/', '/standard/archetypes/wild/', '/standard/matchups/', '/standard/fun-decks/', '/standard/cards/wild/',
-      '/standard/', '/arena/', '/battlegrounds/'],
+      '/standard/'],
   },
 ];
 
@@ -138,8 +122,7 @@ const WILD = {
   coverage: { secret: 'SENTINEL_WILD_COVERAGE' },
   items: [wildRow('pirate-warrior', 'Пират Воин', 61.7, 6.5, 116383), wildRow('boarlock', 'Чернокнижник на Элвинских вепрях', 57.6, 9.5, 170577)],
 };
-const CLOSED = [...new Set([...closedClassValues(), ...closedTierlistValues(), ...closedHeroValues(),
-  'SENTINEL_META_DECK', 'SENTINEL_META_BREAKDOWN', 'SENTINEL_WILD_BUILD', 'SENTINEL_WILD_COVERAGE'])];
+const CLOSED = [...new Set(['SENTINEL_META_DECK', 'SENTINEL_META_BREAKDOWN', 'SENTINEL_WILD_BUILD', 'SENTINEL_WILD_COVERAGE'])];
 // A closed value leaks only as a whole token: short figures also occur inside chunk hashes and ids.
 const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const CLOSED_TOKENS = CLOSED.map(value => [value, new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegExp(value)}`, 'u')]);
@@ -159,22 +142,6 @@ function startLegacy(state) {
   app.get('/api/standard-meta/public', (_request, response) => (state.down ? down(response) : response.json(META)));
   app.get('/api/constructed-archetypes/teaser', (request, response) => (state.down || request.query.format !== 'wild'
     ? down(response) : response.json(WILD)));
-  app.use('/api', createWinrateRouter({
-    accessGuard: (_request, response) => { response.status(401).json({ error: 'authentication required' }); },
-    cache: new Map(), redisKey: source => `winrates:${source}`, redisGet: async () => null, redisSet: async () => undefined,
-    fetchSource: async () => { if (state.down) throw new Error('origin down'); return buildClassesFixture(); },
-    loadSnapshot: () => null, memoryTtlMs: 0, redisTtlSeconds: 60, onError: () => undefined,
-  }));
-  app.use('/api', createTierlistRouter({
-    accessGuard: (_request, response) => { response.status(403).json({ error: 'subscription required' }); },
-    cache: new Map(), resolveSource: () => 'hsreplay',
-    getData: async () => { if (state.down) throw new Error('origin down'); return { data: buildTierlistFixture(), etag: '"fixture"', cacheSource: 'origin' }; },
-    present: data => ({ ...data, classPositions: {} }), loadFallback: () => null, onError: () => undefined,
-  }));
-  app.use('/api', createBattlegroundHeroRankingRouter({
-    loadCatalog: async mode => { if (state.down) throw new Error('service down'); return buildHeroCatalog('TOP_50_PERCENT', mode); },
-    onError: () => undefined,
-  }));
   return app;
 }
 
@@ -225,8 +192,7 @@ test('with data each hub shows its open layer with the date and nothing closed; 
     };
     const html = {};
     // A row of the fixture marks the copy made from this Express (a build next to a live API may carry other data).
-    const fixtureRow = { '/standard/': ['Зоолок', 'винрейт', '61,0%'], '/arena/': ['Класс death-knight', 'винрейт', '57,3%', 'забеги', '120 011'],
-      '/battlegrounds/': ['Герой 0'], '/wild/': ['Пират Воин', 'винрейт', '61,7%', 'популярность', '6,5%', 'игры', '116 383'] };
+    const fixtureRow = { '/standard/': ['Зоолок', 'винрейт', '61,0%'], '/wild/': ['Пират Воин', 'винрейт', '61,7%', 'популярность', '6,5%', 'игры', '116 383'] };
     const holds = (block, row) => `|${block.join('|')}|`.includes(`|${row.join('|')}|`);
     for (const [path, row] of Object.entries(fixtureRow)) html[path] = await regenerated(path, block => (block ? holds(block, row) : false));
     for (const [path, rows] of Object.entries(expected)) assert.deepEqual(nowBlock(html[path]), rows, `${path} open block`);
@@ -236,31 +202,14 @@ test('with data each hub shows its open layer with the date and nothing closed; 
     // The menu links the Wild list (#543); the hub links no Wild archetype page.
     assert.doesNotMatch(html['/wild/'], /href="\/standard\/archetypes\/wild\/[a-z0-9]/, 'the hub links no Wild archetype page');
 
-    const arena = nowBlock(html['/arena/']);
-    assert.deepEqual(arena.slice(0, 10), ['Сейчас на Арене', 'Классы по проценту побед', 'Данные на', '15 ноября 2026, 20:00 МСК',
-      '· источник HSReplay', 'Класс death-knight', 'винрейт', '57,3%', 'забеги', '120 011']);
-    assert.equal(arena.filter(row => row.startsWith('Класс ')).length, 11, 'all eleven classes in order');
-    assert.ok(arena.includes('Карты с самым высоким винрейтом'), 'the best cards of the open tier list');
-    // The Battlegrounds hub: the best heroes as rows (portrait, top-4 and pick rate, the average place coloured),
-    // then the best builds (absent here: this Express has no builds) and the week's movement, locked for a guest.
-    const heroes = nowBlock(html['/battlegrounds/']);
-    assert.deepEqual(heroes.slice(0, 6), ['Сейчас на Полях сражений', 'Лучшие герои', 'Все герои',
-      'Соло, «Топ 50%» · обновлено', '18 ноября 2026, 20:01 МСК', '· HSReplay']);
-    assert.ok(holds(heroes, ['Герой 0', 'топ-4 49,4% · выбор 10,5%', 'Среднее место', '3,21']), 'a hero row with its figures');
-    assert.match(html['/battlegrounds/'], /<a href="\/heroes\/1000\/" class="bg-hero-row">/);
-    assert.match(html['/battlegrounds/'], /data-band="strong"/, 'the best quarter is coloured');
-    assert.match(html['/battlegrounds/'], /Растут и падают за неделю[\s\S]*по подписке «Алмаз»/, 'the movement is locked for a guest');
-
     for (const [path, page] of Object.entries(html)) {
       const payload = [...page.matchAll(/<script>self\.__next_f\.push\(([\s\S]*?)\)<\/script>/g)].map(match => match[1]).join('\n');
       assert.ok(payload.length > 0, `${path} carries an RSC payload, so the check below is not vacuous`);
       assert.deepEqual(closedIn(page), [], `${path} HTML and RSC payload hold no closed value`);
     }
-    assert.ok(state.reads.every(read => !read.startsWith('/api/winrates?') && !read.startsWith('/api/tierlist?')),
-      'only the open projections are read');
 
     // A robot and a guest get the same document, once regenerations started above have landed.
-    for (const path of ['/standard/', '/arena/', '/battlegrounds/', '/wild/']) {
+    for (const path of ['/standard/', '/wild/']) {
       let settled = await get(path);
       for (let attempt = 0; attempt < 40; attempt += 1) {
         await delay(250);

@@ -10,25 +10,20 @@ import { closeLocal, listenLocal } from './helpers/publicCardFixture.mjs';
 // Each route names a content marker. Data listings require an entry link;
 // compact hub pages use their breadcrumb or heading after removing related links.
 const GUEST_ROUTES = [
-  ['/', '.arena-content a[href^="/tierlist"]'],
-  ['/tierlist/', '.arena-content nav[aria-label="Breadcrumb"] a'],
-  ['/classes/', '.arena-content nav[aria-label="Breadcrumb"] a'],
-  ['/legendaries/', '.arena-content nav[aria-label="Breadcrumb"] a'],
+  ['/', '.arena-content a[href^="/standard/"]'],
+  ['/standard/matchups/', '.arena-content h1'],
   ['/standard/cards/', '.arena-content a[href^="/standard/cards/standard/"]'],
   ['/standard/cards/standard/CARD_QA_1/', '.constructed-card-detail__breadcrumb a'],
   ['/standard/archetypes/', '.arena-content a[href^="/standard/archetypes/standard/"]'],
   ['/standard/meta/', '.arena-content a[href^="/standard/archetypes/standard/"]'],
   ['/cosmetics/', '.arena-content a[href^="/cosmetics/coins"]'],
-  ['/battlegrounds/tier-list/', '.arena-content h1'],
   ['/articles/', '.arena-content a[href]'],
   ['/no-such-page/', '.arena-content a[href^="/articles"]'],
 ];
-// Battlegrounds and the guides archive list their entries only for subscribers.
+// The guides archive lists its entries only for subscribers.
 const SUBSCRIBER_ROUTES = [
-  ['/heroes/', '.arena-content a[href^="/heroes/"]'],
-  ['/library/', '.arena-content a[data-library-card-tile]'],
   ['/guides-archive/', '.arena-content a.guide-archive-card'],
-  ['/tierlist/', '.arena-content nav[aria-label="Breadcrumb"] a'],
+  ['/standard/meta/', '.arena-content a[href^="/standard/archetypes/standard/"]'],
 ];
 
 /**
@@ -126,16 +121,6 @@ test('pages link to canonical trailing-slash URLs, so a card link is fetched whe
     assert.deepEqual(found, { guest: {}, subscriber: {} },
       'page links must not point at URLs that only redirect to their trailing-slash form');
     assert.deepEqual(pageErrors, []);
-
-    // Sections without an archive expose a disabled native option. They must
-    // never link or prefetch an unavailable archive.
-    for (const section of ['dark-gifts', 'timewarped']) {
-      await subscriberPage.goto(`${runtime.origin}/library/${section}/`, { waitUntil: 'networkidle0' });
-      assert.deepEqual(await subscriberPage.$eval('.bg-library-controls select option[value="archive"]', option =>
-        ({ text: option.textContent.trim(), disabled: option.disabled })),
-      { text: 'Архив', disabled: true }, `/library/${section}/ offers no archive`);
-      assert.equal(await subscriberPage.$(`a[href^="/library/archive/${section}"]`), null);
-    }
 
     // Intent prefetch and the visit must use the same canonical card URL.
     recorder = await startNavigationRecorder(runtime.origin);

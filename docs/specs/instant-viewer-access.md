@@ -162,15 +162,22 @@ subscriber with a late subscription answer on a card page, the card catalog
 and an archetype page: no lock, paywall or subscribers' preview appears; a
 card page restored by Back shows no paid statistics until access is confirmed
 again (late or failing answers). The instant access browser tests also cover a
-late `401` about the previous session (the new session's memory stays) and a
-failed or hung check in a browser with no memory of a session (unavailable,
-never a lock), a late guest answer after another sign-in (the new tag
-stays), a subscription body that arrives after another sign-in (session
-check and sign-in: dropped), and header search with a remembered refusal and
-a late subscription answer (no lock).
-`tests/next-paywall-access-check-browser.test.mjs` checks the
-guest placeholder on the tier builder. The same browser test
-file checks a remembered refusal and a sign-in with a late subscription answer
-(no lock) and a sign-in whose subscription answer is 401 (a guest).
+late `401` about the previous session (the new session's memory stays), a
+hung check that drops the remembered viewer, a late guest answer after another
+sign-in (the new tag stays), a subscription body that arrives after another
+sign-in (session check and sign-in: dropped), and header search with a
+remembered refusal and a late subscription answer (no lock). Since Arena and
+Battlegrounds moved to hs-manacost.ru (2026-12-14) no HearthPulse page is closed
+whole: these scenarios run on `/standard/vicious-gold/`, whose read of the paid
+report (`/api/vicious-syndicate-gold`) is the sign that the page granted access.
+The whole-page gate's guest placeholder
+(`tests/next-paywall-access-check-browser.test.mjs`, the tier builder) left
+with those pages. A check that keeps failing (the session check or the
+subscription service) runs on the archetype detail page
+(`tests/next-archetype-access-unavailable-browser.test.mjs`): no subscription
+pitch in any frame, «Повторить проверку» within the deadline, no more checks
+after giving up, and the retry lets the subscriber in. The page's inline locks
+stay drawn while the check fails: they are its open layer for every viewer
+without confirmed access.
 `tests/auth-persistence-integration.test.mjs` checks on the real server that
 no session check, not even one that extends the session, writes cookies.

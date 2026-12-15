@@ -49,16 +49,16 @@ test('help center searches answers, filters topics and opens direct question lin
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'faq-search', 'clearing search keeps keyboard users in the field');
     await page.type('#faq-search', 'бусти почту');
     await page.click('.faq-page__reset');
-    await page.click('[data-faq-topic="battlegrounds"]');
-    assert.equal(await page.$$eval('.faq-page__section', sections => sections.map(el => el.id).join(',')), 'faq-battlegrounds');
+    await page.click('[data-faq-topic="standard"]');
+    assert.equal(await page.$$eval('.faq-page__section', sections => sections.map(el => el.id).join(',')), 'faq-standard');
     await page.click('[data-faq-topic="all"]');
     await page.type('#faq-search', 'неттакоговопроса123');
     await page.waitForSelector('.faq-page__empty');
     await page.click('.faq-page__empty button');
-    assert.ok((await page.$$('.faq-page__question')).length >= 45);
+    assert.ok((await page.$$('.faq-page__question')).length >= 40);
     await page.setViewport({ width: 390, height: 844 });
-    await page.select('#faq-topic', 'battlegrounds');
-    assert.equal(await page.$$eval('.faq-page__section', sections => sections.map(el => el.id).join(',')), 'faq-battlegrounds');
+    await page.select('#faq-topic', 'standard');
+    assert.equal(await page.$$eval('.faq-page__section', sections => sections.map(el => el.id).join(',')), 'faq-standard');
     assert.ok(await page.evaluate(() => document.querySelector('.faq-page__results').getBoundingClientRect().top
       - document.querySelector('#faq-search').getBoundingClientRect().bottom < 400), 'mobile results stay near the search field');
     await page.type('#faq-search', 'неттакоговопроса123');
@@ -76,7 +76,7 @@ test('help center searches answers, filters topics and opens direct question lin
     assert.deepEqual(errors, []);
     await page.setJavaScriptEnabled(false);
     await page.goto(`${runtime.origin}/faq/`, { waitUntil: 'networkidle2' });
-    assert.ok((await page.$$('.faq-page__question')).length >= 45, 'native disclosures work without JavaScript');
+    assert.ok((await page.$$('.faq-page__question')).length >= 40, 'native disclosures work without JavaScript');
     await page.click('#faq-register summary');
     assert.equal(await page.$eval('#faq-register', question => question.open), true);
   } finally {

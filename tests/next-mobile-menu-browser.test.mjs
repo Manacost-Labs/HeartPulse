@@ -191,7 +191,7 @@ test('the mobile drawer opens before hydration, animates both ways and closes as
 
     // Client navigation must release the drawer's scroll lock before Next
     // records the history entry, so Back restores the reading position.
-    await page.goto(`${gateway.origin}/classes/`, { waitUntil: 'networkidle2' });
+    await page.goto(`${gateway.origin}/faq/`, { waitUntil: 'networkidle2' });
     await page.evaluate(() => {
       document.querySelector('script[type="speculationrules"]')?.remove();
       document.body.style.setProperty('--page-scroll-lock-offset', '0px', 'important');
@@ -209,9 +209,9 @@ test('the mobile drawer opens before hydration, animates both ways and closes as
     // The drawer slides in on a transition: click once it is on screen.
     await page.waitForFunction(() => document.querySelector('#arena-mobile-menu').getBoundingClientRect().left >= 0
       && !document.querySelector('#arena-mobile-menu').getAnimations().length, { timeout: 5_000 });
-    await openModeFor(page, '#arena-mobile-menu .hp-nav-list a[href="/tierlist/"]');
-    await page.click('#arena-mobile-menu .hp-nav-list a[href="/tierlist/"]');
-    await page.waitForFunction(() => location.pathname === '/tierlist/' && document.readyState === 'complete', { timeout: 10_000 });
+    await openModeFor(page, '#arena-mobile-menu .hp-nav-list a[href="/standard/matchups/"]');
+    await page.click('#arena-mobile-menu .hp-nav-list a[href="/standard/matchups/"]');
+    await page.waitForFunction(() => location.pathname === '/standard/matchups/' && document.readyState === 'complete', { timeout: 10_000 });
     assert.equal(await page.evaluate(() => sessionStorage.getItem('left-at')), null, 'client navigation keeps the document');
     assert.deepEqual(await page.evaluate(() => ({
       position: document.body.style.position,
@@ -219,7 +219,7 @@ test('the mobile drawer opens before hydration, animates both ways and closes as
       priority: document.body.style.getPropertyPriority('--page-scroll-lock-offset'),
     })), { position: '', offset: '0px', priority: 'important' }, 'unlock restores the original inline offset');
     await page.evaluate(() => history.back());
-    await page.waitForFunction(() => location.pathname === '/classes/' && document.readyState === 'complete' && scrollY > 0,
+    await page.waitForFunction(() => location.pathname === '/faq/' && document.readyState === 'complete' && scrollY > 0,
       { timeout: 10_000 }).catch(() => {});
     assert.deepEqual(await page.evaluate(() => ({ y: Math.round(scrollY),
       type: performance.getEntriesByType('navigation')[0].type })), { y: 600, type: 'navigate' },

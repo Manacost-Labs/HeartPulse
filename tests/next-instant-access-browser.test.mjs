@@ -6,6 +6,7 @@ import { after, describe, test } from 'node:test';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startNextServer } from '../scripts/lib/next-server.mjs';
 import { closeLocal, listenLocal } from './helpers/publicCardFixture.mjs';
+import { MISTAKEN_OPEN_ANSWER as VICIOUS_GOLD_OPEN } from './fixtures/viciousGoldSentinels.mjs';
 
 // Instant access (docs/specs/instant-viewer-access.md): a browser that has
 // verified a viewer for this session shows that viewer, and the paid pages it
@@ -22,16 +23,26 @@ const FILMSTRIP_DIR = process.env.HP_FILMSTRIP_DIR || '';
 // How long a wait for a page to reach a state may take on a loaded CI runner.
 // It bounds waiting only; what each state must look like is asserted separately.
 const READY_MS = 45_000;
-// When the page first offered a retry, by its own clock (ms since it started).
-async function offeredRetryAt(page) {
-  await page.waitForFunction(() => window.__frames.some(frame => frame.unavailable), { timeout: READY_MS });
-  return page.evaluate(() => window.__frames.find(frame => frame.unavailable).at);
-}
 const PAID_PAGES = [
-  ['/battlegrounds/tier-builder/', '.arena-paid-view'],
   ['/standard/matchups/', '.standard-matchups'],
   ['/standard/vicious-gold/', '.vsgold'],
 ];
+// The page the session scenarios open. Arena and Battlegrounds, whose pages were closed whole, moved to
+// hs-manacost.ru; VS Gold is open to everyone and reads its paid report (`/api/vicious-syndicate-gold`) only for a
+// viewer whose subscription the page accepted, so that read is the signal that the page granted access.
+const SESSION_PAGE = '/standard/vicious-gold/';
+const PAID_READ = '/api/vicious-syndicate-gold';
+/** Whether the page shows the paid report (or its error state) instead of its open frame with locks. */
+async function paidShown(page) {
+  return page.evaluate(() => Boolean(document.querySelector('div.vsgold:not([data-locked]), .vsgold__state')));
+}
+async function waitForPaidRead(page) {
+  await page.waitForFunction(read => performance.getEntriesByType('resource').some(entry => new URL(entry.name).pathname === read),
+    { timeout: READY_MS }, PAID_READ);
+}
+async function waitForGuest(page) {
+  await page.waitForFunction(() => localStorage.getItem('hs_arena_verified_viewer') === 'guest', { timeout: READY_MS });
+}
 
 // Cookies choose what the API says: `reader` names the session's account
 // (`1` the subscriber, `b` another account), `plan` its subscription, `fail` a
@@ -115,8 +126,12 @@ function startGateway(nextOrigin) {
       return json({ query: 'гайд', minimumQueryLength: 2, cards: [], articles: [{ id: 'vip-guide', title: 'Гайд по мете',
         excerpt: '', tag: 'Гайд', mode: 'standard', date: '20.10.2026', url: 'https://example.test/guide', image: '', vip: true }] });
     }
-    if (reader && request.url.startsWith('/api/bg/tier-lists')) {
-      return json({ list: 'heroes', count: 0, tiers: { S: [], A: [], B: [], C: [], D: [] } });
+    // VS Gold: the open frame for everyone (a viewer the page does not grant sees it with its locks); the paid report
+    // is refused to a viewer without the plan, as the real route does, and is unavailable to the subscriber, like the
+    // other paid data below (the page then shows its error state instead of the frame).
+    if (request.url.startsWith('/api/vicious-syndicate-gold/public')) return json(VICIOUS_GOLD_OPEN);
+    if (request.url.startsWith('/api/vicious-syndicate-gold') && (!reader || cookies.plan === 'lapsed')) {
+      return json({ error: account ? 'subscription required' : 'guest' }, account ? 403 : 401);
     }
     // Other paid data is out of scope: a subscriber gets an error state, never a gate.
     if (request.url.startsWith('/api/')) return json({ error: reader ? 'unavailable' : 'guest' }, reader ? 503 : 401);
@@ -150,7 +165,9 @@ function recordFrames() {
           .some(node => node.childElementCount === 0 && /Проверяем доступ/.test(node.textContent) && visible(node))),
         viewer: text.includes('Подписчица'),
         hint: localStorage.getItem('hs_arena_viewer_hint'),
-        paid: Boolean(document.querySelector('.arena-paid-view, .standard-matchups__table, .vsgold-section, .vsgold__loading, .standard-matchups [class*="loading"], [aria-busy="true"].standard-matchups')),
+        // What only a granted viewer gets: the paid tables, or VS Gold's paid report (a `div.vsgold` without locks) or
+        // its error state. The loading skeleton of the server HTML (`section.vsgold`) is every visitor's.
+        paid: Boolean(document.querySelector('.standard-matchups__table, div.vsgold:not([data-locked]), .vsgold__state')),
       });
     }
   };
@@ -210,7 +227,7 @@ async function verifyOnce(context, origin, cookies, viewport) {
   const page = await context.newPage();
   await page.setViewport(viewport);
   await setCookies(page, origin, cookies);
-  await page.goto(`${origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => localStorage.getItem('hs_arena_viewer_hint'), { timeout: READY_MS });
   await page.close();
 }
@@ -283,7 +300,7 @@ test('a remembered subscriber sees the account and the paid pages without a gate
   });
 });
 
-test('a revoked subscription replaces the remembered paid page with the gate', async () => {
+test('a revoked subscription is remembered as a refusal', async () => {
   await withBrowser(async ({ browser, gateway }) => {
     const context = await browser.createBrowserContext();
     const viewport = viewports[0];
@@ -291,11 +308,13 @@ test('a revoked subscription replaces the remembered paid page with the gate', a
     const page = await context.newPage();
     await page.setViewport(viewport);
     await setCookies(page, gateway.origin, { plan: 'lapsed' });
-    // /standard/matchups/ and /standard/vicious-gold/ are open now and offer the subscription on a press; a closed page gates at once.
-    await page.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.arena-paywall .arena-paywall__dialog', { timeout: READY_MS });
-    assert.match(await page.$eval('.arena-paywall', node => node.textContent), /Подписка не найдена/);
-    // The next page remembers the lapsed plan: the gate, not the paid page, from the start.
+    await page.evaluateOnNewDocument(recordFrames);
+    await page.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('hs_arena_viewer_hint') ?? 'null')?.access?.hasAccess === false,
+      { timeout: READY_MS });
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)));
+    // The next page remembers the lapsed plan, and this one leaves the paid report unread.
+    assert.equal(await page.evaluate(() => document.querySelector('.vsgold')?.hasAttribute('data-locked')), true, 'the open report with its locks');
     const hint = await page.evaluate(() => JSON.parse(localStorage.getItem('hs_arena_viewer_hint')));
     assert.equal(hint.access.hasAccess, false);
     assert.deepEqual(hint.access.entitlements, {});
@@ -315,8 +334,9 @@ test('a shared device never shows the previous viewer after the session ends', a
     await page.setViewport(viewport);
     await page.deleteCookie({ name: 'reader', url: gateway.origin }, { name: 'hp_viewer', url: gateway.origin });
     await page.evaluateOnNewDocument(recordFrames);
-    await page.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.arena-paywall .arena-paywall__dialog', { timeout: READY_MS });
+    await page.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
+    await waitForGuest(page);
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)));
     const { frames, hint } = await page.evaluate(() => ({ frames: window.__frames,
       hint: localStorage.getItem('hs_arena_viewer_hint') }));
     assert.deepEqual(frames.filter(frame => frame.marked).slice(0, 1), [], 'no frame marks a remembered viewer');
@@ -328,60 +348,12 @@ test('a shared device never shows the previous viewer after the session ends', a
     const other = await context.newPage();
     await setCookies(other, gateway.origin, { hp_viewer: 'another-session-tag-02' });
     await other.evaluateOnNewDocument(recordFrames);
-    await other.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
-    await other.waitForSelector('.arena-paywall .arena-paywall__dialog', { timeout: READY_MS });
+    await other.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
+    await waitForGuest(other);
+    await other.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)));
     assert.deepEqual(await other.evaluate(() => window.__frames.filter(frame => frame.viewer).length), 0);
     await other.close();
     await context.close();
-  });
-});
-
-test('a session check that keeps failing ends in a gate that can retry', async () => {
-  await withBrowser(async ({ browser, gateway }) => {
-    // With and without this browser's own memory of a session: a failed check
-    // is unavailable either way, never a guest's lock.
-    // The variants wait out the same deadline, so they run side by side.
-    await Promise.all([['session', false, true], ['status', true, true], ['session', false, false]].map(async ([fail, expectsViewer, remembered]) => {
-      const context = await browser.createBrowserContext();
-      const page = await context.newPage();
-      await page.setViewport(viewports[1]);
-      const t = `failing-${fail}-${remembered}`;
-      await setCookies(page, gateway.origin, { reader: '1', fail, t });
-      if (remembered) await page.evaluateOnNewDocument(() => localStorage.setItem('hs_arena_auth_cookie_hint', '1'));
-      await page.evaluateOnNewDocument(recordFrames);
-      await page.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('.arena-paywall-pending', { timeout: READY_MS });
-      await page.waitForSelector('.arena-access-unavailable', { timeout: READY_MS });
-      // The page's own clock: from its start to the retry offer, within the
-      // check's 10 s deadline plus the time to load and render.
-      const elapsed = await offeredRetryAt(page);
-      assert.ok(elapsed < 20_000, `${fail}: the pending state ends within its deadline (${Math.round(elapsed)} ms)`);
-      // A failed check is neither a grant nor a refusal: a retry, never the lock or the subscription pitch.
-      assert.match(await page.$eval('.arena-access-unavailable', node => node.textContent), /Не удалось проверить доступ/, fail);
-      assert.equal(await page.$('.arena-paywall'), null, `${fail}: no lock for an unconfirmed refusal`);
-      assert.deepEqual(await page.evaluate(() => window.__frames.filter(frame => frame.gate).length), 0, `${fail}: no lock frame`);
-      const retry = await page.$$eval('.arena-access-unavailable button', buttons => buttons.map(button => button.textContent));
-      assert.ok(retry.includes('Повторить проверку'), `${fail}: ${retry}`);
-      const header = await page.evaluate(() => document.body.textContent.includes('Подписчица'));
-      assert.equal(header, expectsViewer, `${fail}: header shows the confirmed account only`);
-      // Bounded: no endless polling once the gate is shown.
-      const counted = () => gateway.requests.filter(request => request.t === t
-        && request.url === (fail === 'session' ? '/api/auth/me' : '/api/subscription/status')).length;
-      // A request sent just before the page gave up can reach the gateway a
-      // little later on a busy runner; count from after that, then make sure
-      // nothing new comes for longer than the longest retry delay (3 s).
-      await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 1_000)));
-      const checks = counted();
-      await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 3_500)));
-      assert.equal(counted(), checks, `${fail}: no more checks after giving up`);
-      assert.ok(checks <= 10, `${fail}: ${checks} checks`);
-      // The retry action runs the check again; a recovered server lets the subscriber in.
-      await page.deleteCookie({ name: 'fail', url: gateway.origin });
-      await page.click('.arena-access-unavailable button');
-      await page.waitForSelector('.arena-paid-view', { timeout: READY_MS });
-      await page.close();
-      await context.close();
-    }));
   });
 });
 
@@ -393,13 +365,14 @@ test('a late answer about the previous session is never shown or remembered for 
     const page = await context.newPage();
     await page.setViewport(viewport);
     await page.evaluateOnNewDocument(recordFrames);
-    await page.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
     // Another tab signs in as another account while this page's session
     // check (sent with the subscriber's session) is still on its way.
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 500)));
     await setCookies(page, gateway.origin, { reader: 'b', hp_viewer: 'another-session-tag-02' });
     await page.waitForFunction(() => document.body.textContent.includes('Другая Читательница'), { timeout: READY_MS });
-    await page.waitForSelector('.arena-paywall .arena-paywall__dialog', { timeout: READY_MS });
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('hs_arena_viewer_hint') ?? 'null')?.user?.id === 'instant-other',
+      { timeout: READY_MS });
     const { frames, hint } = await page.evaluate(() => ({ frames: window.__frames,
       hint: JSON.parse(localStorage.getItem('hs_arena_viewer_hint') ?? 'null') }));
     const crossed = frames.map(frame => JSON.parse(frame.hint ?? 'null'))
@@ -413,21 +386,6 @@ test('a late answer about the previous session is never shown or remembered for 
   });
 });
 
-test('a session check whose answer never finishes ends at its deadline without a lock, with no memory of the session', async () => {
-  await withBrowser(async ({ browser, gateway }) => {
-    const context = await browser.createBrowserContext();
-    const page = await context.newPage();
-    await page.setViewport(viewports[0]);
-    await setCookies(page, gateway.origin, { reader: '1', fail: 'hang' });
-    await page.evaluateOnNewDocument(recordFrames);
-    await page.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.arena-access-unavailable', { timeout: READY_MS });
-    assert.ok(await offeredRetryAt(page) < 20_000, 'the hung check ends within its deadline');
-    assert.deepEqual(await page.evaluate(() => window.__frames.filter(frame => frame.gate).length), 0, 'never the lock');
-    await context.close();
-  });
-});
-
 test('a session check whose answer never finishes ends at its deadline and drops the remembered viewer', async () => {
   await withBrowser(async ({ browser, gateway }) => {
     const context = await browser.createBrowserContext();
@@ -437,14 +395,14 @@ test('a session check whose answer never finishes ends at its deadline and drops
     await page.setViewport(viewport);
     await setCookies(page, gateway.origin, { fail: 'hang' });
     await page.evaluateOnNewDocument(recordFrames);
-    await page.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.arena-access-unavailable', { timeout: READY_MS });
-    const elapsed = await offeredRetryAt(page);
+    await page.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__frames.some(frame => frame.viewer), { timeout: READY_MS });
+    await page.waitForFunction(() => !document.body.textContent.includes('Подписчица'), { timeout: READY_MS });
+    const elapsed = await page.evaluate(() => performance.now());
     assert.ok(elapsed < 20_000, `the hung check ends within its deadline (${Math.round(elapsed)} ms)`);
-    assert.match(await page.$eval('.arena-access-unavailable', node => node.textContent), /Не удалось проверить доступ/);
     assert.deepEqual(await page.evaluate(() => window.__frames.filter(frame => frame.gate).length), 0, 'never the lock');
-    const state = await page.evaluate(() => ({ viewer: document.body.textContent.includes('Подписчица'),
-      paid: Boolean(document.querySelector('.arena-paid-view')), shownEarlier: window.__frames.some(frame => frame.viewer) }));
+    const state = { ...await page.evaluate(() => ({ viewer: document.body.textContent.includes('Подписчица'),
+      shownEarlier: window.__frames.some(frame => frame.viewer) })), paid: await paidShown(page) };
     assert.deepEqual(state, { viewer: false, paid: false, shownEarlier: true },
       'the remembered viewer shows at first, and goes when the check cannot confirm it');
     await page.close();
@@ -462,12 +420,12 @@ test('a late answer that put back the old session tag is dropped once another ta
     await first.setViewport(viewport);
     await setCookies(first, gateway.origin, { reader: '1' });
     await first.evaluateOnNewDocument(recordFrames);
-    await first.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+    await first.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
     // Meanwhile tab 2 signs in as another account and confirms it.
     const second = await context.newPage();
     await second.setViewport(viewport);
     await setCookies(second, gateway.origin, { reader: 'b', hp_viewer: TAGS.b });
-    await second.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+    await second.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
     await second.waitForFunction(() => document.body.textContent.includes('Другая Читательница'), { timeout: READY_MS });
     // Tab 1's late answer arrives and puts the subscriber's tag back; the
     // visitor returns to tab 1 (a background tab may defer its rendering).
@@ -491,14 +449,12 @@ test('a session that ends between the session and subscription answers leaves a 
     const page = await context.newPage();
     await page.setViewport(viewport);
     await setCookies(page, gateway.origin, { fail: 'status401' });
-    await page.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => localStorage.getItem('hs_arena_verified_viewer') === 'guest', { timeout: READY_MS });
-    await page.waitForSelector('.arena-paywall .arena-paywall__dialog', { timeout: READY_MS });
+    await page.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
+    await waitForGuest(page);
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)));
-    const state = await page.evaluate(() => ({ viewer: document.body.textContent.includes('Подписчица'),
-      paid: Boolean(document.querySelector('.arena-paid-view')),
+    const state = { ...await page.evaluate(() => ({ viewer: document.body.textContent.includes('Подписчица'),
       hint: localStorage.getItem('hs_arena_viewer_hint'), record: localStorage.getItem('hs_arena_verified_viewer'),
-      session: localStorage.getItem('hs_arena_auth_cookie_hint') }));
+      session: localStorage.getItem('hs_arena_auth_cookie_hint') })), paid: await paidShown(page) };
     assert.deepEqual(state, { viewer: false, paid: false, hint: null, record: 'guest', session: null });
     await context.close();
   });
@@ -515,8 +471,8 @@ test('a remembered refusal stays pending until the server confirms it', async ()
     await page.setViewport(viewport);
     await setCookies(page, gateway.origin, { plan: 'active', statusdelay: '1' });
     await page.evaluateOnNewDocument(recordFrames);
-    await page.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('.arena-paid-view', { timeout: READY_MS });
+    await page.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
+    await waitForPaidRead(page);
     const frames = await page.evaluate(() => window.__frames);
     assert.deepEqual(frames.filter(frame => frame.gate || frame.preview).slice(0, 1), [], 'no lock before the server refuses');
     assert.ok(frames.some(frame => frame.viewer), 'the account shows meanwhile');
@@ -574,11 +530,11 @@ test('a sign-in whose subscription answers late shows no lock on the next paid p
     await page.setViewport(viewports[0]);
     await page.evaluateOnNewDocument(recordFrames);
     await signIn(page, gateway.origin, 'statusdelay');
-    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/battlegrounds/tier-builder/"]');
-    await page.waitForFunction(() => document.querySelector('.arena-sidebar .hp-nav-list a[href="/battlegrounds/tier-builder/"]')?.getClientRects().length > 0);
+    await openModeFor(page, '.arena-sidebar .hp-nav-list a[href="/standard/vicious-gold/"]');
+    await page.waitForFunction(() => document.querySelector('.arena-sidebar .hp-nav-list a[href="/standard/vicious-gold/"]')?.getClientRects().length > 0);
     await page.evaluate(() => { window.__frames.length = 0; });
-    await page.click('.arena-sidebar .hp-nav-list a[href="/battlegrounds/tier-builder/"]');
-    await page.waitForSelector('.arena-paid-view', { timeout: READY_MS });
+    await page.click('.arena-sidebar .hp-nav-list a[href="/standard/vicious-gold/"]');
+    await waitForPaidRead(page);
     const frames = await page.evaluate(() => window.__frames);
     assert.deepEqual(frames.filter(frame => frame.gate || frame.preview).slice(0, 1), [], 'no lock before the subscription answers');
     await context.close();
@@ -611,14 +567,14 @@ test('a late 401 about the previous session leaves the new session\'s memory alo
     const first = await context.newPage();
     await first.setViewport(viewport);
     await setCookies(first, gateway.origin, { reader: '1', hp_viewer: TAG, fail: 'late401' });
-    await first.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+    await first.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
     await first.waitForFunction(() => performance.getEntriesByType('resource')
       .some(entry => entry.name.endsWith('/api/auth/me')), { timeout: READY_MS });
     const second = await context.newPage();
     await second.setViewport(viewport);
     await second.deleteCookie({ name: 'fail', url: gateway.origin });
     await setCookies(second, gateway.origin, { reader: 'b', hp_viewer: TAGS.b });
-    await second.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+    await second.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
     await second.waitForFunction(() => JSON.parse(localStorage.getItem('hs_arena_viewer_hint') ?? 'null')?.user.id === 'instant-other',
       { timeout: READY_MS });
     const before = await second.evaluate(() => ({ ...localStorage }));
@@ -643,13 +599,13 @@ test('a late guest answer does not take the new session\'s tag away', async () =
     const first = await context.newPage();
     await first.setViewport(viewport);
     await setCookies(first, gateway.origin, { hp_viewer: 'ended-session-tag-0001', guestdelay: '1' });
-    await first.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+    await first.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
     // Meanwhile tab 2 signs in as another account.
     const second = await context.newPage();
     await second.setViewport(viewport);
     await second.deleteCookie({ name: 'guestdelay', url: gateway.origin });
     await setCookies(second, gateway.origin, { reader: 'b', hp_viewer: TAGS.b });
-    await second.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+    await second.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
     await second.waitForFunction(() => document.body.textContent.includes('Другая Читательница'), { timeout: READY_MS });
     await first.bringToFront();
     await first.waitForFunction(() => document.body.textContent.includes('Другая Читательница'), { timeout: READY_MS });
@@ -678,7 +634,7 @@ for (const path of ['session check', 'sign-in']) {
         await signIn(first, gateway.origin, held);
       } else {
         await setCookies(first, gateway.origin, { reader: '1', hp_viewer: TAG, bodydelay: held, t: held });
-        await first.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+        await first.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
       }
       const statusAsked = () => gateway.requests.some(request => request.t === held && request.url === '/api/subscription/status');
       for (const started = Date.now(); !statusAsked(); await new Promise(resolve => setTimeout(resolve, 50))) {
@@ -689,7 +645,7 @@ for (const path of ['session check', 'sign-in']) {
       await second.setViewport(viewport);
       await second.deleteCookie({ name: 'bodydelay', url: gateway.origin });
       await setCookies(second, gateway.origin, { reader: 'b', hp_viewer: TAGS.b });
-      await second.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+      await second.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
       await second.waitForFunction(() => document.body.textContent.includes('Другая Читательница'), { timeout: READY_MS });
       assert.equal(gateway.holdsBody(held), true, 'the subscriber\'s body is still on its way');
       gateway.releaseBody(held);
@@ -697,8 +653,8 @@ for (const path of ['session check', 'sign-in']) {
       await first.bringToFront();
       await first.waitForFunction(() => document.body.textContent.includes('Другая Читательница'), { timeout: READY_MS });
       await first.evaluate(() => new Promise(resolve => setTimeout(resolve, 1_000)));
-      const state = await first.evaluate(() => ({ paid: Boolean(document.querySelector('.arena-paid-view')),
-        hint: JSON.parse(localStorage.getItem('hs_arena_viewer_hint') ?? 'null') }));
+      const state = { paid: await paidShown(first),
+        hint: await first.evaluate(() => JSON.parse(localStorage.getItem('hs_arena_viewer_hint') ?? 'null')) };
       assert.equal(state.paid, false, `${path}: the subscriber's grants never reach the other account`);
       assert.equal(state.hint?.user.id ?? 'instant-other', 'instant-other');
       assert.equal(state.hint?.access.hasAccess ?? false, false);
@@ -715,7 +671,7 @@ test('search shows no subscription lock while a remembered refusal is unconfirme
     const page = await context.newPage();
     await page.setViewport(viewport);
     await setCookies(page, gateway.origin, { plan: 'active', statusdelay: '1' });
-    await page.goto(`${gateway.origin}/battlegrounds/tier-builder/`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${gateway.origin}${SESSION_PAGE}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.global-search__input', { timeout: READY_MS });
     // Typing reaches the search only once React has hydrated the input.
     await page.waitForFunction(() => Object.keys(document.querySelector('.global-search__input'))
@@ -738,7 +694,7 @@ test('search shows no subscription lock while a remembered refusal is unconfirme
       assert.ok(attempt < 2, 'search shows the article');
     }
     // Through the late subscription answer, which grants the article.
-    await page.waitForSelector('.arena-paid-view', { timeout: READY_MS });
+    await waitForPaidRead(page);
     assert.equal(await page.evaluate(() => window.__searchLocks.filter(Boolean).length), 0, 'no lock before the server refuses');
     await context.close();
   });

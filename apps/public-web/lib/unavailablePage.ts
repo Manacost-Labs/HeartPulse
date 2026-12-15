@@ -19,8 +19,6 @@ const MENU_BLOCKS: readonly { groups: readonly (NavigationGroupId | 'wild')[]; t
   { groups: ['home'] },
   { groups: ['standard'], title: 'Стандарт' },
   { groups: ['wild'], title: NAVIGATION_MODES.find(mode => mode.id === 'wild')?.label },
-  { groups: ['arena'], title: 'Арена' },
-  { groups: ['battlegrounds'], title: 'Поля сражений' },
   { groups: ['community'], title: 'Сообщество' },
 ];
 
@@ -34,9 +32,9 @@ const UNAVAILABLE_PAGE_NAVIGATION: readonly Section[] = MENU_BLOCKS.map(block =>
 }));
 
 const WAYS: readonly (Link & { hint: string })[] = [
-  { label: 'Тир-лист Арены', path: '/tierlist/', hint: 'Оценки карт для каждого класса' },
   { label: 'Мета', path: '/standard/meta/', hint: 'Сильные колоды традиционного режима' },
-  { label: 'Поля сражений', path: '/heroes/', hint: 'Герои, библиотека и тир-лист' },
+  { label: 'Карты', path: '/standard/cards/', hint: 'Статистика и история изменений карт' },
+  { label: 'Подборка', path: '/articles/', hint: 'Гайды и новости сообщества' },
 ];
 
 const TELEGRAM = 'https://t.me/manacost_ru';

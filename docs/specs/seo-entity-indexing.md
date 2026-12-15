@@ -1,5 +1,16 @@
 # SEO entity indexing: cards, library and tier-list discovery
 
+> **Arena and Battlegrounds moved to hs-manacost.ru (2026-12-14).** The pages
+> `/tierlist/`, `/tierlist/<class>/`, `/classes/`, `/legendaries/`, `/arena/`,
+> `/heroes/`, `/heroes/<dbfId>/`, `/library/…` and `/battlegrounds/…` are no
+> longer rendered here: each answers one permanent redirect to its page on
+> hs-manacost.ru (`docs/specs/external-page-redirects.md`), and the
+> Battlegrounds minion, spell and hero sitemap segments are gone. The sections
+> below that describe those pages (the Battlegrounds segments, «Arena pages: no
+> explanation text», «Tier-list class pages», the Arena and Battlegrounds
+> thresholds) are kept as the record of how they worked; the Standard and Wild
+> cards, archetypes, decks and meta reports are current.
+
 ## Objective
 
 Make every existing, useful HearthPulse entity page discoverable through a
@@ -459,10 +470,10 @@ list on the open pool with every card of one class in the server HTML.
   Тир-лист › <класс>», a `CollectionPage` and a `Dataset` of the class with
   the sources, measures and closed part (`.paywalled-tierlist`) of the
   `/tierlist/` Dataset, no figures.
-- The old class view `/tierlist/?class=<id>` (slash or not) is one 301 to the
-  class page with the other query keys kept: `$arena_tierlist_class_target`
-  in `deploy/nginx/arena-seo-map.conf` (`any` → `neutral`; `__all__`, empty or
-  unknown values stay on `/tierlist/`).
+- The old class view `/tierlist/?class=<id>` (slash or not) was one 301 to the
+  class page; since the move it is one 301 to the class page on hs-manacost.ru
+  (`tierListTarget` in `apps/public-web/externalRedirects.mjs`, `any` →
+  `neutral`; empty or unknown values open the card tier list).
 - Title and description come from the registry record through
   `seoRegistryMetadata` (`apps/public-web/lib/tierlistClassSeo.ts` picks the
   data values and holds the class names of the breadcrumb):

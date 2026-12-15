@@ -46,8 +46,6 @@ test('static root is assembled from public assets and SEO registries', () => {
       `${routeInventory.canonicalOrigin}/sitemaps/static.xml`,
       `${routeInventory.canonicalOrigin}/sitemaps/standard-cards.xml`,
       `${routeInventory.canonicalOrigin}/sitemaps/wild-cards.xml`,
-      `${routeInventory.canonicalOrigin}/sitemaps/battleground-minions.xml`,
-      `${routeInventory.canonicalOrigin}/sitemaps/battleground-heroes.xml`,
       `${routeInventory.canonicalOrigin}/sitemaps/cosmetics.xml`,
       `${routeInventory.canonicalOrigin}/sitemaps/guides-archive.xml`,
       `${routeInventory.canonicalOrigin}/sitemaps/archetypes.xml`,
@@ -65,12 +63,8 @@ test('static root is assembled from public assets and SEO registries', () => {
       .sort();
     assert.deepEqual(actualUrls, expectedUrls, 'sitemap URLs must exactly match indexable registry pages');
     assert.equal(new Set(actualUrls).size, actualUrls.length, 'sitemap URLs must be unique');
-    // The tier list and its class pages (#668), the neutral cards' page included.
-    assert.deepEqual(actualUrls.filter(url => url.startsWith(`${routeInventory.canonicalOrigin}/tierlist/`)), [
-      '/tierlist/', '/tierlist/death-knight/', '/tierlist/demon-hunter/', '/tierlist/druid/', '/tierlist/hunter/', '/tierlist/mage/',
-      '/tierlist/neutral/', '/tierlist/paladin/', '/tierlist/priest/', '/tierlist/rogue/', '/tierlist/shaman/', '/tierlist/warlock/',
-      '/tierlist/warrior/',
-    ].map(path => `https://hearthpulse.net${path}`));
+    // The Arena and Battlegrounds pages moved to hs-manacost.ru: none of them stays in the sitemap.
+    assert.deepEqual(actualUrls.filter(url => /^https:\/\/hearthpulse\.net\/(?:arena|battlegrounds|classes|heroes|legendaries|library|tierlist)\//.test(url)), []);
     assert.doesNotMatch(staticSitemap, /[?&#](?:preview|page|sort)=/i, 'sitemap must not contain query URLs');
     assert.doesNotMatch(staticSitemap, new RegExp(`${routeInventory.canonicalOrigin.replaceAll('.', '\\.')}/(?:admin|404)/`),
       'private and error documents must stay out of the sitemap');
@@ -107,11 +101,6 @@ const LLMS_SECTIONS = [
   { urls: ['/standard/vicious-gold/'], sources: ['Vicious Syndicate'], update: 'каждые 2 часа', open: true, paid: true },
   { urls: ['/standard/fun-decks/'], sources: ['HSGuru'], update: 'каждые 2 часа', open: true, paid: true },
   { urls: ['/standard/cards/', '/standard/cards/standard/', '/standard/cards/wild/'], sources: ['HSReplay'], open: true, paid: true },
-  { urls: ['/classes/'], sources: ['HSReplay', 'Firestone'], update: 'автоматическое, частота зависит от источника', open: false, paid: true },
-  { urls: ['/tierlist/'], sources: ['HSReplay', 'HearthArena', 'Firestone'], update: 'автоматическое, частота зависит от источника', open: false, paid: true },
-  { urls: ['/legendaries/'], sources: ['HSReplay', 'Firestone'], update: 'автоматическое, частота зависит от источника', open: false, paid: true },
-  { urls: ['/battlegrounds/tier-list/', '/battlegrounds/strategies/'], sources: ['HSReplay', 'Firestone'], update: 'раз в сутки', open: false, paid: true },
-  { urls: ['/heroes/', '/library/'], sources: ['HSReplay', 'Firestone'], open: true, paid: true },
   { urls: ['/faq/'], sources: [], open: true, paid: false },
   { urls: ['/articles/'], sources: [], open: true, paid: false },
   { urls: ['/developers/api/'], sources: [], open: true, paid: false },
@@ -143,7 +132,7 @@ test('llms.txt tells a crawler what each section offers, from where, and what ne
     const sitemapSegments = locations(readFileSync(join(outDir, 'sitemap.xml'), 'utf8'));
     const cardFormatListings = ['/standard/cards/standard', '/standard/cards/wild'];
     const links = [...llms.matchAll(/https:\/\/hearthpulse\.net\/[^\s)]*/g)].map(match => match[0]);
-    assert.ok(links.length > 20, 'llms.txt links to the sections');
+    assert.ok(links.length > 10, 'llms.txt links to the sections');
     for (const link of links) {
       assert.ok(link.startsWith(`${origin}/`), `${link} must use the canonical origin`);
       if (link.endsWith('.xml')) {
@@ -170,8 +159,8 @@ test('llms.txt tells a crawler what each section offers, from where, and what ne
       assert.equal(/открыт|без подписки/i.test(entry), section.open, `${section.urls[0]}: free access mention`);
     }
 
-    // Each paid mode names the Boosty level that opens it, not one level for all.
-    for (const level of ['«Алмаз»', '«Любитель Арены»', '«Таверна Боба»']) {
+    // The paid mode names the Boosty level that opens it.
+    for (const level of ['«Алмаз»']) {
       assert.ok(llms.includes(level), `llms.txt must name the subscription level ${level}`);
     }
 

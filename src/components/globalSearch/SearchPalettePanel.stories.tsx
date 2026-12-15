@@ -6,7 +6,7 @@ import { SearchPalettePanel } from './SearchPalettePanel';
 import { paletteGroups, type PaletteEntry, type SearchArchetype, type SearchArticle, type SearchCard } from './searchPaletteModel';
 
 const recent: PaletteEntry[] = [
-  { kind: 'page', id: 'page:tierlist', label: 'Тир-лист', meta: 'Арена', path: '/tierlist/' },
+  { kind: 'page', id: 'page:matchups', label: 'Матчапы', meta: 'Стандарт', path: '/standard/matchups/' },
   { kind: 'archetype', id: 'archetype:standard:summoner-mage', label: 'Манашторм Маг', meta: 'Стандарт', path: '/standard/archetypes/standard/summoner-mage/', classKey: 'mage' },
 ];
 const archetypes: SearchArchetype[] = [

@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import { join } from 'node:path';
-import test, { after, before, describe, it } from 'node:test';
+import test, { describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { startNextServer } from '../scripts/lib/next-server.mjs';
 import { CONTROL_WARRIOR_DECK_CODE, metaExternalRoutes } from './helpers/browserMetaFixture.mjs';
@@ -107,25 +107,25 @@ describe('search console ownership codes come from config/search-verification.js
 test('registry pages render canonical, robots, share metadata and JSON-LD from the SEO registries', async () => {
   const runtime = await startPublicCardPilot({ pagesEnabled: true, galleryEnabled: true });
   try {
-    const legendaries = await head(runtime.nextOrigin, '/legendaries/');
-    assert.match(legendaries, /<link rel="canonical" href="https:\/\/hearthpulse\.net\/legendaries\/"\/>/);
-    assert.ok(legendaries.includes(INDEXABLE_ROBOTS), 'registry pages keep the preview directives');
-    assert.match(legendaries, /<meta property="og:url" content="https:\/\/hearthpulse\.net\/legendaries\/"\/>/);
-    assert.match(legendaries, /<meta property="og:image:alt" content="HearthPulse — легендарки Арены"\/>/);
-    assert.match(legendaries, /<meta name="twitter:card" content="summary_large_image"\/>/);
-    // Arena pages share the Arena preview; the version query makes messengers refetch a re-render.
-    const arenaImage = 'https:\\/\\/hearthpulse\\.net\\/assets\\/og\\/hearthpulse-arena\\.png\\?v=\\d{8}';
-    assert.match(legendaries, new RegExp(`<meta property="og:image" content="${arenaImage}"/>`));
-    assert.match(legendaries, /<meta property="og:image:width" content="1200"\/>/);
-    assert.match(legendaries, /<meta property="og:image:height" content="630"\/>/);
-    assert.match(legendaries, new RegExp(`<meta name="twitter:image" content="${arenaImage}"/>`));
+    const leaderboards = await head(runtime.nextOrigin, '/leaderboards/');
+    assert.match(leaderboards, /<link rel="canonical" href="https:\/\/hearthpulse\.net\/leaderboards\/"\/>/);
+    assert.ok(leaderboards.includes(INDEXABLE_ROBOTS), 'registry pages keep the preview directives');
+    assert.match(leaderboards, /<meta property="og:url" content="https:\/\/hearthpulse\.net\/leaderboards\/"\/>/);
+    assert.match(leaderboards, /<meta property="og:image:alt" content="HearthPulse — таблицы лидеров Hearthstone"\/>/);
+    assert.match(leaderboards, /<meta name="twitter:card" content="summary_large_image"\/>/);
+    // A section shares its own preview; the version query makes messengers refetch a re-render.
+    const sectionImage = 'https:\\/\\/hearthpulse\\.net\\/assets\\/og\\/hearthpulse-leaderboards\\.png\\?v=\\d{8}';
+    assert.match(leaderboards, new RegExp(`<meta property="og:image" content="${sectionImage}"/>`));
+    assert.match(leaderboards, /<meta property="og:image:width" content="1200"\/>/);
+    assert.match(leaderboards, /<meta property="og:image:height" content="630"\/>/);
+    assert.match(leaderboards, new RegExp(`<meta name="twitter:image" content="${sectionImage}"/>`));
 
     const home = await head(runtime.nextOrigin, '/');
     assert.match(home, /<link rel="canonical" href="https:\/\/hearthpulse\.net\/"\/>/);
     assert.match(home, /<meta property="og:image" content="https:\/\/hearthpulse\.net\/assets\/og\/hearthpulse-default\.png\?v=\d{8}"\/>/);
 
     for (const path of ['/faq/', '/developers/api/', '/gallery/', '/standard/cards/standard/',
-      '/standard/cards/standard/CARD_QA_0002/', '/library/', '/cosmetics/']) {
+      '/standard/cards/standard/CARD_QA_0002/', '/cosmetics/']) {
       assert.ok((await head(runtime.nextOrigin, path)).includes(INDEXABLE_ROBOTS), `${path} robots`);
     }
 
@@ -136,10 +136,9 @@ test('registry pages render canonical, robots, share metadata and JSON-LD from t
       assert.equal(response.status, 200, path);
       const types = nodes.map(node => node['@type']);
       const html = await response.text();
-      // A listing may add its ItemList, and a library listing the Dataset of its open statistics; every other node is the
-      // registry's, behind the one organization.
+      // A listing may add its ItemList; every other node is the registry's, behind the one organization.
       assert.deepEqual(jsonLdGraph(html)?.['@graph'].map(node => node['@type'])
-        .filter(type => type !== 'ItemList' && !(type === 'Dataset' && path.startsWith('/library'))),
+        .filter(type => type !== 'ItemList'),
         ['Organization', ...types], `${path} JSON-LD`);
     }
 
@@ -326,9 +325,6 @@ test('every SEO registry page takes its title, description and share metadata fr
   const registryTexts = new Map();
   try {
     for (const page of REGISTRY_PAGES) {
-      // The class pages of the tier list (#668) title themselves with the date of the pool this runtime reads today;
-      // their registry texts, robots, canonical and share tags are checked on a fixed clock in next-tierlist-class-pages.
-      if (page.policyRouteId === 'tierlist-class') continue;
       const response = await fetch(`${runtime.nextOrigin}${page.url}`, { redirect: 'manual' });
       assert.equal(response.status, 200, page.path);
       const html = await response.text();
@@ -340,14 +336,6 @@ test('every SEO registry page takes its title, description and share metadata fr
       });
       assert.equal((html.match(/<h1[\s>]/g) ?? []).length, 1, `${page.path} must render exactly one H1`);
       registryHeadings.set(page.path, visibleText(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)[1]).replace(/\s+/g, ' ').trim());
-      // The two Battlegrounds pages answer different queries and point at each other from the banner, in the server HTML.
-      const sibling = { '/heroes': ['/battlegrounds/tier-list/', 'Тир-лист'], '/battlegrounds/tier-list': ['/heroes/', 'Герои Полей сражений'] }[page.path];
-      if (sibling) {
-        const afterHeading = html.slice(html.indexOf('</h1>'), html.indexOf('</h1>') + 1500);
-        const link = [...afterHeading.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].find(([, href]) => href === sibling[0]);
-        assert.ok(link, `${page.path} links to ${sibling[0]} from its banner`);
-        assert.ok(link[2].includes(sibling[1]), `${page.path} link text ${link[2]}`);
-      }
       if (!page.sitemap) {
         // Outside the sitemap means noindex; the inventory decides whether links are followed.
         const robots = INVENTORY_ROUTES.find(route => route.id === page.policyRouteId)?.indexPolicy === 'noindex-follow'
@@ -364,10 +352,8 @@ test('every SEO registry page takes its title, description and share metadata fr
         continue;
       }
       const canonical = `https://hearthpulse.net${page.url}`;
-      // The strategies page is rendered per request: with no list from Express (as in CI) it is not indexed, with one it is.
       const indexable = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
-      const stranded = page.path === '/battlegrounds/strategies' && /<meta name="robots" content="noindex, follow"/.test(html);
-      assertOnce(html, /<meta name="robots" content="([^"]*)"/g, stranded ? 'noindex, follow' : indexable, `${page.path} robots`);
+      assertOnce(html, /<meta name="robots" content="([^"]*)"/g, indexable, `${page.path} robots`);
       assertOnce(html, /<link rel="canonical" href="([^"]*)"/g, canonical, `${page.path} canonical`);
       assertOnce(html, /<meta property="og:title" content="([^"]*)"/g, page.title, `${page.path} og:title`);
       assertOnce(html, /<meta property="og:description" content="([^"]*)"/g, page.description, `${page.path} og:description`);
@@ -385,12 +371,6 @@ test('every SEO registry page takes its title, description and share metadata fr
       '/': 'Мета Hearthstone на сегодня',
       '/standard/meta': 'Мета Hearthstone: колоды и винрейты',
       '/standard/meta/wild': 'Мета Вольного формата Hearthstone',
-      '/classes': 'Винрейт классов на Арене',
-      '/tierlist': 'Тир-лист карт Арены Hearthstone',
-      '/legendaries': 'Легендарки Арены Hearthstone',
-      '/heroes': 'Герои Полей сражений',
-      '/battlegrounds/tier-list': 'Тир-лист Полей сражений',
-      '/battlegrounds/strategies': 'Конструктор стратегий Полей сражений',
       '/cosmetics': 'Косметика Hearthstone',
     })) assert.equal(registryHeadings.get(path), heading, `${path} H1`);
 
@@ -408,10 +388,6 @@ test('every SEO registry page takes its title, description and share metadata fr
       for (const [path, texts] of registryTexts) byText.set(texts[kind], [...(byText.get(texts[kind]) ?? []), path]);
       assert.deepEqual([...byText].filter(([, paths]) => paths.length > 1), [], `pages with the same ${kind}`);
     }
-    // Two queries, two pages: the tier list of compositions never targets the hero query.
-    const tierList = registryTexts.get('/battlegrounds/tier-list');
-    assert.doesNotMatch(`${tierList.title} ${tierList.description} ${registryHeadings.get('/battlegrounds/tier-list')}`, /геро/i);
-    assert.ok(registryTexts.get('/heroes').title.startsWith('Тир-лист героев Полей сражений'), 'the hero page owns the hero query');
 
     const shareAlt = async path => (await head(runtime.nextOrigin, path)).match(/<meta property="og:image:alt" content="([^"]*)"/)?.[1];
     assert.notEqual(await shareAlt('/cosmetics/'), await shareAlt('/cosmetics/heroes/'),
@@ -792,11 +768,11 @@ test('the catalog dataset is dated by the catalog and the page asks the API once
   });
 });
 
-test('statistics pages without a public date carry no date, and the tier-list contents lists are gone', { timeout: 180_000 }, async () => {
+test('statistics pages without a public date carry no date', { timeout: 180_000 }, async () => {
   const runtime = await startPublicCardPilot({ pagesEnabled: true, galleryEnabled: true });
   try {
     const graphOf = async path => jsonLdGraph(await (await fetch(`${runtime.nextOrigin}${path}`)).text())['@graph'];
-    for (const path of ['/standard/vicious-gold/', '/classes/', '/tierlist/']) {
+    for (const path of ['/standard/vicious-gold/']) {
       const graph = await graphOf(path);
       assert.deepEqual(graph[0], ORGANIZATION, `${path} defines the organization`);
       const dataset = nodeOfType(graph, 'Dataset');
@@ -805,12 +781,6 @@ test('statistics pages without a public date carry no date, and the tier-list co
       assert.equal('license' in dataset, false, `${path} license`);
       assert.deepEqual(dataset.publisher, { '@id': 'https://hearthpulse.net/#org' }, `${path} publisher`);
       assert.doesNotMatch(JSON.stringify(graph), /dateModified|temporalCoverage|P7D|gameMode|\{\{/, `${path} has no invented date or window`);
-    }
-    assert.equal(nodeOfType(await graphOf('/classes/'), 'Dataset').description.includes('11'), false);
-    for (const path of ['/tierlist/', '/legendaries/', '/battlegrounds/tier-list/']) {
-      const graph = await graphOf(path);
-      assert.equal(graph.some(node => node['@type'] === 'ItemList'), false, `${path} has no contents list`);
-      assert.doesNotMatch(JSON.stringify(graph), /numberOfItems/, `${path} hard-codes no size`);
     }
   } finally {
     await runtime.close();
@@ -1161,56 +1131,5 @@ test('archetype pages: only a strong archetype is indexable (Wild from 5000 game
     await next.close();
     express.closeAllConnections();
     await new Promise(resolve => express.close(resolve));
-  }
-});
-
-// ── Closed Arena pages: markup without an explanation block (E22 D1) ──
-// A guest gets the page frame and a paywall. The pages end with their data: no «О странице»
-// block, no FAQ, no chart disclosure, and no structured data that describes text the page lacks.
-
-// A promise of how often the data changes: the scraper's schedule is not the refresh rate of what the page shows.
-const FIGURE_OR_FREQUENCY = /\d|%|каждые\s+\S+\s+час|раз\s+в\s+(?:сутки|день|час|неделю)|ежедневн|ежечасн|несколько\s+раз/iu;
-const ARENA_PAGES = [
-  { path: '/tierlist/', title: `Тир-лист Арены Hearthstone (хс), ${YEAR} | HearthPulse`, sources: ['HSReplay', 'HearthArena', 'Firestone'], dataset: true },
-  { path: '/classes/', title: `Лучшие классы Арены Hearthstone, ${YEAR} | HearthPulse`, sources: ['HSReplay', 'Firestone'], dataset: true },
-  { path: '/legendaries/', title: `Легендарки Арены Hearthstone, ${YEAR} | HearthPulse`, sources: ['HSReplay', 'Firestone'], dataset: true },
-];
-
-describe('a closed Arena page ends with its data: no explanation block, a paywall for a guest, a dataset that claims no frequency', { timeout: 180_000 }, () => {
-  let runtime;
-  before(async () => { runtime = await startPublicCardPilot({ pagesEnabled: true, galleryEnabled: true }); });
-  after(async () => { await runtime?.close(); });
-
-  for (const page of ARENA_PAGES) {
-    it(page.path, async () => {
-      const response = await fetch(`${runtime.nextOrigin}${page.path}`);
-      assert.equal(response.status, 200, page.path);
-      const html = await response.text();
-
-      assertOnce(html, /<title>([^<]*)<\/title>/g, page.title, `${page.path} title`);
-      const description = decoded(html.match(/<meta name="description" content="([^"]*)"/)[1]);
-      assert.ok(description.length <= 160, `${page.path} description is ${description.length} characters`);
-      assert.ok(description.includes('Hearthstone'), `${page.path} description names the game`);
-
-      // The page ends with its data: no explanation block, no chart disclosure, no FAQ markup.
-      const text = visibleText(html);
-      assert.doesNotMatch(html, /О странице|График классов/, `${page.path} prints no explanation block`);
-      assert.doesNotMatch(text, /О странице|График классов и скачивание/, `${page.path} shows no explanation block`);
-      assert.ok(!jsonLdGraph(html)['@graph'].some(node => node['@type'] === 'FAQPage'), `${page.path} has no FAQ markup`);
-      assert.match(html, /<h1[ >]/, `${page.path} keeps its H1`);
-      // Legendaries print the closed cells only with a snapshot, which this runtime has none of.
-      if (page.path !== '/legendaries/') assert.match(html, /class="paywalled-(?:classes|tierlist)"/, `${page.path} keeps the closed part the paywall covers`);
-
-      // The dataset in the markup states no figure or frequency.
-      const dataset = jsonLdGraph(html)['@graph'].find(node => node['@type'] === 'Dataset');
-      assert.equal(Boolean(dataset), page.dataset, `${page.path} dataset`);
-      if (dataset) {
-        assert.equal(dataset.isAccessibleForFree, false, `${page.path} dataset is for subscribers`);
-        for (const source of page.sources) assert.ok(dataset.description.includes(source), `${page.path} dataset names ${source}`);
-        assert.doesNotMatch(dataset.description, FIGURE_OR_FREQUENCY, `${page.path} dataset states no figure or frequency`);
-      }
-      // The snippet promises no frequency either (the classes description counts the classes, which is not statistics).
-      assert.doesNotMatch(description.replace('всех 11 классов', ''), FIGURE_OR_FREQUENCY, `${page.path} description states no figure or frequency`);
-    });
   }
 });

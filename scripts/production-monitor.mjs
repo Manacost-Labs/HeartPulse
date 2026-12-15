@@ -14,7 +14,7 @@ export const EXPECTED_STATIC_SITEMAP_URL_COUNT = Object.values(publicSeoRegistry
   .filter(page => page?.sitemap === true)
   .length;
 const DEFAULT_BASE_URL = 'https://hearthpulse.net';
-const DEFAULT_ROUTES = ['/', '/classes/', '/battlegrounds/tier-list/'];
+const DEFAULT_ROUTES = ['/', '/standard/meta/', '/standard/matchups/'];
 const REQUIRED_DATASETS = [
   'winrates',
   'tierlist',
@@ -101,24 +101,6 @@ const ENTITY_SITEMAP_SEGMENTS = [
     pathPattern: /^\/standard\/cards\/wild\/(?:[A-Za-z0-9_]{2,80}|blizzard%3A[1-9][0-9]{0,18})\/$/,
     identityFromPath: pathname => decodeURIComponent(pathname.split('/').filter(Boolean).at(-1)),
     identityFragment: 'card',
-  },
-  {
-    key: 'battlegroundMinions',
-    path: '/sitemaps/battleground-minions.xml',
-    label: 'battleground minion sitemap',
-    minimumUrls: 500,
-    pathPattern: /^\/library\/minions\/[^/]+-\d+\/$/,
-    identityFromPath: pathname => pathname.match(/-(\d+)\/$/)?.[1],
-    identityFragment: 'card',
-  },
-  {
-    key: 'battlegroundHeroes',
-    path: '/sitemaps/battleground-heroes.xml',
-    label: 'battleground hero sitemap',
-    minimumUrls: 80,
-    pathPattern: /^\/heroes\/\d+\/$/,
-    identityFromPath: pathname => pathname.split('/').filter(Boolean).at(-1),
-    identityFragment: 'hero',
   },
   // Editorial detail pages: a sample must be an indexable canonical page, but
   // these pages carry no card-style JSON-LD identifier (identityFragment null).

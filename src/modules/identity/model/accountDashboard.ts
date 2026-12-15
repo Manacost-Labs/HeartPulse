@@ -11,8 +11,8 @@ export type AccountAccessTile = {
 
 // Declaration order is the order on the page.
 const ACCESS_SECTIONS: Record<SubscriptionEntitlementKey, Omit<AccountAccessTile, 'key' | 'unlocked'>> = {
-  arena: { title: 'Арена', description: 'Тир-лист, классы, легендарки', href: '/tierlist/' },
-  battlegrounds: { title: 'Поля сражений', description: 'Герои, библиотека, тир-лист', href: '/heroes/' },
+  arena: { title: 'Арена', description: 'Тир-лист, классы, легендарки — на hs-manacost.ru', href: 'https://hs-manacost.ru/arena/' },
+  battlegrounds: { title: 'Поля сражений', description: 'Герои, библиотека, стратегии — на hs-manacost.ru', href: 'https://hs-manacost.ru/battlegrounds/' },
   standard: { title: 'Стандарт', description: 'Мета, матчапы, архетипы', href: '/standard/meta/' },
   contests: { title: 'Конкурсы', description: 'Участие и призы', href: '/contests/' },
   guidesArchive: { title: 'Архив гайдов', description: 'Гайды прошлых сезонов', href: '/guides-archive/' },

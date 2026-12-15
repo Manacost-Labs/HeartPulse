@@ -20,18 +20,18 @@ function captureNavigation(run: () => void): string[] {
 }
 
 test('navigate loads the target as a full document', () => {
-  assert.deepEqual(captureNavigation(() => navigate('/library/?kind=minions')), ['/library/?kind=minions']);
+  assert.deepEqual(captureNavigation(() => navigate('/standard/cards/?format=wild')), ['/standard/cards/?format=wild']);
 });
 
 test('navigate requests the canonical trailing-slash URL instead of its redirect', () => {
   assert.deepEqual(captureNavigation(() => {
-    navigate('/tierlist');
+    navigate('/standard/matchups');
     navigate('/standard/cards/standard/BE_013?from=meta#stats');
-  }), ['/tierlist/', '/standard/cards/standard/BE_013/?from=meta#stats']);
+  }), ['/standard/matchups/', '/standard/cards/standard/BE_013/?from=meta#stats']);
 });
 
 test('canonicalPagePath leaves the root, queries, files, APIs and other origins unchanged', () => {
-  for (const path of ['/', '/?login', '/faq/', '/library/?kind=minions', '/sitemap.xml',
+  for (const path of ['/', '/?login', '/faq/', '/standard/cards/?format=wild', '/sitemap.xml',
     '/api/v1/openapi.json', '/api/cards', 'https://boosty.to/kolodahearthstone', '//cdn.hearthpulse.net/a', '#main-content']) {
     assert.equal(canonicalPagePath(path), path);
   }
@@ -40,8 +40,8 @@ test('canonicalPagePath leaves the root, queries, files, APIs and other origins 
 test('navigateTab resolves primary navigation ids to their canonical paths', () => {
   assert.deepEqual(captureNavigation(() => {
     navigateTab('home');
-    navigateTab('tierlist');
-  }), ['/', '/tierlist/']);
+    navigateTab('standard-matchups');
+  }), ['/', '/standard/matchups/']);
 });
 
 test('an unknown navigation id fails loudly instead of doing nothing', () => {
@@ -53,10 +53,10 @@ test('mounted client navigation preserves canonical URLs without loading a docum
   const dispose = installClientNavigation(path => visited.push(path));
   try {
     assert.deepEqual(captureNavigation(() => {
-      navigate('/tierlist');
-      navigateTab('winrates');
+      navigate('/standard/matchups');
+      navigateTab('standard-meta');
     }), []);
-    assert.deepEqual(visited, ['/tierlist/', '/classes/']);
+    assert.deepEqual(visited, ['/standard/matchups/', '/standard/meta/']);
     assert.deepEqual(captureNavigation(() => {
       navigate('/admin/');
       navigate('https://boosty.to/kolodahearthstone');
@@ -77,8 +77,8 @@ test('an obsolete adapter cleanup cannot remove the active router', () => {
 });
 
 test('only same-origin public Next pages are eligible for client navigation', () => {
-  const base = 'https://hearthpulse.net/classes/';
-  for (const path of ['/faq', '/?login', '/standard/cards/standard/BE_013/', '/library/minions/brann-602/']) {
+  const base = 'https://hearthpulse.net/standard/meta/';
+  for (const path of ['/faq', '/?login', '/standard/cards/standard/BE_013/', '/standard/archetypes/standard/control-priest/']) {
     assert.equal(clientPagePath(path, base), canonicalPagePath(path));
   }
   for (const path of ['/api/cards', '/identity/google', '/admin/', '/r/owner/', '/favicon.ico',
@@ -97,13 +97,13 @@ test('repeated route intent reuses its prefetch until Next invalidates it', () =
   });
   prepare('/faq/');
   prepare('/faq/');
-  prepare('/tierlist/');
-  assert.deepEqual(calls, ['/faq/', '/tierlist/']);
+  prepare('/standard/matchups/');
+  assert.deepEqual(calls, ['/faq/', '/standard/matchups/']);
   invalidate.get('/faq/')?.();
-  assert.deepEqual(calls, ['/faq/', '/tierlist/'], 'invalidation must not start background polling');
+  assert.deepEqual(calls, ['/faq/', '/standard/matchups/'], 'invalidation must not start background polling');
   prepare('/faq/');
-  prepare('/tierlist/');
-  assert.deepEqual(calls, ['/faq/', '/tierlist/', '/faq/']);
+  prepare('/standard/matchups/');
+  assert.deepEqual(calls, ['/faq/', '/standard/matchups/', '/faq/']);
 });
 
 test('failed speculative preparation neither interrupts interaction nor prevents retry', () => {
@@ -211,14 +211,14 @@ test('visible links are prepared once each, only while the network allows it', (
       return { observe: target => observed.add(target), unobserve: target => observed.delete(target), disconnect: () => observed.clear() };
     });
   const link = (href: string | null) => ({ getAttribute: () => href }) as unknown as HTMLAnchorElement;
-  const [menu, other, native, offline] = [link('/tierlist/'), link('/classes/'), link(null), link('/heroes/')];
+  const [menu, other, native, offline] = [link('/standard/matchups/'), link('/standard/meta/'), link(null), link('/gallery/')];
   viewport.scan([menu, other, native, offline]);
   viewport.scan([menu]);
   assert.equal(observed.size, 4, 'a rescan does not observe a link twice');
   callback([{ isIntersecting: false, target: other }, { isIntersecting: true, target: menu }, { isIntersecting: true, target: native }]);
   allowed = false;
   callback([{ isIntersecting: true, target: offline }]);
-  assert.deepEqual(calls, ['/tierlist/']);
+  assert.deepEqual(calls, ['/standard/matchups/']);
   assert.deepEqual([...observed], [other], 'a link stops being observed once it was visible');
   viewport.dispose();
   assert.equal(observed.size, 0);
@@ -235,10 +235,10 @@ test('complete page responses on their way are joined by path; partial prefetche
     const responses = observeRouteResponses(target);
     const page = target.fetch('/standard/cards/?_rsc=a', { headers: { RSC: '1' } });
     void target.fetch('/standard/cards/standard/?class=mage&_rsc=d', { headers: { RSC: '1' } });
-    void target.fetch('/tierlist/?_rsc=b', { headers: { RSC: '1', 'Next-Router-Prefetch': '1', 'Next-Router-Segment-Prefetch': '/_tree' } });
+    void target.fetch('/standard/matchups/?_rsc=b', { headers: { RSC: '1', 'Next-Router-Prefetch': '1', 'Next-Router-Segment-Prefetch': '/_tree' } });
     void target.fetch('/articles/?_rsc=c', { headers: { RSC: '1', 'Next-Router-Prefetch': '1' } });
     void target.fetch('/api/auth/me/');
-    assert.equal(responses.pending('/tierlist/'), null, 'the router already joins segment prefetches');
+    assert.equal(responses.pending('/standard/matchups/'), null, 'the router already joins segment prefetches');
     assert.equal(responses.pending('/articles/'), null, 'a partial prefetch is not the page');
     assert.ok(responses.pending('/standard/cards/standard/?class=mage'), 'the query is part of the page');
     assert.equal(responses.pending('/standard/cards/standard/'), null, 'another query is another page');
@@ -267,7 +267,7 @@ test('openPage uses the installed router and falls back to document navigation',
   const again = installPageNavigator(path => routed.push(path));
   openPage('/?login');
   dispose();
-  openPage('/tierlist/');
+  openPage('/standard/matchups/');
   again();
-  assert.deepEqual(routed, ['/?login', '/tierlist/'], 'an older cleanup does not detach the newer navigator');
+  assert.deepEqual(routed, ['/?login', '/standard/matchups/'], 'an older cleanup does not detach the newer navigator');
 });

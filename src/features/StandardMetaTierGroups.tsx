@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { TierBadge } from '../modules/arenaTierList/public';
+import { TierBadge } from '../shared/ui/TierBadge';
 import { canonicalPagePath } from '../app/routing/canonicalPagePath';
 import type { StandardMetaItem } from '../../shared/standardMetaContract';
 import { standardMetaClassIcon } from './standardMetaClassModel';

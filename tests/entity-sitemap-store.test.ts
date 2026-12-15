@@ -121,16 +121,16 @@ try {
   rmSync(directory, { recursive: true, force: true });
 }
 
-// The minion segment is filtered by the indexing rule: a list that shrinks to 1072 of 1302 is a change of the data, published;
+// The archetype segment is filtered by the indexing rule: a list that shrinks to 1072 of 1302 is a change of the data, published;
 // the minimum of 500 stays the guard. Other segments keep the 90% collapse guard.
 {
-  const dir = mkdtempSync(join(tmpdir(), 'minion-sitemap-shrink-'));
+  const dir = mkdtempSync(join(tmpdir(), 'archetype-sitemap-shrink-'));
   try {
     const entries = (count: number) => Array.from({ length: count }, (_value, index) => ({
-      key: String(100000 + index), location: `https://hearthpulse.net/library/minions/m-${100000 + index}/`, semanticHash: 'b'.repeat(64),
+      key: `a-${index}`, location: `https://hearthpulse.net/standard/archetypes/standard/a-${index}/`, semanticHash: 'b'.repeat(64),
     }));
     const options = { directory: dir, canonicalOrigin: 'https://hearthpulse.net', now: () => Date.UTC(2026, 10, 20), minimumEntryCount: 500 };
-    const minions = new SemanticSitemapStore({ ...options, filename: 'minions.json', segment: 'battleground-minions' });
+    const minions = new SemanticSitemapStore({ ...options, filename: 'archetypes.json', segment: 'archetypes' });
     minions.publish(entries(1302));
     assert.equal(minions.publish(entries(1072)).entryCount, 1072, 'a filtered list may shrink');
     assert.throws(() => minions.publish(entries(499)), /minimum|below|small/i, 'below the minimum is still rejected');
@@ -146,46 +146,6 @@ try {
 }
 
 console.log('entity sitemap semantic LKG store contracts passed');
-
-const heroDirectory = mkdtempSync(join(tmpdir(), 'arena-hero-sitemap-store-'));
-try {
-  const heroStore = new SemanticSitemapStore({
-    directory: heroDirectory,
-    segment: 'battleground-heroes',
-    now: () => Date.parse('2026-09-03T08:00:00.000Z'),
-  });
-  const heroes = heroStore.publish([{
-    key: '132608',
-    location: 'https://hearthpulse.net/heroes/132608/',
-    semanticHash: 'a'.repeat(64),
-  }]);
-  assert.equal(heroes.segment, 'battleground-heroes');
-  assert.equal(existsSync(join(heroDirectory, 'seo-battleground-heroes-sitemap-v1.json')), true);
-  assert.equal(existsSync(join(heroDirectory, 'seo-battleground-heroes-sitemap-v1.lkg.json')), true);
-  assert.throws(() => heroStore.publish([{
-    key: '132608',
-    location: 'https://hearthpulse.net/library/minions/not-a-hero-132608/',
-    semanticHash: 'b'.repeat(64),
-  }]), /canonical location/i);
-} finally {
-  rmSync(heroDirectory, { recursive: true, force: true });
-}
-
-const minionDirectory = mkdtempSync(join(tmpdir(), 'arena-minion-sitemap-store-'));
-try {
-  const minionStore = new SemanticSitemapStore({
-    directory: minionDirectory,
-    segment: 'battleground-minions',
-  });
-  const minions = minionStore.publish([{
-    key: '98582',
-    location: 'https://hearthpulse.net/library/minions/%D0%B1%D0%B0%D1%8E%D0%B1%D0%BE%D1%82-98582/',
-    semanticHash: 'c'.repeat(64),
-  }]);
-  assert.equal(minions.segment, 'battleground-minions');
-} finally {
-  rmSync(minionDirectory, { recursive: true, force: true });
-}
 
 // Archetypes: the catalog's own data date dates a change, and the segment's size follows the period.
 const archetypeEntry = (slug: string, hash: string, dataDate?: string): SitemapSemanticEntry => ({

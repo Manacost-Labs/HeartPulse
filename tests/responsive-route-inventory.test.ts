@@ -230,8 +230,6 @@ for (const fixtureId of [
   'standard-card-detail',
   'standard-meta-anonymous',
   'standard-meta-subscriber',
-  'arena-tierlist-subscriber',
-  'bg-library-detail',
   'admin-denied',
   'admin-parser-admin',
 ]) {

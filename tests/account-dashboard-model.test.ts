@@ -39,7 +39,7 @@ test('access tiles follow the entitlement order and link to canonical section UR
     'arena', 'battlegrounds', 'standard', 'contests', 'guidesArchive', 'arenaArticles', 'battlegroundsArticles',
   ]);
   assert.deepEqual(tiles.filter(tile => tile.unlocked).map(tile => tile.key), ['arena', 'standard']);
-  for (const tile of tiles) assert.match(tile.href, /^\/[a-z-]+(?:\/[a-z-]+)*\/$/, `${tile.key} links to a canonical page`);
+  for (const tile of tiles) assert.match(tile.href, /^(?:https:\/\/hs-manacost\.ru)?\/[a-z-]+(?:\/[a-z-]+)*\/$/, `${tile.key} links to a canonical page`);
 });
 
 test('without an entitlement map every section follows the general access flag', () => {
@@ -131,7 +131,7 @@ test('contextual account help links resolve to unique published questions', () =
   const ids = HELP_SECTIONS.flatMap(section => section.items.map(item => item.id));
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ['newsletter', 'telegram-link', 'access-missing', 'public-profile']) assert.ok(ids.includes(id));
-  assert.ok(ids.length >= 45);
+  assert.ok(ids.length >= 40);
 });
 
 test('help search accepts Russian provider names, ё and whitespace-separated terms', () => {

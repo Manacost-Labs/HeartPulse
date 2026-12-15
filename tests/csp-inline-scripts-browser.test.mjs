@@ -6,9 +6,9 @@ import { registeredInlineScriptHashes } from '../apps/public-web/contentSecurity
 import { isFrameworkScript, startCspEnforcingProxy } from './helpers/cspEnforcingProxy.mjs';
 
 // The pages of #686: home, meta, an archetype, a card, Vicious Syndicate Gold,
-// fun decks (with a kept deck view) and the Battlegrounds tier list.
+// and fun decks (with a kept deck view); the Battlegrounds tier list moved to hs-manacost.ru.
 const PAGES = ['/', '/standard/meta/', '/standard/archetypes/standard/qa-evenlock/', '/standard/cards/standard/CARD_QA_1/',
-  '/standard/vicious-gold/', '/standard/fun-decks/', '/battlegrounds/tier-list/'];
+  '/standard/vicious-gold/', '/standard/fun-decks/'];
 const VIEWER_TAG = 'QaViewerSessionTag0001';
 
 let runtime;

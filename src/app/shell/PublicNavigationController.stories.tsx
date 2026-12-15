@@ -50,9 +50,9 @@ export const Mobile: Story = {
     if (!drawer || !panel) throw new Error('Mode switch is missing in the drawer');
     await userEvent.click(panel.querySelector('summary') as HTMLElement);
     await expect(panel.open).toBe(true);
-    await userEvent.click(panel.querySelector('[data-mode-card][data-mode="arena"]') as HTMLElement);
+    await userEvent.click(panel.querySelector('[data-mode-card][data-mode="community"]') as HTMLElement);
     await expect(canvas.getByRole('button', { name: 'Открыть меню' })).toHaveAttribute('aria-expanded', 'false');
-    await expect(args.navigate).toHaveBeenCalledWith('/classes');
+    await expect(args.navigate).toHaveBeenCalledWith('/articles');
     await expect(canvas.getByRole('heading', { name: 'Другая страница' })).toBeVisible();
   },
 };

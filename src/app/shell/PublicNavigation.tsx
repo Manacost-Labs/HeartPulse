@@ -7,7 +7,6 @@ import type { ReactNode, RefObject } from 'react';
 import { BarChart3, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import {
   ADMIN_TABS,
-  BATTLEGROUNDS_TABS,
   HOME_TABS,
   STANDARD_TABS,
   WILD_TABS,
@@ -30,7 +29,6 @@ export type PublicNavigationProps = {
   /** Desktop rail of icons with tooltips instead of the full sidebar. */
   compact: boolean;
   badges: NavigationBadges;
-  visibleArenaTabs: readonly NavigationRoute[];
   visibleCommunityTabs: readonly NavigationRoute[];
   appIsContestAdmin: boolean;
   wantsLogin: boolean;
@@ -52,12 +50,12 @@ export type PublicNavigationProps = {
   onToggleCompact: () => void;
 };
 
-type TreeProps = Pick<PublicNavigationProps, 'activeTab' | 'activeItem' | 'pageMode' | 'appIsContestAdmin' | 'badges' | 'mode' | 'onNavigate' | 'visibleArenaTabs' | 'visibleCommunityTabs'> & {
+type TreeProps = Pick<PublicNavigationProps, 'activeTab' | 'activeItem' | 'pageMode' | 'appIsContestAdmin' | 'badges' | 'mode' | 'onNavigate' | 'visibleCommunityTabs'> & {
   variant: 'mobile' | 'sidebar';
 };
 
 /** The mode switch and «Главная» stay above the list, in that order; the list scrolls on a low window while the switch's panel opens beside it. */
-function NavigationTree({ variant, activeTab, activeItem, pageMode: namedMode, appIsContestAdmin, badges, mode, onNavigate, visibleArenaTabs, visibleCommunityTabs }: TreeProps) {
+function NavigationTree({ variant, activeTab, activeItem, pageMode: namedMode, appIsContestAdmin, badges, mode, onNavigate, visibleCommunityTabs }: TreeProps) {
   const linkProps = { activeItem: activeItem === undefined ? activeTab : activeItem, variant, badges, onNavigate };
   const pageMode = pageModeOf({ pageMode: namedMode, activeTab }) ?? null;
   return <>
@@ -67,7 +65,7 @@ function NavigationTree({ variant, activeTab, activeItem, pageMode: namedMode, a
     </div>
     <div className="hp-nav-scroll">
       <NavigationModeLists {...linkProps} pageMode={pageMode}
-        routesOf={{ standard: STANDARD_TABS, wild: WILD_TABS, arena: visibleArenaTabs, battlegrounds: BATTLEGROUNDS_TABS, community: visibleCommunityTabs }} />
+        routesOf={{ standard: STANDARD_TABS, wild: WILD_TABS, community: visibleCommunityTabs }} />
       {appIsContestAdmin && <div className="hp-nav-admin">
         <NavigationRouteLinks routes={ADMIN_TABS} {...linkProps} />
       </div>}

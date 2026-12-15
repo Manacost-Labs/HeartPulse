@@ -1,0 +1,25 @@
+/* The tier mark is an <img> of /tier-marks/; its side comes from the width and height attributes, so rows never shift as it loads. */
+.arena-tier-badge {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* A tier with no painted mark (a reader's own name): a neutral plate of the same size, in the page's ink. */
+.arena-tier-badge--text {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  box-sizing: border-box;
+  border: 2px solid #8a6b3f;
+  border-radius: 12px;
+  color: #3d2a1e;
+  background: #ecd9ac;
+  font: 800 15px/1 var(--font-body, 'Inter', sans-serif);
+  overflow: hidden;
+}
+
+.arena-tier-badge--text[data-size='32'] { width: 32px; height: 32px; border-radius: 8px; font-size: 12px; }
+.arena-tier-badge--text[data-size='72'] { width: 72px; height: 72px; border-radius: 16px; font-size: 20px; }
