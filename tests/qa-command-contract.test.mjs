@@ -124,8 +124,8 @@ assert.ok(
 );
 assert.ok(
   browserQa.includes("const expectedFooterColumns = profileId === 'medium' ? 2 : 1;")
-    && browserQa.includes('chrome.footerLinks.length === 16'),
-  'responsive QA must model the four-section footer (mode hubs first) and legal links at every mobile profile',
+    && browserQa.includes('chrome.footerLinks.length === 13'),
+  'responsive QA must model the four-section footer (the two mode hubs first) and legal links at every mobile profile',
 );
 assert.ok(
   browserQa.includes("'/developers/api/'")

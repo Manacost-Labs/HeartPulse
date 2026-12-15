@@ -170,8 +170,14 @@ remembered refusal and a late subscription answer (no lock). Since Arena and
 Battlegrounds moved to hs-manacost.ru (2026-12-14) no HearthPulse page is closed
 whole: these scenarios run on `/standard/vicious-gold/`, whose read of the paid
 report (`/api/vicious-syndicate-gold`) is the sign that the page granted access.
-The whole-page gate's retry after a failed check and its guest placeholder
+The whole-page gate's guest placeholder
 (`tests/next-paywall-access-check-browser.test.mjs`, the tier builder) left
-with those pages.
+with those pages. A check that keeps failing (the session check or the
+subscription service) runs on the archetype detail page
+(`tests/next-archetype-access-unavailable-browser.test.mjs`): no subscription
+pitch in any frame, «Повторить проверку» within the deadline, no more checks
+after giving up, and the retry lets the subscriber in. The page's inline locks
+stay drawn while the check fails: they are its open layer for every viewer
+without confirmed access.
 `tests/auth-persistence-integration.test.mjs` checks on the real server that
 no session check, not even one that extends the session, writes cookies.

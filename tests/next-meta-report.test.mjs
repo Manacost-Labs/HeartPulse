@@ -26,6 +26,9 @@ const lead = html => {
   return plain(html.slice(html.indexOf('>', start) + 1, html.indexOf('</p>', start)));
 };
 const links = html => [...main(html).matchAll(/<a\b[^>]*href="([^"]*)"/g)].map(match => match[1]);
+// The pages a link opens on hs-manacost.ru, read from the parsed address (origin and path), never from a substring.
+const manacostPaths = hrefs => hrefs.filter(href => /^https?:\/\//.test(href)).map(href => new URL(href))
+  .filter(url => url.origin === 'https://hs-manacost.ru').map(url => url.pathname);
 // Next adds its own noindex to a 404 next to the one of the not-found page: every robots tag must say noindex.
 const noindexed = html => {
   const robots = meta(html, 'robots');
@@ -80,7 +83,10 @@ test('a report prints the snapshot with the change to the previous week of the s
     const hrefs = links(html);
     for (const href of ['/standard/archetypes/standard/zoo-warlock/', '/standard/archetypes/standard/yogg-warrior/',
       '/reports/meta/2026-11-23/', '/reports/meta/2026-12-07/', '/reports/meta/', '/standard/meta/', '/standard/matchups/',
-      'https://hs-manacost.ru/arena/class-tier-list/', 'https://hs-manacost.ru/battleground/heroes/']) assert.ok(hrefs.includes(href), `links ${href}`);
+    ]) assert.ok(hrefs.includes(href), `links ${href}`);
+    for (const path of ['/arena/class-tier-list/', '/battleground/heroes/']) {
+      assert.ok(manacostPaths(hrefs).includes(path), `links https://hs-manacost.ru${path}`);
+    }
     // Arena and Battlegrounds moved to hs-manacost.ru: no link leads to a HearthPulse page that only redirects.
     assert.deepEqual(hrefs.filter(href => /^\/(classes|heroes|tierlist|legendaries|library|battlegrounds|arena)\//.test(href)), []);
     for (const href of ['/standard/archetypes/standard/thief-priest/', '/standard/archetypes/standard/big-shaman/']) {
@@ -167,7 +173,7 @@ test('after a missed Monday the change is to the older report, not «за нед
     for (const stale of ['Рыцарь смерти', 'Мало данных', 'Лорд Джараксус', 'Изера']) {
       assert.ok(!text.includes(stale), `a stale section shows no ranking (${stale})`);
     }
-    assert.ok(!links(html).includes('https://hs-manacost.ru/battleground/heroes/'), 'a stale section has no live link');
+    assert.ok(!manacostPaths(links(html)).includes('/battleground/heroes/'), 'a stale section has no live link');
   } finally {
     await stand.close();
   }

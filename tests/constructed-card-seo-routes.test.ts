@@ -232,7 +232,10 @@ try {
   assert.match(html, /<dt>Здоровье<\/dt><dd>9<\/dd>/);
   assert.match(html, /<dt>ID карты<\/dt><dd><code>CARD_1<\/code><\/dd>/);
   // Arena moved to hs-manacost.ru: the related link leads there directly, not through the redirect.
-  assert.match(html, /href="https:\/\/hs-manacost\.ru\/arena\/card-tier-list\/">Тир-лист карт Арены<\/a>/);
+  const arenaHref = /<a href="([^"]+)">Тир-лист карт Арены<\/a>/.exec(html)?.[1];
+  assert.ok(arenaHref, 'the page links the Arena card tier list');
+  const arenaLink = new URL(arenaHref);
+  assert.deepEqual([arenaLink.origin, arenaLink.pathname], ['https://hs-manacost.ru', '/arena/card-tier-list/']);
   assert.doesNotMatch(html, /href="\/tierlist\//);
   assert.match(html, /href="\/standard\/meta\/">Мета Hearthstone<\/a>/);
   assert.match(html, /Наносит 5 урона &amp; оглушает противника\./,
