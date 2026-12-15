@@ -37,7 +37,8 @@ const ARENA_CARD_TIERS = `${MANACOST}/arena/card-tier-list/`;
 const BG_LIBRARY = `${MANACOST}/library/battlegrounds/`;
 const BG_STRATEGIES = `${MANACOST}/battleground/strategies/`;
 const BG_HEROES = `${MANACOST}/battleground/heroes/`;
-const BG_TIMEWARP = `${MANACOST}/battleground/timewarp/`;
+/** The Timewarped minions, a list of their own in the hs-manacost.ru library. */
+const BG_TIMEWARPED = `${BG_LIBRARY}timewarped-minions/`;
 /** HearthPulse's library kinds that hs-manacost.ru lists under the same slug. */
 const SHARED_BG_KINDS = /^(?:minions|spells|anomalies|quests|rewards|darkmoon-prizes|trinkets)$/;
 /** Every kind of HearthPulse's current library: the shared ones, the Dark Gifts (no page there) and the Timewarped cards (their own page there). */
@@ -48,7 +49,7 @@ const BG_ARCHIVE_KIND = SHARED_BG_KINDS;
 
 /** The list of a library kind on hs-manacost.ru; `archive` opens its archived pool. */
 function bgKindTarget(kind, archive = false) {
-  if (kind === 'timewarped') return BG_TIMEWARP;
+  if (kind === 'timewarped') return BG_TIMEWARPED;
   if (!SHARED_BG_KINDS.test(kind)) return BG_LIBRARY;
   return `${BG_LIBRARY}${kind}/${archive ? '?pool=archive' : ''}`;
 }

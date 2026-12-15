@@ -50,7 +50,7 @@ Moved pages (every target answered `200` when the batch was added):
 - `/library/<kind>/` (minions, spells, anomalies, quests, rewards,
   darkmoon-prizes, trinkets) → `/library/battlegrounds/<kind>/`
 - `/library/archive/<kind>/` → `/library/battlegrounds/<kind>/?pool=archive`
-- `/library/timewarped/` → `/battleground/timewarp/`
+- `/library/timewarped/` → `/library/battlegrounds/timewarped-minions/`
 - `/library/dark-gifts/` → `/library/battlegrounds/` (no page there)
 - `/library/[archive/]<kind>/<slug>-<dbfId>/` → the card's own page
   `/library/battlegrounds/<path>/` from

@@ -44,7 +44,7 @@ const MOVED_PAGES = [
   ['/library/trinkets', `${M}/library/battlegrounds/trinkets/`],
   // No list of Dark Gifts there: the library; the Timewarped cards have their own page.
   ['/library/dark-gifts', `${M}/library/battlegrounds/`],
-  ['/library/timewarped', `${M}/battleground/timewarp/`],
+  ['/library/timewarped', `${M}/library/battlegrounds/timewarped-minions/`],
   ['/library/archive/minions', `${M}/library/battlegrounds/minions/?pool=archive`],
   ['/library/archive/spells', `${M}/library/battlegrounds/spells/?pool=archive`],
   ['/library/archive/trinkets', `${M}/library/battlegrounds/trinkets/?pool=archive`],
@@ -56,7 +56,7 @@ const MOVED_PAGES = [
   ['/library/minions/unknown-999999999', `${M}/library/battlegrounds/minions/`],
   ['/library/archive/spells/unknown-999999999', `${M}/library/battlegrounds/spells/?pool=archive`],
   ['/library/dark-gifts/unknown-999999999', `${M}/library/battlegrounds/`],
-  ['/library/timewarped/unknown-999999999', `${M}/battleground/timewarp/`],
+  ['/library/timewarped/unknown-999999999', `${M}/library/battlegrounds/timewarped-minions/`],
   ['/standard/assemble', ASSEMBLE],
 ];
 
