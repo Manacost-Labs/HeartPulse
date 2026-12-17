@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { gzipSync } from 'node:zlib';
 import express from 'express';
-import { registerReplaySharesRateLimit } from '../server/app/registerReplayShares.js';
+import { registerReplaySharesRateLimit, REPLAY_UPLOADS_PER_HOUR } from '../server/app/registerReplayShares.js';
 import type { ApplicationAuthManager, ApplicationToken } from '../server/modules/applicationAuth/public.js';
 import {
   createReplayShareRouter,
@@ -102,7 +102,7 @@ try {
   const limitAddress = limitServer.address();
   assert.ok(limitAddress && typeof limitAddress === 'object');
   const limitBase = `http://127.0.0.1:${limitAddress.port}/api/v1`;
-  for (let i = 0; i < 20; i++) assert.equal((await fetch(`${limitBase}/tracker/replays`, { method: 'POST' })).status, 204);
+  for (let i = 0; i < REPLAY_UPLOADS_PER_HOUR; i++) assert.equal((await fetch(`${limitBase}/tracker/replays`, { method: 'POST' })).status, 204);
   assert.equal((await fetch(`${limitBase}/tracker/replays`, { method: 'POST' })).status, 429);
   // Deleting is not an upload: it works after the upload limit.
   assert.equal((await fetch(`${limitBase}/tracker/replays/abcDEF1234`, { method: 'DELETE' })).status, 204);

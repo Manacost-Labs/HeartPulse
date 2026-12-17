@@ -18,7 +18,7 @@ CASCADE`), `kind` (`constructed` | `battlegrounds`), `created_at` (epoch ms),
 out once), `game_id` (the game's tracker event id, or null; added at start to
 an older table). No IP address, device or name is stored.
 
-Limits: 200 replays per account (`REPLAY_MAX_PER_ACCOUNT`), kept 180 days
+Limits: 2000 replays per account (`REPLAY_MAX_PER_ACCOUNT`), kept 180 days
 (`REPLAY_KEEP_DAYS`): the prune runs at each upload, a minute after start and
 once a day (where `BACKGROUND_JOBS_ENABLED` is not `0`).
 
@@ -50,7 +50,7 @@ Limits: 512 KB gzip, 8 MB text, 100 000 lines, 512 characters a line.
 - `POST /api/v1/tracker/replays` — Bearer `tracker.write`; body `{"v":1,
   "hpr":"<base64 gzip>"}` → 201 `{ id, url, deleteToken, events }`. 401
   without a token, 403 without the scope, 400 not a replay or a refused line,
-  413 too large, 409 the account keeps 200, 429 more than 20 uploads an hour
+  413 too large, 409 the account keeps 2000, 429 more than 300 uploads an hour
   from one address. Optional `gameId`: the game's tracker event id (a UUID,
   otherwise 400), sent by the app only while the player sends games to the
   profile; it links the replay in the account's «Последние игры»

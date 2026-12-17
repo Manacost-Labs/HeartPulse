@@ -6,7 +6,7 @@ import type { ReplayKind } from './sanitize.js';
 /** Shared replays are kept this long, then deleted (privacy policy, "Реплеи"). */
 export const REPLAY_KEEP_DAYS = 180;
 /** Replays one account may keep at once. */
-export const REPLAY_MAX_PER_ACCOUNT = 200;
+export const REPLAY_MAX_PER_ACCOUNT = 2000;
 
 export const REPLAY_SHARE_TABLES_SQL = `
   CREATE TABLE IF NOT EXISTS replay_shares (
