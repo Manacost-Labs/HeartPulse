@@ -249,6 +249,61 @@ function MinionCardPreview({
   );
 }
 
+function MinionBoardSlot({
+  minion,
+  interactive,
+  expanded,
+  previewId,
+  buttonRef,
+  onHover,
+  onLeave,
+  onFocusVisible,
+  onBlur,
+  onTapToggle,
+}: {
+  minion: BoardMinionCard;
+  interactive: boolean;
+  expanded: boolean;
+  previewId: string;
+  buttonRef: (node: HTMLButtonElement | null) => void;
+  onHover: () => void;
+  onLeave: () => void;
+  onFocusVisible: () => void;
+  onBlur: () => void;
+  onTapToggle: () => void;
+}) {
+  const ariaLabel = minionAriaLabel(minion);
+  return (
+    <li className="mino-board__slot">
+      {interactive ? (
+        <button
+          ref={buttonRef}
+          type="button"
+          className="mino-board__minion"
+          aria-label={ariaLabel}
+          aria-expanded={expanded}
+          aria-describedby={expanded ? previewId : undefined}
+          onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(); }}
+          onPointerLeave={onLeave}
+          onFocus={event => { if (event.currentTarget.matches(':focus-visible')) onFocusVisible(); }}
+          onBlur={onBlur}
+          onClick={event => {
+            const pointerType = (event.nativeEvent as PointerEvent).pointerType;
+            if (pointerType === 'mouse' && event.detail > 0) return;
+            onTapToggle();
+          }}
+        >
+          <MinionTokenVisual minion={minion} />
+        </button>
+      ) : (
+        <div className="mino-board__static" role="img" aria-label={ariaLabel}>
+          <MinionTokenVisual minion={minion} />
+        </div>
+      )}
+    </li>
+  );
+}
+
 /**
  * Reusable Mino-style minion lineup for replay pages and player cabinet.
  * Displays oval framed portraits, stat colours and keyword overlays, with full
@@ -315,61 +370,25 @@ export function MinionBoardRow({
   return (
     <div ref={rootRef} className={`mino-board mino-board--${size}${className ? ` ${className}` : ''}`}>
       <ul className="mino-board__lineup" aria-label={label}>
-        {minions.map((minion, index) => {
-          const ariaLabel = minionAriaLabel(minion);
-          const expanded = interactive && activeIndex === index;
-          return (
-            <li key={`${minion.cardId}-${index}`} className="mino-board__slot">
-              {interactive ? (
-                <button
-                  ref={node => { buttonsRef.current[index] = node; }}
-                  type="button"
-                  className="mino-board__minion"
-                  aria-label={ariaLabel}
-                  aria-expanded={expanded}
-                  aria-describedby={expanded ? previewId : undefined}
-                  onPointerEnter={event => {
-                    if (event.pointerType === 'touch') return;
-                    hoveredRef.current = index;
-                    syncSelection(65);
-                  }}
-                  onPointerLeave={() => {
-                    if (hoveredRef.current !== index) return;
-                    hoveredRef.current = null;
-                    syncSelection(80);
-                  }}
-                  onFocus={event => {
-                    if (!event.currentTarget.matches(':focus-visible')) return;
-                    focusedRef.current = index;
-                    syncSelection(0);
-                  }}
-                  onBlur={() => {
-                    if (focusedRef.current === index) {
-                      focusedRef.current = null;
-                      syncSelection(0);
-                    }
-                  }}
-                  onClick={event => {
-                    const pointerType = (event.nativeEvent as PointerEvent).pointerType;
-                    if (pointerType === 'mouse' && event.detail > 0) return;
-                    if (pinnedRef.current === index) {
-                      dismiss();
-                      return;
-                    }
-                    pinnedRef.current = index;
-                    syncSelection(0);
-                  }}
-                >
-                  <MinionTokenVisual minion={minion} />
-                </button>
-              ) : (
-                <div className="mino-board__static" role="img" aria-label={ariaLabel}>
-                  <MinionTokenVisual minion={minion} />
-                </div>
-              )}
-            </li>
-          );
-        })}
+        {minions.map((minion, index) => (
+          <MinionBoardSlot
+            key={`${minion.cardId}-${index}`}
+            minion={minion}
+            interactive={interactive}
+            expanded={interactive && activeIndex === index}
+            previewId={previewId}
+            buttonRef={node => { buttonsRef.current[index] = node; }}
+            onHover={() => { hoveredRef.current = index; syncSelection(65); }}
+            onLeave={() => { if (hoveredRef.current === index) { hoveredRef.current = null; syncSelection(80); } }}
+            onFocusVisible={() => { focusedRef.current = index; syncSelection(0); }}
+            onBlur={() => { if (focusedRef.current === index) { focusedRef.current = null; syncSelection(0); } }}
+            onTapToggle={() => {
+              if (pinnedRef.current === index) { dismiss(); return; }
+              pinnedRef.current = index;
+              syncSelection(0);
+            }}
+          />
+        ))}
       </ul>
       {activeMinion && activeAnchor ? (
         <MinionCardPreview key={`${activeMinion.cardId}-${activeIndex}`} minion={activeMinion} anchor={activeAnchor} previewId={previewId} />

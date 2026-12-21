@@ -66,6 +66,24 @@ function listAccountReplays(request: Request, response: Response, repository: Re
   return response.json({ replays, ...(size ? { next: tail ? `${tail.createdAt}.${tail.id}` : null } : {}) });
 }
 
+async function loadReplayCardMeta(
+  kind: string,
+  header: Record<string, unknown>,
+  text: string,
+  resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>,
+): Promise<Record<string, BoardCardMeta> | undefined> {
+  if (kind !== 'battlegrounds' || !resolveCardMeta) return undefined;
+  const summary = (header.summary ?? {}) as { finalBoard?: Array<{ cardId?: unknown }> };
+  const headerIds = Array.isArray(summary.finalBoard)
+    ? summary.finalBoard.map(item => (typeof item?.cardId === 'string' ? item.cardId : '')).filter(Boolean)
+    : [];
+  const hprIds = extractBgFinalBoardFromHpr(text.split('\n').slice(2)).map(item => item.cardId);
+  const boardIds = [...new Set([...headerIds, ...hprIds])];
+  if (!boardIds.length) return undefined;
+  const resolved = await resolveCardMeta(boardIds).catch(() => ({}));
+  return Object.keys(resolved).length ? resolved : undefined;
+}
+
 /**
  * Web replays (plan 2.2): the desktop app uploads a sanitized `.hpr` on the player's explicit "Upload to the site",
  * anyone with the link reads it, the uploader deletes it by the link's token or from the account page. Replays older
@@ -152,19 +170,7 @@ export function createReplayShareRouter(dependencies: ReplayShareRouterDependenc
       const text = gunzipSync(replay.gzip).toString('utf8');
       const ids = [...new Set(text.match(CARD_ID) ?? [])].slice(0, 3000);
       const cardNames = dependencies.resolveCardNames ? await dependencies.resolveCardNames(ids).catch(() => ({})) : {};
-      let cardMeta: Record<string, BoardCardMeta> | undefined;
-      if (replay.kind === 'battlegrounds' && dependencies.resolveCardMeta) {
-        const summary = (replay.header.summary ?? {}) as { finalBoard?: Array<{ cardId?: unknown }> };
-        const headerIds = Array.isArray(summary.finalBoard)
-          ? summary.finalBoard.map(item => (typeof item?.cardId === 'string' ? item.cardId : '')).filter(Boolean)
-          : [];
-        const hprIds = extractBgFinalBoardFromHpr(text.split('\n').slice(2)).map(item => item.cardId);
-        const boardIds = [...new Set([...headerIds, ...hprIds])];
-        if (boardIds.length) {
-          const resolved = await dependencies.resolveCardMeta(boardIds).catch(() => ({}));
-          if (Object.keys(resolved).length) cardMeta = resolved;
-        }
-      }
+      const cardMeta = await loadReplayCardMeta(replay.kind, replay.header, text, dependencies.resolveCardMeta);
       answer = {
         kind: replay.kind, createdAt: new Date(replay.createdAt).toISOString(), header: replay.header, text, cardNames,
         ...(cardMeta ? { cardMeta } : {}),

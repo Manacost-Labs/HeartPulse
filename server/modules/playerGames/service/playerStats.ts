@@ -98,6 +98,37 @@ function withReplays(replays: PlayerStatsDependencies['replaysOfGames'], userId:
   return { ...stats, recentGames: recentGames.map(game => ({ ...game, replayId: byGame[game.id] ?? null })) } as PlayerStats;
 }
 
+async function attempt<T>(load: (() => Promise<T>) | undefined): Promise<T | null> {
+  if (!load) return null;
+  try {
+    return await load();
+  } catch {
+    return null;
+  }
+}
+
+function bgStatCardIds(stats: PlayerStats): string[] {
+  if (stats.mode !== 'battlegrounds') return [];
+  const ids = new Set<string>();
+  for (const hero of stats.heroes) ids.add(hero.heroCardId);
+  for (const game of stats.recentGames) ids.add(game.heroCardId);
+  for (const point of stats.ratingSeries) {
+    ids.add(point.heroCardId);
+    if (point.anomalyCardId) ids.add(point.anomalyCardId);
+    for (const minion of point.board) ids.add(minion.cardId);
+  }
+  return [...ids];
+}
+
+function bgBoardMinionIds(stats: PlayerStats): string[] {
+  if (stats.mode !== 'battlegrounds') return [];
+  const ids = new Set<string>();
+  for (const point of stats.ratingSeries) {
+    for (const minion of point.board) ids.add(minion.cardId);
+  }
+  return [...ids];
+}
+
 /**
  * Reads the account's newest tracker events of one mode and period, as games,
  * and aggregates them. Events without the statistics fields are skipped.
@@ -110,15 +141,6 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
   const { battlegroundsHeroes, battlegroundsHeroCombat, constructedArchetypes } = dependencies.global;
   const resolveCardNames = dependencies.resolveCardNames;
   const resolveCardMeta = dependencies.resolveCardMeta;
-
-  async function attempt<T>(load: (() => Promise<T>) | undefined): Promise<T | null> {
-    if (!load) return null;
-    try {
-      return await load();
-    } catch {
-      return null;
-    }
-  }
 
   async function battlegroundsGlobal(query: PlayerStatsQuery, heroCardIds: string[]): Promise<BattlegroundsGlobal | null> {
     const heroes = await attempt(battlegroundsHeroes && (() => cached(`bg:${query.duos}:${query.mmr}`,
@@ -137,26 +159,16 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
   }
 
   async function names(stats: PlayerStats): Promise<Record<string, string>> {
-    if (stats.mode !== 'battlegrounds' || !resolveCardNames) return {};
-    const ids = new Set<string>();
-    for (const hero of stats.heroes) ids.add(hero.heroCardId);
-    for (const game of stats.recentGames) ids.add(game.heroCardId);
-    for (const point of stats.ratingSeries) {
-      ids.add(point.heroCardId);
-      if (point.anomalyCardId) ids.add(point.anomalyCardId);
-      for (const minion of point.board) ids.add(minion.cardId);
-    }
-    return await attempt(() => resolveCardNames([...ids])) ?? {};
+    if (!resolveCardNames) return {};
+    const ids = bgStatCardIds(stats);
+    return ids.length ? (await attempt(() => resolveCardNames(ids)) ?? {}) : {};
   }
 
   async function boardMeta(stats: PlayerStats): Promise<Record<string, BoardCardMeta> | undefined> {
-    if (stats.mode !== 'battlegrounds' || !resolveCardMeta) return undefined;
-    const ids = new Set<string>();
-    for (const point of stats.ratingSeries) {
-      for (const minion of point.board) ids.add(minion.cardId);
-    }
-    if (!ids.size) return undefined;
-    const resolved = await attempt(() => resolveCardMeta([...ids]));
+    if (!resolveCardMeta) return undefined;
+    const ids = bgBoardMinionIds(stats);
+    if (!ids.length) return undefined;
+    const resolved = await attempt(() => resolveCardMeta(ids));
     return resolved && Object.keys(resolved).length ? resolved : undefined;
   }
 
