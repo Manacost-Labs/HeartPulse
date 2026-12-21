@@ -95,7 +95,7 @@ export function BattlegroundsStatsView({ stats, mmr, onMmrChange, text }: {
           <PlacementChart counts={summary.placements} average={summary.averagePlacement} text={text} />
         </StatsBlock>
         {stats.ratingSeries.length > 1 ? (
-          <StatsBlock title={text.rating}><RatingTimeline points={stats.ratingSeries} names={stats.cards} /></StatsBlock>
+          <StatsBlock title={text.rating}><RatingTimeline points={stats.ratingSeries} names={stats.cards} cardMeta={stats.cardMeta} /></StatsBlock>
         ) : null}
       </div>
       <StatsBlock title={text.heroes} wide aside={(
