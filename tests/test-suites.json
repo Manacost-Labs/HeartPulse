@@ -221,6 +221,7 @@
         "tests/newsletter-template-design-contract.test.ts",
         "tests/growth-share-embeds.test.ts",
         "tests/minion-board-model.test.ts",
+        "tests/minion-board-ui.test.tsx",
         "tests/next-import-paths.test.mjs",
         "tests/next-document-caching.test.mjs",
         "tests/next-prerendered-robots.test.mjs",
