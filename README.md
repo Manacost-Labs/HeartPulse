@@ -218,7 +218,7 @@ Dependency Review, Trivy и OpenSSF Scorecard. После выкладки пр�
 | Контур | Инструменты |
 | --- | --- |
 | Интерфейс | Next.js 16.4.5 (App Router), React 19, TypeScript с измеряемым долгом и strict islands, Tailwind CSS 4, Lucide |
-| API и данные | Node.js 22, Express, Redis, SQLite, Sharp, Puppeteer Core, node-cron, Hearthstone deckstrings |
+| API и данные | Node.js 22, Express, Redis, SQLite, Sharp, Puppeteer Core, node-cron, [`@manacost-labs/deckstrings`](https://github.com/Manacost-Labs/hearthstone-deckstrings) (ISC) |
 | Тесты | Node test runner, tsx, fast-check, Storybook 10, Puppeteer, axe-core, Stryker |
 | Качество | tsgo, oxlint, React Doctor, Knip, markdownlint, design.md, бюджеты бандла |
 | Безопасность | CodeQL, Semgrep CE, Gitleaks, Trivy, OSV-Scanner, Dependabot, OpenSSF Scorecard |
