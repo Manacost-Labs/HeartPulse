@@ -29,9 +29,12 @@ public `/api/deck/resolve` (card names in Russian, HearthstoneJSON art through
 - Hand-written HTML without React, site scripts or analytics
   (`apps/public-web/lib/embedDocument.ts`). Every value is escaped.
 - `Content-Security-Policy: default-src 'none'; img-src 'self' data:;
-  style-src 'unsafe-inline'; script-src 'sha256-…'; base-uri 'none';
-  form-action 'none'; frame-ancestors *`. The only script is the copy button
-  (its hash is computed at module load).
+  style-src 'unsafe-inline'; script-src 'sha256-…' 'sha256-…'; base-uri 'none';
+  form-action 'none'; frame-ancestors *`. The only inline scripts are the deck
+  copy button and the Battlegrounds board card preview (their sha256 hashes are
+  computed at module load). Battlegrounds replay embeds render the final board
+  as a Mino-style oval minion lineup (`apps/public-web/lib/embedMinionBoard.ts`)
+  with hover, keyboard focus and tap full-card previews.
 - No `X-Frame-Options`: origin Nginx routes `/embed/…` through a location
   without the shared SAMEORIGIN snippet and hides any upstream one; the edge
   has `location ^~ /embed/` without SAMEORIGIN and without the document cache.

@@ -616,3 +616,17 @@ statistics joins and the anonymous card projection. Legacy composition injects
 catalog, patch, descriptor and cache-generation ports. Both result variants
 share source catalogs, isolate their cached rows and honor parser invalidation.
 Public identity does not depend on statistics or write statistics history.
+
+### Battlegrounds minion board tokens
+
+`shared/minionBoard.ts` holds the pure Battlegrounds minion lineup model,
+Companion 88×120 token geometry, stat shortening and accessible labelling
+shared across Express, Next.js and browser modules. `shared/hprFinalBoard.ts`
+extracts visible `L PLAY` board state from sanitized `.hpr` streams without
+reading hidden zones. `src/shared/ui/MinionBoardRow.tsx` (with
+`minionBoardPreview.ts` and `minionBoardSvg.ts`) is the reusable interactive
+lineup component used by `/replay/<id>/` and the player cabinet
+(`src/modules/playerStats/ui/MinionBoard.tsx`); `/embed/replay/<id>/` and
+`/og/replay/<id>/` consume the same shared model and vector geometry via
+`apps/public-web/lib/embedMinionBoard.ts` and
+`apps/public-web/lib/ogMinionBoard.tsx`.
