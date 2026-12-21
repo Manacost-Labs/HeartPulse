@@ -14,8 +14,7 @@ import {
 } from '@/shared/minionBoard';
 import {
   FROZEN_SHARDS_PATHS,
-  LEGENDARY_CREST_PATHS,
-  SILENCED_CROSS_PATHS,
+  SILENCED_BADGE,
   TRIGGER_BOLT_PATH,
 } from '@/src/shared/ui/minionBoardSvg';
 
@@ -27,7 +26,7 @@ function escapeHtml(value: unknown): string {
 export const EMBED_BOARD_STYLE = `
 .hp-mino-board{background:transparent;container-type:inline-size;margin:2px 0 4px}
 .hp-mino-lineup{--hp-cols:7;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;width:100%;margin:0;padding:0;list-style:none}
-.hp-mino-slot{flex:0 1 calc((100% - (var(--hp-cols) - 1)*3px)/var(--hp-cols));max-width:68px;min-width:0}
+.hp-mino-slot{flex:0 1 calc((100% - (var(--hp-cols) - 1)*3px)/var(--hp-cols));max-width:64px;min-width:0}
 .hp-mino-btn{position:relative;display:block;width:100%;aspect-ratio:88/120;margin:0;padding:0;border:0;border-radius:36%;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .hp-mino-btn:focus-visible{z-index:2;outline:2px solid #45a5e5;outline-offset:-2px}
 .hp-mino-btn[aria-expanded="true"]{z-index:3}
@@ -56,8 +55,6 @@ export const EMBED_BOARD_STYLE = `
 export const EMBED_BOARD_SCRIPT = `(function(){var btns=Array.prototype.slice.call(document.querySelectorAll('.hp-mino-btn'));if(!btns.length)return;var layer=document.createElement('div');layer.className='hp-mino-pv-layer';document.body.appendChild(layer);var rm=window.matchMedia('(prefers-reduced-motion: reduce)');var hov=null,foc=null,pin=null,cur=null,tmr=0;function fit(el,btn){var a=btn.getBoundingClientRect(),m=6,g=4,vw=document.documentElement.clientWidth,vh=window.innerHeight,asp=512/714,dw=Math.min(200,Math.max(80,vw-m*2)),dh=dw/asp,ab=Math.max(0,a.top-m-g),bl=Math.max(0,vh-a.bottom-m-g),pa=ab>=dh||ab>=bl,sp=pa?ab:bl,fb=sp>=dh*.7,ah=fb?sp:Math.max(0,vh-m*2),h=Math.min(dh,ah),w=h*asp,ax=(a.left+a.right)/2,l=Math.max(m,Math.min(ax-w/2,vw-w-m)),t=fb?(pa?a.top-h-g:a.bottom+g):(vh-h)/2;el.style.width=w+'px';el.style.left=l+'px';el.style.top=t+'px';}function hide(){if(!cur)return;cur.btn.setAttribute('aria-expanded','false');cur.btn.removeAttribute('aria-describedby');cur.el.remove();cur=null;}function show(){tmr=0;var i=hov!==null?hov:foc!==null?foc:pin;if(cur&&cur.i===i)return;hide();if(i===null)return;var b=btns[i],f=document.createElement('figure'),img=document.createElement('img');f.id='hp-mino-pv';f.className='hp-mino-pv';f.setAttribute('role','tooltip');img.alt=b.getAttribute('data-name')||'';img.src=b.getAttribute('data-card')||'';img.onerror=function(){var fb=b.getAttribute('data-fallback');if(fb&&img.src.indexOf(fb)===-1)img.src=fb;};f.appendChild(img);layer.appendChild(f);fit(f,b);b.setAttribute('aria-expanded','true');b.setAttribute('aria-describedby',f.id);cur={i:i,btn:b,el:f};}function sched(d){clearTimeout(tmr);if(d&&!rm.matches)tmr=setTimeout(show,d);else show();}function dismiss(){hov=foc=pin=null;sched(0);}btns.forEach(function(b,i){b.addEventListener('pointerenter',function(e){if(e.pointerType==='touch')return;hov=i;sched(65);});b.addEventListener('pointerleave',function(){if(hov!==i)return;hov=null;sched(80);});b.addEventListener('focus',function(){if(!b.matches(':focus-visible'))return;foc=i;sched(0);});b.addEventListener('blur',function(){if(foc===i){foc=null;sched(0);}});b.addEventListener('click',function(e){if(e.pointerType==='mouse'&&e.detail>0)return;if(pin===i){dismiss();return;}pin=i;sched(0);});});document.addEventListener('pointerdown',function(e){if(!e.target.closest||!e.target.closest('.hp-mino-btn'))dismiss();});document.addEventListener('keydown',function(e){if(e.key==='Escape')dismiss();});function rf(){if(cur)fit(cur.el,cur.btn);}window.addEventListener('resize',rf);window.addEventListener('scroll',rf);})();`;
 
 function overlaySvg(minion: BoardMinionCard, keywords: readonly string[], bottomBadge: string | null): string {
-  const golden = minion.golden === true;
-  const legendary = minion.legendary === true;
   const has = (kw: string) => keywords.includes(kw);
   const attackText = formatMinionStat(minion.attack);
   const healthText = formatMinionStat(minion.health);
@@ -71,9 +68,6 @@ function overlaySvg(minion: BoardMinionCard, keywords: readonly string[], bottom
       FROZEN_SHARDS_PATHS.map(d => `<path d="${d}" fill="rgba(220,248,255,0.62)" stroke="#7ed8f8" stroke-width="0.7"/>`).join('')
     }</g>`);
   }
-  if (legendary) {
-    parts.push(`<g><path d="${LEGENDARY_CREST_PATHS.outer}" fill="${golden ? '#f5cb52' : '#c99b44'}" stroke="#2c1709" stroke-width="1.2" stroke-linejoin="round"/><path d="${LEGENDARY_CREST_PATHS.highlight}" fill="${golden ? '#fff0a6' : '#f1d48a'}" opacity="0.78"/></g>`);
-  }
   if (has('IMMUNE')) parts.push('<ellipse cx="44" cy="61" rx="33.5" ry="43.5" fill="none" stroke="#c89eff" stroke-width="3" opacity="0.88"/>');
   if (has('UNTARGETABLE')) parts.push('<ellipse cx="44" cy="61" rx="31.5" ry="41.5" fill="none" stroke="#5ae2d0" stroke-width="2.2" stroke-dasharray="5 3" opacity="0.85"/>');
   if (has('WINDFURY') || has('MEGA_WINDFURY')) {
@@ -84,9 +78,8 @@ function overlaySvg(minion: BoardMinionCard, keywords: readonly string[], bottom
     }</g>`);
   }
   if (has('SILENCED')) {
-    parts.push(`<g stroke-linecap="round">${
-      SILENCED_CROSS_PATHS.map(d => `<path d="${d}" fill="none" stroke="#240808" stroke-width="6.4" opacity="0.85"/>`).join('')
-      + SILENCED_CROSS_PATHS.map(d => `<path d="${d}" fill="none" stroke="#e53935" stroke-width="3.4"/>`).join('')
+    parts.push(`<g><circle cx="${SILENCED_BADGE.cx}" cy="${SILENCED_BADGE.cy}" r="${SILENCED_BADGE.r}" fill="#251313" stroke="#d8a872" stroke-width="1.3"/>${
+      SILENCED_BADGE.cross.map(d => `<path d="${d}" fill="none" stroke="#ef5350" stroke-width="2.2" stroke-linecap="round"/>`).join('')
     }</g>`);
   }
   if (bottomBadge === 'trigger') {

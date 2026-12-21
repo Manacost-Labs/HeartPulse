@@ -12,8 +12,7 @@ import {
 } from '@/shared/minionBoard';
 import {
   FROZEN_SHARDS_PATHS,
-  LEGENDARY_CREST_PATHS,
-  SILENCED_CROSS_PATHS,
+  SILENCED_BADGE,
   TRIGGER_BOLT_PATH,
 } from '@/src/shared/ui/minionBoardSvg';
 
@@ -72,15 +71,11 @@ function WindOverlay({ mega, width, height }: { mega: boolean; width: number; he
 
 function VectorOverlays({
   keywords,
-  legendary,
-  golden,
   triggerBadge,
   width,
   height,
 }: {
   keywords: readonly MinionKeyword[];
-  legendary: boolean;
-  golden: boolean;
   triggerBadge: boolean;
   width: number;
   height: number;
@@ -90,16 +85,10 @@ function VectorOverlays({
   const immune = has('IMMUNE');
   const untargetable = has('UNTARGETABLE');
   const silenced = has('SILENCED');
-  if (!legendary && !frozen && !immune && !untargetable && !silenced && !triggerBadge) return null;
+  if (!frozen && !immune && !untargetable && !silenced && !triggerBadge) return null;
 
   return (
     <svg width={width} height={height} viewBox="0 0 88 120" style={{ position: 'absolute', left: 0, top: 0 }}>
-      {legendary ? (
-        <g>
-          <path d={LEGENDARY_CREST_PATHS.outer} fill={golden ? '#f6d475' : '#c9b38b'} stroke="#2d1c0c" strokeWidth="1.2" />
-          <path d={LEGENDARY_CREST_PATHS.highlight} fill={golden ? '#fff2bc' : '#efe3c6'} opacity="0.85" />
-        </g>
-      ) : null}
       {frozen ? (
         <g>
           <ellipse cx="44" cy="62" rx="30" ry="40" fill="rgba(116, 206, 255, 0.28)" stroke="rgba(182, 236, 255, 0.9)" strokeWidth="2.4" />
@@ -115,8 +104,11 @@ function VectorOverlays({
         <ellipse cx="44" cy="61" rx="31.5" ry="41.5" fill="none" stroke="rgba(90, 226, 208, 0.85)" strokeWidth="2.4" strokeDasharray="5 3" />
       ) : null}
       {silenced ? (
-        <g stroke="#e03a2f" strokeWidth="5.2" strokeLinecap="round">
-          {SILENCED_CROSS_PATHS.map((d, i) => <path key={i} d={d} />)}
+        <g>
+          <circle cx={SILENCED_BADGE.cx} cy={SILENCED_BADGE.cy} r={SILENCED_BADGE.r} fill="#251313" stroke="#d8a872" strokeWidth="1.3" />
+          {SILENCED_BADGE.cross.map((d, i) => (
+            <path key={i} d={d} fill="none" stroke="#ef5350" strokeWidth="2.2" strokeLinecap="round" />
+          ))}
         </g>
       ) : null}
       {triggerBadge ? (
@@ -195,8 +187,6 @@ function OgMinionToken({
       ) : null}
       <VectorOverlays
         keywords={keywords}
-        legendary={minion.legendary === true}
-        golden={golden}
         triggerBadge={bottom === 'trigger'}
         width={width}
         height={height}

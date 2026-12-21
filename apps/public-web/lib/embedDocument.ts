@@ -22,9 +22,9 @@ a{color:var(--red)}main{flex:1;overflow:auto;padding:10px 14px 8px}
 .hp-badge{display:inline-block;padding:1px 8px;border-radius:999px;color:#fff;background:var(--muted);font-weight:700}
 .hp-badge.win{background:var(--win)}.hp-badge.loss{background:var(--loss)}
 .hp-heroes{display:flex;align-items:center;gap:10px;margin:6px 0}
-.hp-hero{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.35)}
-.hp-hero img{display:block;width:100%;height:26px;object-fit:cover;border-radius:4px}
-.hp-hero span{display:block;margin-top:3px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hp-hero{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.35)}
+.hp-hero img{display:block;width:100%;height:34px;object-fit:cover;border-radius:4px}
+.hp-hero span{display:block;margin-top:4px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hp-board{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;padding:0;list-style:none}
 .hp-board li{padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.06)}
 .hp-open{display:inline-block;margin-top:6px;padding:5px 12px;border-radius:8px;background:var(--red);color:#fff;text-decoration:none;font-weight:700}

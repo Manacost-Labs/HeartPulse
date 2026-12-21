@@ -19,8 +19,7 @@ import {
 import { fitMinionCardPreview, type PreviewPlacement } from './minionBoardPreview';
 import {
   FROZEN_SHARDS_PATHS,
-  LEGENDARY_CREST_PATHS,
-  SILENCED_CROSS_PATHS,
+  SILENCED_BADGE,
   TRIGGER_BOLT_PATH,
 } from './minionBoardSvg';
 import './MinionBoardRow.css';
@@ -40,8 +39,6 @@ function prefersReducedMotion(): boolean {
 }
 
 function MinionTokenOverlaySvg({
-  golden,
-  legendary,
   hasFrozen,
   hasImmune,
   hasUntargetable,
@@ -54,8 +51,6 @@ function MinionTokenOverlaySvg({
   attackColor,
   healthColor,
 }: {
-  golden: boolean;
-  legendary: boolean;
   hasFrozen: boolean;
   hasImmune: boolean;
   hasUntargetable: boolean;
@@ -79,12 +74,6 @@ function MinionTokenOverlaySvg({
           ))}
         </g>
       ) : null}
-      {legendary ? (
-        <g>
-          <path d={LEGENDARY_CREST_PATHS.outer} fill={golden ? '#f5cb52' : '#c99b44'} stroke="#2c1709" strokeWidth="1.2" strokeLinejoin="round" />
-          <path d={LEGENDARY_CREST_PATHS.highlight} fill={golden ? '#fff0a6' : '#f1d48a'} opacity="0.78" />
-        </g>
-      ) : null}
       {hasImmune ? (
         <ellipse cx="44" cy="61" rx="33.5" ry="43.5" fill="none" stroke="#c89eff" strokeWidth="3" opacity="0.88" />
       ) : null}
@@ -104,12 +93,10 @@ function MinionTokenOverlaySvg({
         </g>
       ) : null}
       {hasSilenced ? (
-        <g strokeLinecap="round">
-          {SILENCED_CROSS_PATHS.map((d, i) => (
-            <path key={`o-${i}`} d={d} fill="none" stroke="#240808" strokeWidth="6.4" opacity="0.85" />
-          ))}
-          {SILENCED_CROSS_PATHS.map((d, i) => (
-            <path key={`f-${i}`} d={d} fill="none" stroke="#e53935" strokeWidth="3.4" />
+        <g>
+          <circle cx={SILENCED_BADGE.cx} cy={SILENCED_BADGE.cy} r={SILENCED_BADGE.r} fill="#251313" stroke="#d8a872" strokeWidth="1.3" />
+          {SILENCED_BADGE.cross.map((d, i) => (
+            <path key={i} d={d} fill="none" stroke="#ef5350" strokeWidth="2.2" strokeLinecap="round" />
           ))}
         </g>
       ) : null}
@@ -146,7 +133,6 @@ function MinionTokenOverlaySvg({
 export function MinionTokenVisual({ minion }: { minion: BoardMinionCard }) {
   const [fallbackPortrait, setFallbackPortrait] = useState(false);
   const golden = minion.golden === true;
-  const legendary = minion.legendary === true;
   const keywords = normalizeMinionKeywords(minion.keywords);
   const has = (kw: BoardMinionCard['keywords'] extends readonly (infer K)[] | undefined ? K : never) => keywords.includes(kw);
   const bottomBadge = minionBottomBadge(keywords);
@@ -184,8 +170,6 @@ export function MinionTokenVisual({ minion }: { minion: BoardMinionCard }) {
         <img className="mino-board__badge mino-board__badge--poison" src={`${base}/poison.webp`} alt="" decoding="async" />
       ) : null}
       <MinionTokenOverlaySvg
-        golden={golden}
-        legendary={legendary}
         hasFrozen={has('FROZEN')}
         hasImmune={has('IMMUNE')}
         hasUntargetable={has('UNTARGETABLE')}

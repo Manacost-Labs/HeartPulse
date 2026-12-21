@@ -188,9 +188,9 @@ fontTools 4.66.1: `TTFont("2318-font.otf")`, `flavor = "woff2"`, `save(...)`.
 - `bg-tokens-v1/poison.webp` — яд / токсичность (<https://hearthstone.wiki.gg/wiki/File:Poison.png>);
 - `bg-tokens-v1/deathrattle.webp` — предсмертный хрип (<https://hearthstone.wiki.gg/wiki/File:Loot_Hoarder_screenshot.jpg>).
 
-Легендарный гребень, неистовство ветра, заморозка, неуязвимость, немота,
-неуловимость и значок срабатывания рисуются локальным векторным SVG; цифры статов
-используют шрифт сайта `HSDisplay`.
+Неистовство ветра, заморозка, неуязвимость, значок немоты, неуловимость и
+значок срабатывания рисуются локальным векторным SVG; цифры статов используют
+шрифт сайта `HSDisplay`.
 
 ## 5. Готовые CSS-рецепты
 
