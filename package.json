@@ -233,7 +233,7 @@
     "typescript_checker": "tsgo"
   },
   "dependencies": {
-    "@firestone-hs/deckstrings": "2.2.9",
+    "@manacost-labs/deckstrings": "1.0.0",
     "@sentry/node": "10.78.0",
     "@tanstack/react-table": "8.21.3",
     "compression": "^1.8.1",

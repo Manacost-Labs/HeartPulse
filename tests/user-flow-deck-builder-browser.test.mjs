@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '@manacost-labs/deckstrings';
 import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 import {
   allowClipboard, clickByRole, clipboardText, findByRole, isDisabled, launchUserBrowser, role, waitForFocus,
@@ -52,7 +52,7 @@ test('a guest fills a deck to 30 cards, hits the copy and size limits, removes a
     assert.deepEqual(decode(code), {
       cards: [[12345, 1], [20009, 2], [20099, 2], [20100, 2], [20999, 2], [21000, 2], [21001, 2], [21002, 2], [21003, 2],
         [21004, 2], [21005, 2], [21006, 2], [21007, 2], [21008, 2], [21009, 2], [21010, 1]],
-      heroes: [637], format: 2, sideboards: undefined,
+      heroes: [637], format: 2, sideboardCards: [],
     });
 
     await page.keyboard.press('Escape');

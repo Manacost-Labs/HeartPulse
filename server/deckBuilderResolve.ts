@@ -1,4 +1,4 @@
-import { decode, encode, type DeckDefinition, type FormatType, type Sideboard } from '@firestone-hs/deckstrings';
+import { decode, encode, type DeckDefinition, type FormatType, type Sideboard } from '../shared/deckstring.js';
 import { deckDictionaryDbf } from './legacyDeckCardDbf.js';
 import { archetypeLabel } from './modules/constructedArchetypes/public.js';
 

@@ -1,5 +1,5 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '../../shared/deckstring';
 import {
   ArrowLeft,
   Copy,

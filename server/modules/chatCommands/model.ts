@@ -1,4 +1,4 @@
-import { encode, type FormatType } from '@firestone-hs/deckstrings';
+import { encode, type FormatType } from '@manacost-labs/deckstrings';
 import type { LadderRank, PlayerGame } from '../playerGames/public.js';
 
 /** Nightbot shows at most 400 characters of `$(urlfetch)`; StreamElements' `${customapi}` is cut there too. */

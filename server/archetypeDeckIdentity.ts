@@ -1,4 +1,4 @@
-import { encode, type FormatType } from '@firestone-hs/deckstrings';
+import { encode, type FormatType } from '../shared/deckstring.js';
 // @ts-ignore: node:sqlite is available in the production Node 22 runtime.
 import type { DatabaseSync } from 'node:sqlite';
 import { matchArchetypeByDeckCode } from './deckBuilderResolve.js';

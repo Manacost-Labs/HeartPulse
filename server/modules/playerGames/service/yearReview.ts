@@ -1,4 +1,3 @@
-import { decode } from '@firestone-hs/deckstrings';
 import type { HearthstoneClass, PlayerGame } from '../model/game.js';
 
 /** Cards and heroes the review lists; enough for one screen and one share image. */
@@ -41,19 +40,14 @@ function add<K>(counts: Map<K, number>, key: K, by = 1) {
   counts.set(key, (counts.get(key) ?? 0) + by);
 }
 
-function deckCardDbfIds(deckCode: string): number[] {
-  try {
-    return decode(deckCode).cards.map(([dbfId]) => dbfId);
-  } catch {
-    return [];
-  }
-}
+/** The card dbf ids of a deck code; null when it does not read. */
+export type ReadDeckCardIds = (deckCode: string) => number[] | null;
 
 /**
  * The year in review (Итоги года) of one account from its tracker games: every game that started in `year` (UTC).
  * Pure: card ids and names of the top cards and the hero are filled by the caller.
  */
-export function buildYearReview(games: readonly PlayerGame[], year: number): YearReview {
+export function buildYearReview(games: readonly PlayerGame[], year: number, readDeckCardIds: ReadDeckCardIds): YearReview {
   const start = Date.UTC(year, 0, 1);
   const end = Date.UTC(year + 1, 0, 1);
   const played = games.filter(game => game.startedAt >= start && game.startedAt < end).sort((left, right) => left.startedAt - right.startedAt);
@@ -99,7 +93,7 @@ export function buildYearReview(games: readonly PlayerGame[], year: number): Yea
     deck.games += 1;
     if (game.result === 'win') deck.wins += 1;
     decks.set(key, deck);
-    if (constructed.deckCode) for (const dbfId of new Set(deckCardDbfIds(constructed.deckCode))) add(deckCards, dbfId);
+    if (constructed.deckCode) for (const dbfId of new Set(readDeckCardIds(constructed.deckCode) ?? [])) add(deckCards, dbfId);
   }
 
   const topDbf = [...deckCards].sort((left, right) => right[1] - left[1]).slice(0, TOP_CARDS);

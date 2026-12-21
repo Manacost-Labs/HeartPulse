@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { encode } from '@firestone-hs/deckstrings';
+import { encode } from '@manacost-labs/deckstrings';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { after, describe, test } from 'node:test';
-import { encode } from '@firestone-hs/deckstrings';
+import { encode } from '@manacost-labs/deckstrings';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
 import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 import { closeLocal, listenLocal } from './helpers/publicCardFixture.mjs';
