@@ -653,6 +653,7 @@
         "tests/user-flow-mobile-navigation-browser.test.mjs",
         "tests/user-flow-paywall-sign-in-browser.test.mjs",
         "tests/embed-login-button-browser.test.mjs",
+        "tests/embed-minion-board-browser.test.ts",
         "tests/csp-inline-scripts-browser.test.mjs"
       ]
     },
