@@ -5102,7 +5102,8 @@ for (const [device, viewport] of [
       || Math.abs(sidebarState.workspaceLeft - 296) > 0.1
       || sidebarState.shellBackgroundColor !== 'rgb(234, 214, 167)'
       || !sidebarState.shellBackgroundImage.includes('arena-parchment-v2.webp')
-      || sidebarState.shellBackgroundRepeat !== 'repeat, repeat'
+      // A single repeat value applies to both layers. Chromium also serializes the pair explicitly.
+      || !['repeat', 'repeat, repeat'].includes(sidebarState.shellBackgroundRepeat)
       || sidebarState.shellBackgroundSize !== 'auto, 865px 878px'
       || sidebarState.shellAfterContent !== 'none'
       || sidebarState.shellAfterDisplay !== 'none'
