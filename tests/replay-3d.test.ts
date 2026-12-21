@@ -1,6 +1,6 @@
 import { battlegroundsTurns, constructedTurns } from '../apps/public-web/lib/replayTimeline.ts';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -105,6 +105,21 @@ try {
   assert.equal(await replay3dFilesReady(dirs), false, 'a pointer to a build without its manifest');
   writeFileSync(join(dirs.assets, '37.2.2.260747-0a1b2c3d', 'manifest.json'), '{}');
   assert.equal(await replay3dFilesReady(dirs), true, 'player, pointer and manifest');
+
+  const pointer = join(dirs.assets, 'current.json');
+  const currentBuild = JSON.stringify({ build: '37.2.2.260747-0a1b2c3d' });
+  writeFileSync(pointer, currentBuild.padEnd(4096));
+  assert.equal(await replay3dFilesReady(dirs), true, 'the largest allowed pointer still works');
+  writeFileSync(pointer, currentBuild.padEnd(4097));
+  assert.equal(await replay3dFilesReady(dirs), false, 'a one-byte overflow cannot be read as a valid prefix');
+  if (process.platform !== 'win32') {
+    const other = join(root, 'stale.json');
+    writeFileSync(other, currentBuild);
+    unlinkSync(pointer);
+    symlinkSync(other, pointer);
+    assert.equal(await replay3dFilesReady(dirs), false, 'the pack pointer must be a regular file, as published');
+    unlinkSync(pointer);
+  }
 
   for (const current of ['not json', 'null', '{}', '{"build":7}', '{"build":"../etc"}', '{"build":".hidden"}',
     JSON.stringify({ build: 'b'.repeat(65) }), JSON.stringify({ build: '37.2.2.260747-0a1b2c3d', pad: 'x'.repeat(5000) })]) {

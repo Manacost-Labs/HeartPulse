@@ -565,10 +565,10 @@ ${serverHeaders}
   const serverHeaders = [...application.slice(tlsServer, application.indexOf('location = /_proxy_health {', tlsServer))
     .matchAll(/^    proxy_set_header (\S+) [^\n]*;$/gm)].map(match => match[1]);
   assert.ok(serverHeaders.includes('Host') && serverHeaders.includes('Accept-Encoding'));
+  const locations = new Map(Array.from(application.matchAll(/location \^~ (\/replay-(?:assets|player)\/) \{([\s\S]*?)\n    \}/g),
+    match => [match[1], match[2].replace(/#.*$/gm, '')]));
   for (const prefix of ['/replay-player/', '/replay-assets/']) {
-    const escaped = prefix.replace(/[/-]/g, '\\$&');
-    const body = application.match(new RegExp(`location \\^~ ${escaped} \\{([\\s\\S]*?)\\n    \\}`))?.[1]
-      ?.replace(/#.*$/gm, '');
+    const body = locations.get(prefix);
     assert.ok(body, `${prefix} must have its own edge location`);
     assert.match(body, /limit_except GET HEAD \{ deny all; \}/);
     assert.match(body, /proxy_pass\s+https:\/\/hs_arena_origin;/);
@@ -578,8 +578,9 @@ ${serverHeaders}
     assert.match(body, /proxy_set_header\s+Accept-Encoding\s+gzip;/, `${prefix} stores the origin's gzip`);
     assert.match(body, /gunzip\s+on;/, 'a client without gzip still gets the file');
     assert.match(body, /proxy_set_header\s+Cookie\s+"";/, 'no visitor credential reaches a shared copy');
+    const locationHeaders = new Set([...body.matchAll(/proxy_set_header\s+(\S+)\s/g)].map(match => match[1]));
     for (const header of serverHeaders) {
-      assert.match(body, new RegExp(`proxy_set_header\\s+${header}\\s`), `${prefix} must repeat proxy_set_header ${header}`);
+      assert.ok(locationHeaders.has(header), `${prefix} must repeat proxy_set_header ${header}`);
     }
     assert.match(body, /proxy_hide_header\s+Set-Cookie;/);
     assert.match(body, /proxy_hide_header\s+X-Frame-Options;/);

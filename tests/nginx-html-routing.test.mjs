@@ -1946,7 +1946,7 @@ http {
   const player = directives(outer('/replay-player/').body);
   for (const [extension, type] of [['html', 'text/html'], ['js mjs', 'text/javascript'], ['css', 'text/css'],
     ['svg', 'image/svg+xml'], ['webp', 'image/webp']]) {
-    assert.match(player, new RegExp(`${type.replace(/[+/]/g, '\\$&')} ${extension};`), `player ${extension} type`);
+    assert.ok(player.includes(`${type} ${extension};`), `player ${extension} type`);
   }
   const entry = directives(exact('/replay-player/app.html').body);
   assert.match(entry, /add_header Cache-Control "no-cache" always;/, 'the entry page is revalidated on every load');
@@ -1964,7 +1964,7 @@ http {
   const pack = directives(outer('/replay-assets/').body);
   for (const [extension, type] of [['json', 'application/json'], ['webp', 'image/webp'], ['glb', 'model/gltf-binary'],
     ['bin', 'application/octet-stream'], ['ogg opus', 'audio/ogg'], ['fnt', 'text/plain']]) {
-    assert.match(pack, new RegExp(`${type.replace(/[+/]/g, '\\$&')} ${extension};`), `pack ${extension} type`);
+    assert.ok(pack.includes(`${type} ${extension};`), `pack ${extension} type`);
   }
   assert.match(pack, /add_header Cache-Control "public, max-age=31536000, immutable";/,
     'a build folder is named by its hash and never changes');

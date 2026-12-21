@@ -1,4 +1,5 @@
-import { readFile, stat } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { open, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /**
@@ -30,6 +31,26 @@ async function isFile(path: string): Promise<boolean> {
   }
 }
 
+/** Read one bounded snapshot. The sync job publishes by atomic rename while requests are in flight. */
+async function currentBuild(path: string): Promise<unknown> {
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
+  const file = await open(path, flags);
+  try {
+    if (!(await file.stat()).isFile()) return null;
+    const bytes = Buffer.alloc(MAX_CURRENT_BYTES + 1);
+    let used = 0;
+    while (used < bytes.length) {
+      const { bytesRead } = await file.read(bytes, used, bytes.length - used, null);
+      if (bytesRead === 0) break;
+      used += bytesRead;
+    }
+    if (used > MAX_CURRENT_BYTES) return null;
+    return (JSON.parse(bytes.toString('utf8', 0, used)) as { build?: unknown } | null)?.build;
+  } finally {
+    await file.close();
+  }
+}
+
 /**
  * True when both halves are on the server: the player's `app.html`, and a pack whose `current.json` names a build
  * folder with its `manifest.json`. Anything missing or malformed is false, and the page stays 2D.
@@ -38,9 +59,7 @@ export async function replay3dFilesReady(dirs: Replay3dDirs): Promise<boolean> {
   if (!(await isFile(join(dirs.player, 'app.html')))) return false;
   let build: unknown;
   try {
-    const current = join(dirs.assets, 'current.json');
-    if ((await stat(current)).size > MAX_CURRENT_BYTES) return false;
-    build = (JSON.parse(await readFile(current, 'utf8')) as { build?: unknown } | null)?.build;
+    build = await currentBuild(join(dirs.assets, 'current.json'));
   } catch {
     return false;
   }
