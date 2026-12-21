@@ -1,3 +1,4 @@
+import type { BoardCardMeta } from '../../../shared/minionBoard.js';
 import {
   HISTORY_PAGE_SIZE,
   OVERVIEW_LATEST_GAMES,
@@ -150,7 +151,7 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
     },
 
     /** One game of this account; null for a missing id, another account's event, a run record or an event without statistics. */
-    async game(userId: string, gameId: string): Promise<{ game: GameDetail; cards: Record<string, string> } | null> {
+    async game(userId: string, gameId: string): Promise<{ game: GameDetail; cards: Record<string, string>; cardMeta?: Record<string, BoardCardMeta> } | null> {
       const event = loadEvent?.(userId, gameId);
       const read = event ? statisticsFromEvent(event, stats.now()) : null;
       if (!event || !read || !('mode' in read)) return null;
@@ -161,7 +162,12 @@ export function createCabinetService(stats: PlayerStatsService, loadEvent: LoadS
       const game: GameDetail = read.mode === 'battlegrounds' ? { ...base, mode: 'battlegrounds', battlegrounds: read.battlegrounds }
         : read.mode === 'arena' ? { ...base, mode: 'arena', arena: read.arena }
           : { ...base, mode: read.mode, deckId: deckIdOf(constructedDeckKey(read.constructed)), constructed: read.constructed };
-      return { game, cards: await stats.cardNames(cardIdsOf(read, cardLists)) };
+      const boardIds = read.mode === 'battlegrounds' ? [...new Set(read.battlegrounds.finalBoard.map(minion => minion.cardId))] : [];
+      const [cards, cardMeta] = await Promise.all([
+        stats.cardNames(cardIdsOf(read, cardLists)),
+        boardIds.length ? stats.cardMeta(boardIds) : Promise.resolve(undefined),
+      ]);
+      return { game, cards, ...(cardMeta ? { cardMeta } : {}) };
     },
 
     async hero(userId: string, query: { period: StatsPeriod; duos: boolean; mmr: GlobalMmrFilter }, heroCardId: string, globalAllowed: boolean) {

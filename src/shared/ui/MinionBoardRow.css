@@ -1,0 +1,254 @@
+/*
+ * Mino-style Battlegrounds minion lineup (88x120 Companion token geometry).
+ * Layout, container breakpoints and hover/focus motion follow Manacost-Labs/Mino.
+ */
+.mino-board {
+  background: transparent;
+  container-type: inline-size;
+}
+
+.mino-board__lineup {
+  --mino-board-columns: 7;
+  --mino-token-max: 118px;
+  --mino-token-gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--mino-token-gap);
+  width: 100%;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.mino-board--md .mino-board__lineup {
+  --mino-token-max: 96px;
+  --mino-token-gap: 4px;
+  justify-content: flex-start;
+}
+
+.mino-board--sm .mino-board__lineup {
+  --mino-token-max: 44px;
+  --mino-token-gap: 2px;
+  justify-content: flex-start;
+  padding: 0;
+}
+
+.mino-board__slot {
+  flex: 0 1 calc((100% - (var(--mino-board-columns) - 1) * var(--mino-token-gap)) / var(--mino-board-columns));
+  width: min(var(--mino-token-max), calc((100% - (var(--mino-board-columns) - 1) * var(--mino-token-gap)) / var(--mino-board-columns)));
+  max-width: var(--mino-token-max);
+  min-width: 0;
+}
+
+.mino-board--sm .mino-board__slot {
+  flex: 0 0 42px;
+  width: 42px;
+  max-width: 42px;
+}
+
+.mino-board__minion,
+.mino-board__static {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 88 / 120;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 36%;
+  background: transparent;
+  box-shadow: none;
+}
+
+.mino-board__minion {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mino-board__minion:focus-visible {
+  z-index: 2;
+  outline: 2px solid #45a5e5;
+  outline-offset: -2px;
+}
+
+.mino-board__minion[aria-expanded='true'] {
+  z-index: 3;
+}
+
+.mino-board__token {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.mino-board__minion[aria-expanded='true'] .mino-board__token {
+  transform: translateY(-4px) scale(1.04);
+}
+
+.mino-board__layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  border: 0;
+  user-select: none;
+}
+
+.mino-board__portrait-mask {
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: url('/bg-tokens-v1/portrait-mask.webp');
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-image: url('/bg-tokens-v1/portrait-mask.webp');
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+
+.mino-board__portrait-mask--golden {
+  -webkit-mask-image: url('/bg-tokens-v1/portrait-mask-golden.webp');
+  mask-image: url('/bg-tokens-v1/portrait-mask-golden.webp');
+}
+
+.mino-board__portrait-slot {
+  position: absolute;
+  left: 16.288%;
+  top: 18.611%;
+  width: 67.424%;
+  height: 66.389%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #2b1d14;
+}
+
+.mino-board__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 46%;
+}
+
+.mino-board__gem {
+  position: absolute;
+  display: block;
+  max-width: none;
+  user-select: none;
+}
+
+.mino-board__gem--attack {
+  left: 8.795%;
+  top: 61.567%;
+  width: 29.057%;
+  height: 22.658%;
+}
+
+.mino-board__gem--health {
+  left: 64.034%;
+  top: 54.75%;
+  width: 25.318%;
+  height: 27.733%;
+}
+
+.mino-board__badge {
+  position: absolute;
+  display: block;
+  max-width: none;
+  user-select: none;
+}
+
+.mino-board__badge--poison {
+  left: 42.898%;
+  top: 85.083%;
+  width: 14.205%;
+  height: 14%;
+}
+
+.mino-board__badge--deathrattle {
+  left: 40.909%;
+  top: 84.267%;
+  width: 18.182%;
+  height: 9.792%;
+}
+
+.mino-board__svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mino-board__stat-text {
+  font-family: 'HSDisplay', Georgia, serif;
+  font-weight: 700;
+  paint-order: stroke fill;
+  stroke: #050508;
+  stroke-width: 3.1;
+  stroke-linejoin: round;
+}
+
+.mino-board__preview-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.mino-board__preview {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(0 12px 24px rgba(12, 8, 5, 0.55));
+  will-change: transform, opacity;
+}
+
+.mino-board__preview img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  margin: 0;
+  border: 0;
+}
+
+.mino-board__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container (max-width: 530px) {
+  .mino-board--lg .mino-board__lineup,
+  .mino-board--md .mino-board__lineup {
+    --mino-board-columns: 4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mino-board__token {
+    transition: none;
+  }
+
+  .mino-board__minion[aria-expanded='true'] .mino-board__token {
+    transform: none;
+  }
+}

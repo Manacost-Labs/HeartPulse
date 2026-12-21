@@ -73,8 +73,9 @@ Limits: 512 KB gzip, 8 MB text, 100 000 lines, 512 characters a line.
 - `DELETE /api/v1/tracker/replays/:id` — `X-Delete-Token`, or the owner's
   Bearer → 204; otherwise 404. Not counted by the upload limit.
 - `GET /api/v1/replays/:id` — public, `Cache-Control: private, no-store`,
-  `X-Robots-Tag: noindex` → `{ id, kind, createdAt, header, text, cardNames }`
-  (Russian names by card id); 404 unknown, deleted or expired. 120 a minute
+  `X-Robots-Tag: noindex` → `{ id, kind, createdAt, header, text, cardNames,
+  cardMeta }` (Russian names and card catalog base stats / printed mechanics by
+  card id); 404 unknown, deleted or expired. 120 a minute
   from one address; the site's own page (loopback) is not limited. The server
   keeps the last 32 answers in memory; a delete or prune drops them.
 - `GET /api/account/replays`, `DELETE /api/account/replays/:id` — the site
@@ -90,14 +91,18 @@ Limits: 512 KB gzip, 8 MB text, 100 000 lines, 512 characters a line.
 
 - `/replay/<id>`: `noindex`; mode and result in Russian
   (`src/shared/text/replayLabels.ts`), the opponent's hero and archetype, the
-  Battlegrounds final board, the timeline in `<details>`; a card only by its
+  Battlegrounds final board rendered as a Mino-style oval minion lineup
+  (`src/shared/ui/MinionBoardRow.tsx`, enriched from public `L PLAY` tags in
+  the sanitized `.hpr` body and card metadata without exposing hidden zones),
+  the timeline in `<details>`; a card only by its
   known name («неизвестная карта» otherwise). Unknown id → 404; the API busy
   or down → «Реплей временно недоступен».
 - Link previews (2026-11, growth): the page sends `og:*` and
   `twitter:card=summary_large_image` with a title and description built only
   from the sanitized summary (`apps/public-web/lib/replayShare.ts`) and the
   image `/og/replay/<id>/` (1200 × 630 JPEG drawn by `next/og`: heroes, result,
-  Battlegrounds final board, the Hearthpulse brand). The image is kept in a
+  Mino-style Battlegrounds board row with live stats and keyword layers, the
+  Hearthpulse brand). The image is kept in a
   64-entry memory cache of the Next process and sent with
   `Cache-Control: public, max-age=300`; a deleted replay answers 404 because
   the replay is read before the cache. Copies that chat apps already made are

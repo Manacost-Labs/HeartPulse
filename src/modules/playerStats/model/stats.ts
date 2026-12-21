@@ -1,3 +1,5 @@
+import type { BoardCardMeta, MinionKeyword } from '../../../shared/ui/minionBoardModel';
+
 /**
  * Client view of `GET /api/account/game-stats` (docs/specs/player-game-stats.md).
  * The server owns aggregation; these types only describe what it returns.
@@ -10,7 +12,7 @@ export type HearthstoneClass = 'DEATHKNIGHT' | 'DEMONHUNTER' | 'DRUID' | 'HUNTER
   | 'PRIEST' | 'ROGUE' | 'SHAMAN' | 'WARLOCK' | 'WARRIOR';
 
 export type WinLoss = { games: number; wins: number };
-export type BoardMinion = { cardId: string; attack: number; health: number; golden: boolean };
+export type BoardMinion = { cardId: string; attack: number; health: number; golden: boolean; keywords?: readonly MinionKeyword[] };
 export type LadderRank = { starLevel: number; stars: number; legendRank: number | null };
 
 /** One game of «Последние игры», newest first; `replayId` links the account's web replay of it. */
@@ -71,6 +73,7 @@ export type BattlegroundsStats = {
   recentGames: RecentBattlegroundsGame[];
   global: { availability: GlobalAvailability; mmr: GlobalMmrFilter };
   cards: Record<string, string>;
+  cardMeta?: Record<string, BoardCardMeta>;
 };
 
 export type ConstructedStats = {

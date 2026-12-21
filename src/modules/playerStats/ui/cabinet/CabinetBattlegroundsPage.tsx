@@ -57,7 +57,7 @@ export function CabinetBattlegroundsBody({ stats, filters }: { stats: Battlegrou
         {stats.ratingSeries.length > 1 ? (
           <CabinetSection id="bg-rating" icon={<LineChart size={15} aria-hidden="true" />} eyebrow="Рейтинг" title="Рейтинг по играм"
             description="После каждой игры; точка открывает героя, место и финальный стол.">
-            <RatingTimeline points={stats.ratingSeries} names={stats.cards} />
+            <RatingTimeline points={stats.ratingSeries} names={stats.cards} cardMeta={stats.cardMeta} />
           </CabinetSection>
         ) : null}
       </div>

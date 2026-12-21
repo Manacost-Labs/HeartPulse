@@ -1,5 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
+import { extractBgFinalBoardCardIdsFromHpr, type BoardCardMeta } from '../../shared/minionBoard.js';
 import type { ApplicationAuthManager } from '../applicationAuth/public.js';
 import type { ReplayShareRepository } from './repository.js';
 import { sanitizeReplayUpload } from './sanitize.js';
@@ -16,6 +17,8 @@ type ReplayShareRouterDependencies = {
   publicOrigin: string;
   /** Card ids → Russian names, so the page shows cards only by known names. */
   resolveCardNames?: (cardIds: string[]) => Promise<Record<string, string>>;
+  /** Card ids → base stats, rarity and printed icons for Battlegrounds final board tokens. */
+  resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>;
   now?: () => number;
   /** Per-address limit of the token and account routes (composition: express-rate-limit; tests: none). */
   limiter?: RequestHandler;
@@ -62,6 +65,24 @@ function listAccountReplays(request: Request, response: Response, repository: Re
   return response.json({ replays, ...(size ? { next: tail ? `${tail.createdAt}.${tail.id}` : null } : {}) });
 }
 
+async function loadReplayCardMeta(
+  kind: string,
+  header: Record<string, unknown>,
+  text: string,
+  resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>,
+): Promise<Record<string, BoardCardMeta> | undefined> {
+  if (kind !== 'battlegrounds' || !resolveCardMeta) return undefined;
+  const summary = (header.summary ?? {}) as { finalBoard?: Array<{ cardId?: unknown }> };
+  const headerIds = Array.isArray(summary.finalBoard)
+    ? summary.finalBoard.map(item => (typeof item?.cardId === 'string' ? item.cardId : '')).filter(Boolean)
+    : [];
+  const hprIds = extractBgFinalBoardCardIdsFromHpr(text.split('\n').slice(2));
+  const boardIds = [...new Set([...headerIds, ...hprIds])];
+  if (!boardIds.length) return undefined;
+  const resolved = await resolveCardMeta(boardIds).catch(() => ({}));
+  return Object.keys(resolved).length ? resolved : undefined;
+}
+
 /**
  * Web replays (plan 2.2): the desktop app uploads a sanitized `.hpr` on the player's explicit "Upload to the site",
  * anyone with the link reads it, the uploader deletes it by the link's token or from the account page. Replays older
@@ -72,7 +93,10 @@ export function createReplayShareRouter(dependencies: ReplayShareRouterDependenc
   const now = dependencies.now ?? Date.now;
   const limiter: RequestHandler = dependencies.limiter ?? ((_request, _response, next) => next());
   // The public answer by id (file and card names), newest last; a delete or the prune drops it at once.
-  const readCache = new Map<string, { kind: string; createdAt: string; header: Record<string, unknown>; text: string; cardNames: Record<string, string> }>();
+  const readCache = new Map<string, {
+    kind: string; createdAt: string; header: Record<string, unknown>; text: string;
+    cardNames: Record<string, string>; cardMeta?: Record<string, BoardCardMeta>;
+  }>();
   const forget = (id: string) => readCache.delete(id);
   const prune = (at: number) => {
     if (dependencies.repository.prune(at) > 0) readCache.clear();
@@ -145,7 +169,11 @@ export function createReplayShareRouter(dependencies: ReplayShareRouterDependenc
       const text = gunzipSync(replay.gzip).toString('utf8');
       const ids = [...new Set(text.match(CARD_ID) ?? [])].slice(0, 3000);
       const cardNames = dependencies.resolveCardNames ? await dependencies.resolveCardNames(ids).catch(() => ({})) : {};
-      answer = { kind: replay.kind, createdAt: new Date(replay.createdAt).toISOString(), header: replay.header, text, cardNames };
+      const cardMeta = await loadReplayCardMeta(replay.kind, replay.header, text, dependencies.resolveCardMeta);
+      answer = {
+        kind: replay.kind, createdAt: new Date(replay.createdAt).toISOString(), header: replay.header, text, cardNames,
+        ...(cardMeta ? { cardMeta } : {}),
+      };
     }
     readCache.set(id, answer);
     if (readCache.size > READ_CACHE_SIZE) readCache.delete(readCache.keys().next().value as string);

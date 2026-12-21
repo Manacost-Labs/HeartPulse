@@ -19,7 +19,10 @@ const GAME_TYPES = new Set([
 ]);
 const CLASSES = new Set(['DEATHKNIGHT', 'DEMONHUNTER', 'DRUID', 'HUNTER', 'MAGE', 'PALADIN', 'PRIEST', 'ROGUE', 'SHAMAN', 'WARLOCK', 'WARRIOR', 'NEUTRAL']);
 const TRIBES = new Set(['BEAST', 'DEMON', 'DRAGON', 'ELEMENTAL', 'MECHANICAL', 'MURLOC', 'NAGA', 'PIRATE', 'QUILBOAR', 'UNDEAD', 'TOTEM', 'ALL']);
-const BG_KEYWORDS = new Set(['TAUNT', 'DIVINE_SHIELD', 'POISONOUS', 'VENOMOUS', 'REBORN', 'WINDFURY', 'MEGA_WINDFURY', 'STEALTH']);
+const BG_KEYWORDS = new Set([
+  'TAUNT', 'DIVINE_SHIELD', 'POISONOUS', 'VENOMOUS', 'REBORN', 'WINDFURY', 'MEGA_WINDFURY', 'STEALTH',
+  'FROZEN', 'IMMUNE', 'SILENCED', 'UNTARGETABLE', 'ELUSIVE', 'DEATHRATTLE', 'TRIGGER', 'TRIGGER_VISUAL',
+]);
 
 /**
  * A card id: letters and digits with an underscore (`CS2_029`, `BG24_Reward_313`), or one of the few real ids without

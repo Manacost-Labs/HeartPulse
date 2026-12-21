@@ -221,6 +221,8 @@
         "tests/module-boundary-path-policy.test.mjs",
         "tests/newsletter-template-design-contract.test.ts",
         "tests/growth-share-embeds.test.ts",
+        "tests/minion-board-model.test.ts",
+        "tests/minion-board-ui.test.tsx",
         "tests/next-import-paths.test.mjs",
         "tests/next-document-caching.test.mjs",
         "tests/next-prerendered-robots.test.mjs",
@@ -651,6 +653,7 @@
         "tests/user-flow-mobile-navigation-browser.test.mjs",
         "tests/user-flow-paywall-sign-in-browser.test.mjs",
         "tests/embed-login-button-browser.test.mjs",
+        "tests/embed-minion-board-browser.test.ts",
         "tests/csp-inline-scripts-browser.test.mjs"
       ]
     },

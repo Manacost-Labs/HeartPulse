@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Application, Request, Response } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+import type { BoardCardMeta } from '../shared/minionBoard.js';
 import type { ApplicationAuthManager } from '../modules/applicationAuth/public.js';
 import { archetypeFallbackTranslations } from '../modules/constructedArchetypes/public.js';
 import {
@@ -19,6 +20,7 @@ type RegisterReplaySharesDependencies = {
   userAuth: (request: Request) => { id: string } | null;
   publicOrigin: string;
   resolveCardNames?: (cardIds: string[]) => Promise<Record<string, string>>;
+  resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>;
   /** Runs the daily retention prune (off where background jobs are off). */
   backgroundJobs: boolean;
 };
@@ -58,6 +60,7 @@ export function registerReplayShares(dependencies: RegisterReplaySharesDependenc
     userAuth: dependencies.userAuth,
     publicOrigin: dependencies.publicOrigin,
     resolveCardNames: dependencies.resolveCardNames,
+    resolveCardMeta: dependencies.resolveCardMeta,
     // Token and account routes: 60 a minute from one address (uploads also have their hourly limit above).
     limiter: rateLimit({ windowMs: 60_000, max: 60, standardHeaders: true, legacyHeaders: false, keyGenerator: clientKey }),
   });

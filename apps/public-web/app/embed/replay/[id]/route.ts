@@ -13,6 +13,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (replay === 'unavailable') return embedMessage('Реплей временно недоступен. Обновите страницу через минуту.', 503);
   if (!replay) return embedMessage('Реплей не найден: возможно, автор его удалил.', 404);
   const { title } = replayShareText(replay);
+  const hasBoard = replay.kind === 'battlegrounds' && replay.summary.finalBoard.length > 0;
   // Revalidated on every view, so a replay its author deleted disappears from other sites at once.
-  return embedResponse(embedDocument({ title: `${title} — Hearthpulse`, body: replayEmbedBody(replay), back: replayUrls(replay.id).page }), 200, 'no-cache');
+  return embedResponse(embedDocument({ title: `${title} — Hearthpulse`, body: replayEmbedBody(replay), back: replayUrls(replay.id).page, script: hasBoard ? 'board' : false }), 200, 'no-cache');
 }

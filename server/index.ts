@@ -7091,7 +7091,7 @@ const playerStats = registerPlayerGames({ app, userAuth, setPrivateNoStore,
   resolvePublicStatsOwner: publicProfileId => findPublicStatsOwner(db(), publicProfileId),
   loadEvents: (userId, query) => trackerEvents.listEvents(userId, query), loadEvent: (userId, eventId) => trackerEvents.getEvent(userId, eventId),
   countEvents: (userId, types, minSchemaVersion, until) => trackerEvents.countEvents(userId, types, minSchemaVersion, until),
-  hasEntitlement: requestHasEntitlementAccess, resolveCardNames: ruCardNames, resolveCardIds: ruCardNames.cardIdsByDbf,
+  hasEntitlement: requestHasEntitlementAccess, resolveCardNames: ruCardNames, resolveCardMeta: ruCardNames.cardMeta, resolveCardIds: ruCardNames.cardIdsByDbf,
   replaysOfGames: (userId, gameIds) => replayShares.replaysOfGames(userId, gameIds, Date.now()),
   global: createPlayerGamesGlobalSources({
     loadConstructedMeta: format => loadStandardMeta(format, 'all', 'past_week', 'any_player', 100) }) });
@@ -7101,7 +7101,7 @@ const trackerEvents = registerTrackerIngestion({ app, getDatabase: db, accessTok
   exportReplays: userId => replayShares.exportRows(userId, Date.now()),
   exportUsage: userId => appUsage.exportRows(userId), exportTwitch: registerTwitchExtension({ app, getDatabase: db, env: process.env, accessTokens: applicationAuth, userAuth, setPrivateNoStore, appUrl: APP_URL, accountActive: id => { const user = findAuthUserById(id); return Boolean(user && !user.blockedAt); } }).exportRows });
 const replayShares = registerReplayShares({ app, getDatabase: db, accessTokens: applicationAuth, setPrivateNoStore, userAuth,
-  publicOrigin: APP_URL, resolveCardNames: ruCardNames, backgroundJobs: BACKGROUND_JOBS_ENABLED });
+  publicOrigin: APP_URL, resolveCardNames: ruCardNames, resolveCardMeta: ruCardNames.cardMeta, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 registerCrashReports({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 registerFeedback({ app, getDatabase: db, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED });
 const appUsage = registerAppUsage({ app, getDatabase: db, accessTokens: applicationAuth, setPrivateNoStore, backgroundJobs: BACKGROUND_JOBS_ENABLED,

@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowRight, Check, Copy, Layers, PlayCircle, Swords } from 'lucide-react';
+import type { BoardCardMeta } from '../../../../shared/ui/minionBoardModel';
 import { useGameDetail } from '../../hooks/cabinetData';
 import type { GameCardLists, GameDetail } from '../../model/cabinet';
 import { CLASS_GENITIVE, cardCounts } from '../../model/cabinetGames';
@@ -146,7 +147,7 @@ function CardLists({ lists, names }: { lists: GameCardLists; names: Names }) {
   );
 }
 
-function Opponents({ game, names }: { game: GameDetail; names: Names }) {
+function Opponents({ game, names, cardMeta }: { game: GameDetail; names: Names; cardMeta?: Record<string, BoardCardMeta> }) {
   if (game.mode === 'battlegrounds') {
     const { heroCardId, finalBoard, combats, heroOptions } = game.battlegrounds;
     const others = heroOptions.filter(option => option !== heroCardId);
@@ -156,7 +157,7 @@ function Opponents({ game, names }: { game: GameDetail; names: Names }) {
           <a className="player-cabinet-link" href={cabinetPath({ section: 'battlegrounds', heroCardId })}>Статистика героя<ArrowRight size={15} aria-hidden="true" /></a>
           <a className="player-cabinet-link" href={cabinetHref({ section: 'games' }, { mode: 'battlegrounds', heroCardId })}>Все игры этим героем<ArrowRight size={15} aria-hidden="true" /></a>
         </div>
-        {finalBoard.length ? <div className="player-cabinet-block"><h3>Стол в конце игры</h3><MinionBoard board={finalBoard} names={names} /></div> : null}
+        {finalBoard.length ? <div className="player-cabinet-block"><h3>Стол в конце игры</h3><MinionBoard board={finalBoard} names={names} cardMeta={cardMeta} /></div> : null}
         {combats.length ? (
           <div className="player-cabinet-block">
             <h3>Бои по ходам</h3>
@@ -198,7 +199,7 @@ function Opponents({ game, names }: { game: GameDetail; names: Names }) {
 }
 
 /** One game: its header, facts, sides, card lists and the web replay when the account uploaded one. */
-export function CabinetGameBody({ game, names }: { game: GameDetail; names: Names }) {
+export function CabinetGameBody({ game, names, cardMeta }: { game: GameDetail; names: Names; cardMeta?: Record<string, BoardCardMeta> }) {
   const { eyebrow, title } = header(game, names);
   return (
     <>
@@ -207,7 +208,7 @@ export function CabinetGameBody({ game, names }: { game: GameDetail; names: Name
         <dl className="player-cabinet-kpis">
           {facts(game).map(fact => <div key={fact.label}><dt>{fact.label}</dt><dd><span data-tone={fact.tone}>{fact.value}</span></dd></div>)}
         </dl>
-        <Opponents game={game} names={names} />
+        <Opponents game={game} names={names} cardMeta={cardMeta} />
       </CabinetSection>
       {game.replayId ? (
         <CabinetSection id="cabinet-game-replay" icon={<PlayCircle size={15} aria-hidden="true" />} eyebrow="Повтор" title="Повтор игры"
@@ -236,7 +237,7 @@ export function CabinetGameNotFound() {
 export function CabinetGamePage({ gameId }: { gameId: string }) {
   const answer = useGameDetail(gameId);
   if (answer.status === 'error' && answer.notFound) return <CabinetGameNotFound />;
-  if (answer.data) return <CabinetGameBody game={answer.data.game} names={answer.data.cards} />;
+  if (answer.data) return <CabinetGameBody game={answer.data.game} names={answer.data.cards} cardMeta={answer.data.cardMeta} />;
   return (
     <>
       <CabinetPageHeader eyebrow="История игр" title="Игра" />

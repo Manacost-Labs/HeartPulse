@@ -1,4 +1,5 @@
 import { escapeHtml } from './embedDocument';
+import { renderEmbedMinionBoard } from './embedMinionBoard';
 import { deckClassName, type PublicDeck } from './publicDeckData';
 import type { PublicReplay } from './publicReplay';
 import { replayShareText, replayUrls } from './replayShare';
@@ -15,14 +16,14 @@ export function replayEmbedBody(replay: PublicReplay): string {
   const badge = bg ? (summary.placement ? `${summary.placement}-е место` : '') : summary.result;
   const facts = [summary.mode, summary.turns ? `${summary.turns} ход.` : '', new Date(replay.createdAt).toLocaleDateString('ru-RU', { timeZone: 'UTC' })]
     .filter(Boolean).join(' · ');
+  const hasBgBoard = bg && summary.finalBoard.length > 0;
   const heroes = bg
-    ? `<div class="hp-heroes"><div class="hp-hero">${tile(summary.heroCardId)}<span>${escapeHtml(summary.heroName)}</span></div></div>`
+    ? `<div class="hp-heroes${hasBgBoard ? ' hp-heroes--bg-board' : ''}"><div class="hp-hero">${tile(summary.heroCardId)}<span>${escapeHtml(summary.heroName)}</span></div></div>`
     : `<div class="hp-heroes"><div class="hp-hero">${tile(summary.heroCardId)}<span>${escapeHtml(summary.heroName)}</span></div>`
       + `<b>vs</b><div class="hp-hero">${tile(summary.opponentHeroCardId)}<span>${escapeHtml(summary.opponentHeroName || 'Соперник')}`
       + `${summary.opponentArchetype ? ` · ${escapeHtml(summary.opponentArchetype)}` : ''}</span></div></div>`;
-  const board = bg && summary.finalBoard.length
-    ? `<p class="hp-meta">Итоговый стол</p><ul class="hp-board">${summary.finalBoard.map(minion =>
-      `<li>${escapeHtml(minion.name)} ${minion.attack}/${minion.health}</li>`).join('')}</ul>`
+  const board = hasBgBoard
+    ? `<p class="hp-meta hp-board-label">Итоговый стол</p>${renderEmbedMinionBoard(summary.finalBoard)}`
     : '';
   return `<h1 class="hp-title">${badge ? `<span class="hp-badge ${badgeClass}">${escapeHtml(badge)}</span> ` : ''}${escapeHtml(title.replace(/^[^:]*:\s*/, ''))}</h1>`
     + `<p class="hp-meta">${escapeHtml(facts)}</p>${heroes}${board}`

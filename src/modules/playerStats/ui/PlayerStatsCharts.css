@@ -2,7 +2,6 @@
  * Player statistics charts on parchment. Better/worse colours are the ones the
  * meta table already uses for a rising and a falling win rate.
  */
-.player-stats-board,
 .player-stats-timeline,
 .player-stats-placements,
 .player-stats-sparkline,
@@ -24,86 +23,6 @@
 
 .player-stats-muted {
   color: var(--arena-muted-ink);
-}
-
-/* Final board */
-.player-stats-board {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.player-stats-board li {
-  position: relative;
-  width: 46px;
-  height: 54px;
-}
-
-.player-stats-board--sm {
-  gap: 0.45rem;
-}
-
-.player-stats-board--sm li {
-  width: 34px;
-  height: 41px;
-}
-
-.player-stats-board__art {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border: 2px solid var(--arena-wood-dark);
-  border-radius: 50% / 46%;
-  background: var(--arena-parchment);
-}
-
-.player-stats-board .is-golden .player-stats-board__art {
-  border-color: var(--arena-gold);
-  box-shadow: 0 0 0 1px var(--arena-gold-light);
-}
-
-.player-stats-board__art img {
-  width: 175%;
-  max-width: none;
-  height: auto;
-  margin: -40% 0 0 -37.5%;
-}
-
-.player-stats-board__attack,
-.player-stats-board__health {
-  position: absolute;
-  bottom: -4px;
-  min-width: 18px;
-  padding: 0 3px;
-  border-radius: 9px;
-  color: #fff;
-  font-family: var(--font-display);
-  font-size: 0.72rem;
-  line-height: 18px;
-  text-align: center;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
-  font-variant-numeric: tabular-nums;
-}
-
-.player-stats-board--sm .player-stats-board__attack,
-.player-stats-board--sm .player-stats-board__health {
-  min-width: 17px;
-  font-size: 0.6875rem;
-  line-height: 17px;
-}
-
-.player-stats-board__attack {
-  left: -4px;
-  background: #a87a14;
-}
-
-.player-stats-board__health {
-  right: -4px;
-  background: var(--arena-red-soft);
 }
 
 /* Rating over time */

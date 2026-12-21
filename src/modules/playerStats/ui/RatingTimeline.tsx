@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { BoardCardMeta } from '../../../shared/ui/minionBoardModel';
 import { cardImageUrl, formatNumber, formatSigned } from '../model/format';
 import type { RatingPoint } from '../model/stats';
 import { GameTimeline } from './GameTimeline';
@@ -7,7 +8,11 @@ import './PlayerStatsCharts.css';
 import { useGameDateFormat } from '../hooks/gameStatsSource';
 
 /** Battlegrounds rating after each game; the card is HSReplay's: hero, place, rating change, final board. */
-export function RatingTimeline({ points, names }: { points: readonly RatingPoint[]; names: Record<string, string> }) {
+export function RatingTimeline({ points, names, cardMeta }: {
+  points: readonly RatingPoint[];
+  names: Record<string, string>;
+  cardMeta?: Record<string, BoardCardMeta>;
+}) {
   const formatGameDate = useGameDateFormat();
   const timeline = useMemo(() => points.map(point => ({ ...point, value: point.rating })), [points]);
   const heroName = (cardId: string) => names[cardId] ?? cardId;
@@ -37,7 +42,7 @@ export function RatingTimeline({ points, names }: { points: readonly RatingPoint
               </div>
             </dl>
           </div>
-          <MinionBoard board={point.board} names={names} size="sm" />
+          <MinionBoard board={point.board} names={names} cardMeta={cardMeta} size="sm" />
         </>
       )}
     />

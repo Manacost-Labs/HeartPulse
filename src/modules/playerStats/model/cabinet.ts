@@ -2,6 +2,7 @@
  * Client view of the cabinet API (docs/specs/player-game-stats.md#cabinet-api).
  * The server owns every number; these types only describe its answers.
  */
+import type { BoardCardMeta } from '../../../shared/ui/minionBoardModel';
 import type {
   ArenaStats,
   BattlegroundsStats,
@@ -91,7 +92,7 @@ export type GameDetail = HistoryGameBase & { cardLists: GameCardLists } & (
   | { mode: 'standard' | 'wild'; deckId: string; constructed: ConstructedGameDetail }
   | { mode: 'arena'; arena: ArenaGameDetail });
 
-export type GameDetailAnswer = { game: GameDetail; cards: Record<string, string> };
+export type GameDetailAnswer = { game: GameDetail; cards: Record<string, string>; cardMeta?: Record<string, BoardCardMeta> };
 
 export type OverviewBattlegrounds = {
   games: number;
