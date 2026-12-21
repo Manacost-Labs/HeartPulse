@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { register } from 'node:module';
+import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { BoardMinionCard } from '../shared/minionBoard';
 import { fitMinionCardPreview } from '../src/shared/ui/minionBoardPreview';
 
+(globalThis as Record<string, unknown>).React = React;
 register('data:text/javascript,export async function load(url, context, next) { return url.endsWith(".css") ? { format: "module", source: "", shortCircuit: true } : next(url, context); }');
 const { MinionBoardRow } = await import('../src/shared/ui/MinionBoardRow');
+const { OgMinionBoard, requiredOgTokenAssets } = await import('../apps/public-web/lib/ogMinionBoard');
 
 const SAMPLE: BoardMinionCard[] = [
   {
@@ -80,4 +83,35 @@ test('fitMinionCardPreview clamps preview inside viewport on desktop and mobile'
   const mobile = fitMinionCardPreview({ left: 300, right: 380, top: 200, bottom: 300 }, 390, 844);
   assert.ok(mobile.left >= 8 && mobile.left + mobile.width <= 382);
   assert.ok(mobile.top >= 300);
+});
+
+test('OgMinionBoard renders Satori-safe tokens with stats, tones and only needed assets', () => {
+  const keys = requiredOgTokenAssets(SAMPLE);
+  assert.ok(keys.includes('frame-golden'));
+  assert.ok(keys.includes('frame'));
+  assert.ok(keys.includes('taunt'));
+  assert.ok(keys.includes('divine-shield'));
+  assert.ok(keys.includes('reborn'));
+  assert.ok(keys.includes('deathrattle'));
+  assert.ok(keys.includes('poison'));
+  assert.ok(keys.includes('stealth'));
+
+  const assets = Object.fromEntries(keys.map(key => [key, `data:image/png;base64,${key}`]));
+  const html = renderToStaticMarkup(
+    <OgMinionBoard
+      minions={SAMPLE}
+      portraits={['data:image/png;base64,p1', null, 'data:image/png;base64,p3']}
+      assets={assets}
+      tokenWidth={108}
+    />,
+  );
+  assert.match(html, />1,4к<\/span>/);
+  assert.match(html, />2к<\/span>/);
+  assert.match(html, /color:#38f424/);
+  assert.match(html, /color:#ff5a4c/);
+  assert.match(html, /data:image\/png;base64,frame-golden/);
+  assert.match(html, /data:image\/png;base64,poison/);
+  assert.match(html, /data:image\/png;base64,p1/);
+  // Missing portrait falls back to initial letter instead of dropping the minion.
+  assert.match(html, />Б<\/span>/);
 });

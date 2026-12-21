@@ -42,11 +42,39 @@ export function loadLogo(): Promise<string | null> {
   return logo;
 }
 
+const tokenAssetCache = new Map<string, Promise<string | null>>();
+
+export type OgTokenAssetName =
+  | 'frame'
+  | 'frame-golden'
+  | 'attack'
+  | 'health'
+  | 'taunt'
+  | 'divine-shield'
+  | 'reborn'
+  | 'stealth'
+  | 'poison'
+  | 'deathrattle';
+
+/** Loads a local BG token overlay WebP from `public/bg-tokens-v1/` as a cached PNG data URI for Satori. */
+export function loadTokenAsset(name: OgTokenAssetName, width = 220): Promise<string | null> {
+  const key = `${name}:${width}`;
+  const cached = tokenAssetCache.get(key);
+  if (cached) return cached;
+  const rel = `public/bg-tokens-v1/${name}.webp`;
+  const loaded = readFile(join(process.cwd(), rel))
+    .catch(() => readFile(join(process.cwd(), '../..', rel)))
+    .then(data => pngDataUri(data, width))
+    .catch(() => null);
+  tokenAssetCache.set(key, loaded);
+  return loaded;
+}
+
 /**
  * A card's art from the site's own card-image route (HearthstoneJSON art the site already serves, ADR 0009), as a PNG
  * data URI; null when it cannot be read, so the image is drawn without it.
  */
-export async function cardArt(cardId: string, variant: 'full' | 'tile', width: number): Promise<string | null> {
+export async function cardArt(cardId: string, variant: 'full' | 'tile' | 'portrait', width: number): Promise<string | null> {
   if (!/^[A-Za-z0-9_]{1,80}$/.test(cardId)) return null;
   try {
     const response = await fetchPublicExpress(`/api/card-image/${encodeURIComponent(cardId)}/${variant}.webp`, AbortSignal.timeout(4_000));
