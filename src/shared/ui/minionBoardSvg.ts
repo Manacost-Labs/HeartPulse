@@ -6,14 +6,14 @@
  */
 
 export const LEGENDARY_CREST_PATHS = {
-  /** Outer arched dragon silhouette crowning the upper rim of the 88×120 frame. */
+  /** Compact arched dragon crown resting along the upper rim of the 88×120 frame. */
   outer:
-    'M16,44 C15,24 27,10 44,9 C61,10 73,24 72,44 L67,41 C67,25 57,15 44,14 C31,15 21,25 21,41 Z '
-    + 'M24,18 L18,9 L28,13 L35,5 L39,11 L44,4 L49,11 L53,5 L60,13 L70,9 L64,18 '
-    + 'C58,14 51,12 44,12 C37,12 30,14 24,18 Z',
+    'M20,25 L16,13 L26,17 L33,6 L38,13 L44,4 L50,13 L55,6 L62,17 L72,13 L68,25 '
+    + 'C61,20 53,18 44,18 C35,18 27,20 20,25 Z',
   /** Inner ridge highlight for depth. */
   highlight:
-    'M26,17 L34,9 L40,13 L44,8 L48,13 L54,9 L62,17 C56,14 50,13 44,13 C38,13 32,14 26,17 Z',
+    'M24,22 L22,15 L29,18 L34,10 L39,15 L44,8 L49,15 L54,10 L59,18 L66,15 L64,22 '
+    + 'C58,19 51,17.5 44,17.5 C37,17.5 30,19 24,22 Z',
 } as const;
 
 export const TRIGGER_BOLT_PATH = 'M46.2,100.8 L39.8,108.2 L43.6,108.2 L41.8,113.8 L48.4,106.0 L44.5,106.0 Z';

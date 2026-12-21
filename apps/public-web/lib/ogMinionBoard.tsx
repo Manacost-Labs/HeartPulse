@@ -109,10 +109,10 @@ function VectorOverlays({
         </g>
       ) : null}
       {immune ? (
-        <ellipse cx="44" cy="62" rx="34" ry="44" fill="none" stroke="rgba(255, 224, 128, 0.85)" strokeWidth="2.8" />
+        <ellipse cx="44" cy="61" rx="33.5" ry="43.5" fill="none" stroke="rgba(200, 158, 255, 0.88)" strokeWidth="3" />
       ) : null}
       {untargetable ? (
-        <ellipse cx="44" cy="62" rx="33" ry="43" fill="none" stroke="rgba(202, 134, 255, 0.85)" strokeWidth="2.4" strokeDasharray="6 4" />
+        <ellipse cx="44" cy="61" rx="31.5" ry="41.5" fill="none" stroke="rgba(90, 226, 208, 0.85)" strokeWidth="2.4" strokeDasharray="5 3" />
       ) : null}
       {silenced ? (
         <g stroke="#e03a2f" strokeWidth="5.2" strokeLinecap="round">

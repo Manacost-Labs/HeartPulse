@@ -25,9 +25,9 @@ function escapeHtml(value: unknown): string {
 }
 
 export const EMBED_BOARD_STYLE = `
-.hp-mino-board{background:transparent;container-type:inline-size;margin:4px 0 8px}
-.hp-mino-lineup{--hp-cols:7;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;width:100%;margin:0;padding:2px 0;list-style:none}
-.hp-mino-slot{flex:0 1 calc((100% - (var(--hp-cols) - 1)*3px)/var(--hp-cols));max-width:78px;min-width:0}
+.hp-mino-board{background:transparent;container-type:inline-size;margin:2px 0 4px}
+.hp-mino-lineup{--hp-cols:7;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;width:100%;margin:0;padding:0;list-style:none}
+.hp-mino-slot{flex:0 1 calc((100% - (var(--hp-cols) - 1)*3px)/var(--hp-cols));max-width:68px;min-width:0}
 .hp-mino-btn{position:relative;display:block;width:100%;aspect-ratio:88/120;margin:0;padding:0;border:0;border-radius:36%;background:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .hp-mino-btn:focus-visible{z-index:2;outline:2px solid #45a5e5;outline-offset:-2px}
 .hp-mino-btn[aria-expanded="true"]{z-index:3}
