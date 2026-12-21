@@ -100,30 +100,18 @@ function withReplays(replays: PlayerStatsDependencies['replaysOfGames'], userId:
 
 async function attempt<T>(load: (() => Promise<T>) | undefined): Promise<T | null> {
   if (!load) return null;
-  try {
-    return await load();
-  } catch {
-    return null;
-  }
+  try { return await load(); } catch { return null; }
 }
 
-function bgStatCardIds(stats: PlayerStats): string[] {
+function collectBgIds(stats: PlayerStats, boardOnly: boolean): string[] {
   if (stats.mode !== 'battlegrounds') return [];
   const ids = new Set<string>();
-  for (const hero of stats.heroes) ids.add(hero.heroCardId);
-  for (const game of stats.recentGames) ids.add(game.heroCardId);
-  for (const point of stats.ratingSeries) {
-    ids.add(point.heroCardId);
-    if (point.anomalyCardId) ids.add(point.anomalyCardId);
-    for (const minion of point.board) ids.add(minion.cardId);
+  if (!boardOnly) {
+    for (const hero of stats.heroes) ids.add(hero.heroCardId);
+    for (const game of stats.recentGames) ids.add(game.heroCardId);
   }
-  return [...ids];
-}
-
-function bgBoardMinionIds(stats: PlayerStats): string[] {
-  if (stats.mode !== 'battlegrounds') return [];
-  const ids = new Set<string>();
   for (const point of stats.ratingSeries) {
+    if (!boardOnly) { ids.add(point.heroCardId); if (point.anomalyCardId) ids.add(point.anomalyCardId); }
     for (const minion of point.board) ids.add(minion.cardId);
   }
   return [...ids];
@@ -160,13 +148,13 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
 
   async function names(stats: PlayerStats): Promise<Record<string, string>> {
     if (!resolveCardNames) return {};
-    const ids = bgStatCardIds(stats);
+    const ids = collectBgIds(stats, false);
     return ids.length ? (await attempt(() => resolveCardNames(ids)) ?? {}) : {};
   }
 
   async function boardMeta(stats: PlayerStats): Promise<Record<string, BoardCardMeta> | undefined> {
     if (!resolveCardMeta) return undefined;
-    const ids = bgBoardMinionIds(stats);
+    const ids = collectBgIds(stats, true);
     if (!ids.length) return undefined;
     const resolved = await attempt(() => resolveCardMeta(ids));
     return resolved && Object.keys(resolved).length ? resolved : undefined;
