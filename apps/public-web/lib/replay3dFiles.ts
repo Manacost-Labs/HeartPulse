@@ -19,7 +19,7 @@ export function replay3dDirs(env: Record<string, string | undefined> = process.e
   };
 }
 
-/** The player's own rule for a build folder name (hearthpulse-replay `packages/player/src/load/pack.ts`). */
+/** The player's own rule for a build folder name (Prometeusz `packages/player/src/load/pack.ts`). */
 const BUILD = /^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$/;
 const MAX_CURRENT_BYTES = 4096;
 

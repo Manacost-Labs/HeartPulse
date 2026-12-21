@@ -7,7 +7,7 @@ back. Design: [web replays, «3D-плеер»](../specs/web-replays.md#3d-пле
 
 Root: `/var/www/koloda/data/www/hs-arena.ru/shared/replay-3d/`.
 
-- Player: hearthpulse-replay `npm run build -w @hearthpulse/player`, the
+- Player: Prometeusz `npm run build -w @hearthpulse/player`, the
   folder `packages/player/dist`; on the server `replay-player/`, served at
   `/replay-player/`.
 - Pack: one hs-assets build folder (e.g. `37.2.2.260747`); on the server
@@ -25,7 +25,7 @@ From the machine with the builds (needs `ssh` to the origin as the site user;
 
 ```bash
 REPLAY_3D_SSH=koloda@<origin> deploy/replay-3d-sync.sh \
-  --player ../hearthpulse-replay/packages/player/dist \
+  --player ../Prometeusz/packages/player/dist \
   --pack ../hs-assets/37.2.2.260747 --dry-run
 # then without --dry-run; --prune 2 keeps the current and one previous build
 ```

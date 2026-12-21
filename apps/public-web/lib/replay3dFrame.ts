@@ -1,5 +1,5 @@
 /**
- * The 3D player in `/replay/<id>` (docs/specs/web-replays.md, «3D-плеер»): the hearthpulse-replay page that the
+ * The 3D player in `/replay/<id>` (docs/specs/web-replays.md, «3D-плеер»): the Prometeusz page that the
  * server keeps in `/replay-player/`, framed by the replay page. Client-safe: no Node modules.
  */
 
