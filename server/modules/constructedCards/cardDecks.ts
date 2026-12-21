@@ -1,4 +1,4 @@
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '../../../shared/deckstring.js';
 import type { ConstructedCardDeck, ConstructedCardFormat } from './serviceContracts.js';
 
 type JsonRecord = Record<string, unknown>;

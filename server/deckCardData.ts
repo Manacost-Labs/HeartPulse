@@ -1,4 +1,4 @@
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '../shared/deckstring.js';
 
 export type DeckCardData = {
   id: string;

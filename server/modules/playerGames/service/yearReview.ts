@@ -1,4 +1,4 @@
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '../../../../shared/deckstring.js';
 import type { HearthstoneClass, PlayerGame } from '../model/game.js';
 
 /** Cards and heroes the review lists; enough for one screen and one share image. */

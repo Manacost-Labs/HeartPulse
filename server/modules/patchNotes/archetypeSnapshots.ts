@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '../../../shared/deckstring.js';
 import type { PatchNotesFormat } from './contract.js';
 
 /*
