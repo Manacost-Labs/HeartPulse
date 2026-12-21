@@ -11,6 +11,8 @@ import {
   normalizeMinionKeywords,
 } from '../shared/minionBoard';
 import { extractBgFinalBoardFromHpr, mergeFinalBoardWithHpr } from '../shared/hprFinalBoard';
+import { createCardNameLookup } from '../server/app/cardNameLookup';
+import { sanitizeReplayText } from '../server/modules/replayShares/public';
 
 test('formatMinionStat follows Companion StatNumber.Short with Russian suffixes', () => {
   assert.equal(formatMinionStat(0), '0');
@@ -127,4 +129,43 @@ test('extractBgFinalBoardFromHpr snapshots local play board at final combat and 
   assert.deepEqual(merged[0].keywords, ['TAUNT', 'REBORN']);
   assert.equal(merged[1].damaged, true);
   assert.deepEqual(merged[1].keywords, ['DIVINE_SHIELD', 'FROZEN']);
+});
+
+test('cardNameLookup.cardMeta resolves base stats, golden premium stats, rarity and mechanics', async () => {
+  const lookup = createCardNameLookup({
+    url: 'https://example.invalid/cards.json',
+    fetchJson: async () => [
+      { id: 'BGS_018', name: 'Голдринн', dbfId: 100, attack: 4, health: 4, rarity: 'LEGENDARY', techLevel: 6,
+        mechanics: ['DEATHRATTLE'], battlegroundsPremiumDbfId: 101 },
+      { id: 'TB_BaconUps_085', name: 'Голдринн', dbfId: 101, attack: 8, health: 8, rarity: 'LEGENDARY' },
+      { id: 'BG26_817', name: 'Коллекционер', dbfId: 200, attack: 3, health: 2, techLevel: 3, mechanics: ['TRIGGER_VISUAL'] },
+    ],
+  });
+  const meta = await lookup.cardMeta(['BGS_018', 'BG26_817', 'MISSING']);
+  assert.deepEqual(meta, {
+    BGS_018: { baseAttack: 4, baseHealth: 4, goldenBaseAttack: 8, goldenBaseHealth: 8, legendary: true, tier: 6, mechanics: ['DEATHRATTLE'] },
+    BG26_817: { baseAttack: 3, baseHealth: 2, tier: 3, mechanics: ['TRIGGER'] },
+  });
+});
+
+test('Battlegrounds replay sanitizer keeps extended board keyword tags without leaking hidden zones', () => {
+  const hpr = [
+    'HPR4',
+    JSON.stringify({
+      kind: 'battlegrounds',
+      summary: {
+        mode: 'Battlegrounds',
+        finalBoard: [{ cardId: 'BGS_018', attack: 20, health: 30, golden: true, keywords: ['TAUNT', 'FROZEN', 'IMMUNE', 'SILENCED'] }],
+      },
+    }),
+    'T 8 200',
+    'E 10 L PLAY 1 BGS_018 MINION ATK=20 HEALTH=30 PREMIUM=1 TAUNT=1 FROZEN=1 IMMUNE=1 SILENCED=1',
+    'F 8 250',
+    'f WIN 0 10',
+    'G {"rounds":[],"lobby":[]}',
+  ].join('\n');
+  const clean = sanitizeReplayText(hpr, new Set());
+  assert.ok(!('code' in clean), `unexpected rejection: ${JSON.stringify(clean)}`);
+  const finalBoard = (clean.header.summary as { finalBoard: Array<{ keywords: string[] }> }).finalBoard;
+  assert.deepEqual(finalBoard[0].keywords, ['TAUNT', 'FROZEN', 'IMMUNE', 'SILENCED']);
 });

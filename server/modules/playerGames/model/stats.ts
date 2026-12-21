@@ -1,3 +1,4 @@
+import type { BoardCardMeta } from '../../../../shared/minionBoard.js';
 import type { BoardMinion, GameResult, HearthstoneClass, LadderRank } from './game.js';
 
 export const STATS_PERIODS = ['all', '7', '30', '90', 'season'] as const;
@@ -97,6 +98,7 @@ export type BattlegroundsStats = {
   recentGames: RecentBattlegroundsGame[];
   global: { availability: GlobalAvailability; mmr: GlobalMmrFilter };
   cards: Record<string, string>;
+  cardMeta?: Record<string, BoardCardMeta>;
 };
 
 export type ConstructedStats = {

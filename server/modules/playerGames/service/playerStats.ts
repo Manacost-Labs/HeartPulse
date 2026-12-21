@@ -1,3 +1,4 @@
+import type { BoardCardMeta } from '../../../../shared/minionBoard.js';
 import type { ArenaRunRecord, PlayerGame, PlayerGameMode } from '../model/game.js';
 import { GAME_EVENT_TYPES, type CountStatisticsEvents, type GameEventType, type LoadStatisticsEvents } from '../model/events.js';
 import type { GlobalBattlegroundsHero, GlobalStatisticsSources } from '../model/globalSources.js';
@@ -38,6 +39,8 @@ export type PlayerStatsDependencies = {
   global: GlobalStatisticsSources;
   /** Localized names for card ids; missing names fall back to the id on the page. */
   resolveCardNames?: (cardIds: string[]) => Promise<Record<string, string>>;
+  /** Printed base stats, rarity and mechanics for Battlegrounds board tokens. */
+  resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>;
   /** The account's web replays of these games (game event id → replay id); read on every answer, never cached. */
   replaysOfGames?: (userId: string, gameIds: string[]) => Record<string, string>;
   now?: () => number;
@@ -106,6 +109,7 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
   const cached = createTtlCache(now);
   const { battlegroundsHeroes, battlegroundsHeroCombat, constructedArchetypes } = dependencies.global;
   const resolveCardNames = dependencies.resolveCardNames;
+  const resolveCardMeta = dependencies.resolveCardMeta;
 
   async function attempt<T>(load: (() => Promise<T>) | undefined): Promise<T | null> {
     if (!load) return null;
@@ -143,6 +147,17 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
       for (const minion of point.board) ids.add(minion.cardId);
     }
     return await attempt(() => resolveCardNames([...ids])) ?? {};
+  }
+
+  async function boardMeta(stats: PlayerStats): Promise<Record<string, BoardCardMeta> | undefined> {
+    if (stats.mode !== 'battlegrounds' || !resolveCardMeta) return undefined;
+    const ids = new Set<string>();
+    for (const point of stats.ratingSeries) {
+      for (const minion of point.board) ids.add(minion.cardId);
+    }
+    if (!ids.size) return undefined;
+    const resolved = await attempt(() => resolveCardMeta([...ids]));
+    return resolved && Object.keys(resolved).length ? resolved : undefined;
   }
 
   const results = new Map<string, { expiresAt: number; value: PlayerStats }>();
@@ -183,6 +198,10 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
     /** Localized card names, or none when the lookup is missing or fails. */
     cardNames: (cardIds: string[]) => attempt(resolveCardNames && (() => resolveCardNames(cardIds))).then(found => found ?? {}),
 
+    /** Board card metadata, or undefined when the lookup is missing or fails. */
+    cardMeta: (cardIds: string[]) => attempt(resolveCardMeta && (() => resolveCardMeta(cardIds)))
+      .then(found => (found && Object.keys(found).length ? found : undefined)),
+
     /** The account's web replays of these games (game id → replay id); read live, never cached. */
     replaysOf: (userId: string, gameIds: string[]): Record<string, string> =>
       (dependencies.replaysOfGames && gameIds.length ? dependencies.replaysOfGames(userId, gameIds) : {}),
@@ -204,7 +223,11 @@ export function createPlayerStatsService(dependencies: PlayerStatsDependencies) 
         const globalData = globalAllowed && bgGames.length ? await battlegroundsGlobal(query, heroOrder) : null;
         const stats = buildBattlegroundsStats(bgGames, { period: query.period, duos: query.duos,
           global: { availability: availability(globalAllowed, Boolean(globalData)), mmr: query.mmr } }, globalData);
-        return { ...stats, cards: await names({ ...stats, cards: {} }) };
+        const [cards, cardMeta] = await Promise.all([
+          names({ ...stats, cards: {} }),
+          boardMeta({ ...stats, cards: {} }),
+        ]);
+        return { ...stats, cards, ...(cardMeta ? { cardMeta } : {}) };
       }
       if (query.mode === 'arena') {
         const arenaGames = games.filter((game): game is Extract<PlayerGame, { mode: 'arena' }> => game.mode === 'arena');

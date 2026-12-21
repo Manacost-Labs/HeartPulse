@@ -1,3 +1,4 @@
+import { MINION_KEYWORDS } from '../../../../shared/minionBoard.js';
 import {
   BATTLEGROUNDS_OFFER_KINDS,
   BATTLEGROUNDS_RACES,
@@ -48,11 +49,15 @@ function readBattlegrounds(input: Payload): BattlegroundsDetail {
     tavernTier: optionalInteger(input.tavernTier, 'tavernTier', 1, 7),
     finalBoard: list(board.minions, 'finalBoard.minions', 7, (item, field) => {
       const minion = object(item, field);
+      const keywords = minion.keywords === undefined || minion.keywords === null
+        ? undefined
+        : list(minion.keywords, `${field}.keywords`, 12, (value, keywordField) => oneOf(value, keywordField, MINION_KEYWORDS));
       return {
         cardId: cardId(minion.cardId, `${field}.cardId`),
         attack: integer(minion.attack, `${field}.attack`, 0, 100_000),
         health: integer(minion.health, `${field}.health`, 0, 100_000),
         golden: optionalBoolean(minion.golden, `${field}.golden`, false) as boolean,
+        ...(keywords?.length ? { keywords } : {}),
       };
     }),
     combats: list(input.combats, 'combats', 60, (item, field) => {

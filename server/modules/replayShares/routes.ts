@@ -1,5 +1,7 @@
 import { gunzipSync } from 'node:zlib';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
+import { extractBgFinalBoardFromHpr } from '../../../shared/hprFinalBoard.js';
+import type { BoardCardMeta } from '../../../shared/minionBoard.js';
 import type { ApplicationAuthManager } from '../applicationAuth/public.js';
 import type { ReplayShareRepository } from './repository.js';
 import { sanitizeReplayUpload } from './sanitize.js';
@@ -16,6 +18,8 @@ type ReplayShareRouterDependencies = {
   publicOrigin: string;
   /** Card ids → Russian names, so the page shows cards only by known names. */
   resolveCardNames?: (cardIds: string[]) => Promise<Record<string, string>>;
+  /** Card ids → base stats, rarity and printed icons for Battlegrounds final board tokens. */
+  resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>;
   now?: () => number;
   /** Per-address limit of the token and account routes (composition: express-rate-limit; tests: none). */
   limiter?: RequestHandler;
@@ -72,7 +76,10 @@ export function createReplayShareRouter(dependencies: ReplayShareRouterDependenc
   const now = dependencies.now ?? Date.now;
   const limiter: RequestHandler = dependencies.limiter ?? ((_request, _response, next) => next());
   // The public answer by id (file and card names), newest last; a delete or the prune drops it at once.
-  const readCache = new Map<string, { kind: string; createdAt: string; header: Record<string, unknown>; text: string; cardNames: Record<string, string> }>();
+  const readCache = new Map<string, {
+    kind: string; createdAt: string; header: Record<string, unknown>; text: string;
+    cardNames: Record<string, string>; cardMeta?: Record<string, BoardCardMeta>;
+  }>();
   const forget = (id: string) => readCache.delete(id);
   const prune = (at: number) => {
     if (dependencies.repository.prune(at) > 0) readCache.clear();
@@ -145,7 +152,23 @@ export function createReplayShareRouter(dependencies: ReplayShareRouterDependenc
       const text = gunzipSync(replay.gzip).toString('utf8');
       const ids = [...new Set(text.match(CARD_ID) ?? [])].slice(0, 3000);
       const cardNames = dependencies.resolveCardNames ? await dependencies.resolveCardNames(ids).catch(() => ({})) : {};
-      answer = { kind: replay.kind, createdAt: new Date(replay.createdAt).toISOString(), header: replay.header, text, cardNames };
+      let cardMeta: Record<string, BoardCardMeta> | undefined;
+      if (replay.kind === 'battlegrounds' && dependencies.resolveCardMeta) {
+        const summary = (replay.header.summary ?? {}) as { finalBoard?: Array<{ cardId?: unknown }> };
+        const headerIds = Array.isArray(summary.finalBoard)
+          ? summary.finalBoard.map(item => (typeof item?.cardId === 'string' ? item.cardId : '')).filter(Boolean)
+          : [];
+        const hprIds = extractBgFinalBoardFromHpr(text.split('\n').slice(2)).map(item => item.cardId);
+        const boardIds = [...new Set([...headerIds, ...hprIds])];
+        if (boardIds.length) {
+          const resolved = await dependencies.resolveCardMeta(boardIds).catch(() => ({}));
+          if (Object.keys(resolved).length) cardMeta = resolved;
+        }
+      }
+      answer = {
+        kind: replay.kind, createdAt: new Date(replay.createdAt).toISOString(), header: replay.header, text, cardNames,
+        ...(cardMeta ? { cardMeta } : {}),
+      };
     }
     readCache.set(id, answer);
     if (readCache.size > READ_CACHE_SIZE) readCache.delete(readCache.keys().next().value as string);

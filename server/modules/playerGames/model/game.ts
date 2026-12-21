@@ -17,7 +17,7 @@ export const BATTLEGROUNDS_OFFER_KINDS = ['hero', 'discover', 'trinket', 'quest'
 export type GameResult = 'win' | 'loss' | 'tie';
 
 
-export type BoardMinion = { cardId: string; attack: number; health: number; golden: boolean };
+export type BoardMinion = { cardId: string; attack: number; health: number; golden: boolean; keywords?: string[] };
 export type CombatRound = {
   turn: number;
   result: GameResult;

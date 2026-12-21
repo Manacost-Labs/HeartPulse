@@ -1,5 +1,6 @@
 import type { Application, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
+import type { BoardCardMeta } from '../../shared/minionBoard.js';
 import {
   createCabinetRouter,
   createCabinetService,
@@ -26,6 +27,7 @@ type RegisterPlayerGamesDependencies = {
   hasEntitlement: (request: Request, entitlement: GlobalStatsEntitlement) => Promise<boolean>;
   global: GlobalStatisticsSources;
   resolveCardNames?: (cardIds: string[]) => Promise<Record<string, string>>;
+  resolveCardMeta?: (cardIds: string[]) => Promise<Record<string, BoardCardMeta>>;
   /** Deck dbf ids → card ids, for the year in review's top cards. */
   resolveCardIds?: (dbfIds: number[]) => Promise<Record<number, string>>;
   /** The account's web replays of its games, for links in «Последние игры». */
@@ -63,6 +65,7 @@ export function registerPlayerGames(dependencies: RegisterPlayerGamesDependencie
     countEvents: dependencies.countEvents,
     global: dependencies.global,
     resolveCardNames: dependencies.resolveCardNames,
+    resolveCardMeta: dependencies.resolveCardMeta,
     replaysOfGames: dependencies.replaysOfGames,
   });
   dependencies.app.use('/api', createPlayerStatsRouter({
