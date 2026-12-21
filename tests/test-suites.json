@@ -467,6 +467,7 @@
         "tests/chat-commands-routes.test.ts",
         "tests/app-usage-routes.test.ts",
         "tests/crash-reports-routes.test.ts",
+        "tests/feedback-routes.test.ts",
         "tests/saved-decks-routes.test.ts",
         "tests/tracker-account-data-routes.test.ts",
         "tests/tracker-ingestion-routes.test.ts",

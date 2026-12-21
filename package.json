@@ -67,6 +67,7 @@
     "test:replay-shares": "tsx tests/replay-shares-routes.test.ts",
     "test:app-usage": "tsx tests/app-usage-routes.test.ts",
     "test:crash-reports": "tsx tests/crash-reports-routes.test.ts",
+    "test:feedback": "tsx tests/feedback-routes.test.ts",
     "test:tracker-ingestion": "tsx tests/tracker-ingestion-routes.test.ts && tsx tests/tracker-account-data-routes.test.ts",
     "test:saved-decks": "tsx tests/saved-decks-routes.test.ts",
     "test:twitch-extension": "tsx tests/twitch-extension-routes.test.ts",

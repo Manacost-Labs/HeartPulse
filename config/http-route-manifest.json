@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "scope": "Authored Express route and middleware registrations under server/",
   "summary": {
-    "sourceFiles": 121,
-    "routeRegistrations": 326,
-    "middlewareRegistrations": 167,
+    "sourceFiles": 123,
+    "routeRegistrations": 328,
+    "middlewareRegistrations": 168,
     "explicitGuardRouteRegistrations": 77,
     "unresolvedPaths": 0
   },
@@ -1190,6 +1190,31 @@
       ],
       "guardSignals": [],
       "source": "server/app/registerCrashReports.ts",
+      "sourceOrder": 1
+    },
+    {
+      "kind": "route",
+      "method": "POST",
+      "path": "/api/v1/feedback",
+      "pathKind": "string",
+      "receiver": "app",
+      "middleware": [],
+      "handler": "rateLimit(...)",
+      "guardSignals": [],
+      "source": "server/app/registerFeedback.ts",
+      "sourceOrder": 0
+    },
+    {
+      "kind": "middleware",
+      "paths": [
+        "/api"
+      ],
+      "receiver": "dependencies.app",
+      "handlers": [
+        "createFeedbackRouter(...)"
+      ],
+      "guardSignals": [],
+      "source": "server/app/registerFeedback.ts",
       "sourceOrder": 1
     },
     {
@@ -4904,6 +4929,18 @@
       ],
       "source": "server/modules/ecosystem/public.ts",
       "sourceOrder": 2
+    },
+    {
+      "kind": "route",
+      "method": "POST",
+      "path": "/v1/feedback",
+      "pathKind": "string",
+      "receiver": "router",
+      "middleware": [],
+      "handler": "<inline-handler>",
+      "guardSignals": [],
+      "source": "server/modules/feedback/routes.ts",
+      "sourceOrder": 0
     },
     {
       "kind": "route",

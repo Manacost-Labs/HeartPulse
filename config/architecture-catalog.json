@@ -2193,6 +2193,24 @@
       "forbiddenImports": ["src/**", "other server module internals"]
     },
     {
+      "name": "backend-feedback",
+      "status": "modular",
+      "owner": "identity-platform",
+      "purpose": "Own player feedback from the Hearthpulse desktop app: shape validation, crash-report scrubbing for os and diagnostics, idempotent storage, no IP, 90 days and a row cap.",
+      "paths": ["server/modules/feedback"],
+      "publicEntrypoints": ["server/modules/feedback/public.ts"],
+      "frontendRoutes": [],
+      "backendRoutes": [{ "method": "POST", "path": "/api/v1/feedback" }],
+      "contracts": ["server/modules/feedback/public.ts", "docs/specs/feedback.md"],
+      "jobs": [],
+      "cacheNamespaces": [],
+      "dataStores": ["sqlite:app_feedback"],
+      "externalServices": [],
+      "tests": ["tests/feedback-routes.test.ts"],
+      "allowedDependencies": ["Node.js sqlite", "Express at the routes boundary", "server/modules/crashReports/public.ts"],
+      "forbiddenImports": ["src/**", "other server module internals"]
+    },
+    {
       "name": "backend-chat-commands",
       "status": "modular",
       "owner": "identity-platform",
