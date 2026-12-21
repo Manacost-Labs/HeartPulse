@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import express from 'express';
 import {
+  FEEDBACK_DIAGNOSTICS_LINE_MAX_CHARS,
   FEEDBACK_DIAGNOSTICS_MAX_BYTES,
   FEEDBACK_KEEP_DAYS,
   FEEDBACK_MAX_BYTES,
@@ -97,6 +98,21 @@ assert.ok(readFeedback(feedback({ message: `  ${'m'.repeat(4000)}  ` })));
 assert.ok(readFeedback(feedback({ contact: 'c'.repeat(200) })));
 assert.ok(readFeedback(feedback({ page: 'a'.repeat(40) })));
 assert.ok(readFeedback(feedback({ diagnostics: 'd'.repeat(FEEDBACK_DIAGNOSTICS_MAX_BYTES) })));
+
+// A line past the limit is stored as <long line> without being scrubbed: the rules backtrack, and one long line took
+// seconds to scrub. Lines up to the limit are scrubbed as usual.
+const longLineStarted = performance.now();
+const longLine = readFeedback(
+  feedback({ diagnostics: `first line\n${'d'.repeat(FEEDBACK_DIAGNOSTICS_MAX_BYTES - 11)}` }),
+);
+assert.ok(performance.now() - longLineStarted < 1_000);
+assert.equal(longLine?.diagnostics, 'first line\n<long line>');
+const lineAtLimit = `${'d'.repeat(FEEDBACK_DIAGNOSTICS_LINE_MAX_CHARS - 18)} zulut@example.com`;
+assert.equal(
+  readFeedback(feedback({ diagnostics: lineAtLimit }))?.diagnostics,
+  `${'d'.repeat(FEEDBACK_DIAGNOSTICS_LINE_MAX_CHARS - 18)} <email>`,
+);
+assert.equal(readFeedback(feedback({ diagnostics: `${lineAtLimit}d` }))?.diagnostics, '<long line>');
 
 // Message removes control chars except \n and \t, trims ends, and preserves player prose & emoji as typed.
 const cleanedMessage = readFeedback(feedback({

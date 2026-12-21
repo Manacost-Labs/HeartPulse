@@ -12,6 +12,12 @@ export const FEEDBACK_DIAGNOSTICS_MAX_BYTES = 48 * 1024;
 export const FEEDBACK_MESSAGE_MAX_CHARS = 4_000;
 export const FEEDBACK_CONTACT_MAX_CHARS = 200;
 export const FEEDBACK_OS_MAX_CHARS = 120;
+/**
+ * A diagnostics line longer than this is stored as LONG_LINE instead: the scrub rules backtrack, so their cost grows
+ * with the square of a line's length and one long line would hold the server for seconds.
+ */
+export const FEEDBACK_DIAGNOSTICS_LINE_MAX_CHARS = 500;
+const LONG_LINE = '<long line>';
 /** Feedback rows are kept this long, then deleted. */
 export const FEEDBACK_KEEP_DAYS = 90;
 /** At most this many feedback rows are kept at once; past it the oldest go, so a flood cannot shut real feedback out. */
@@ -91,7 +97,9 @@ function readDiagnostics(value: unknown): string | null | undefined {
   // Scrub line by line so newlines stay intact and a path on one line cannot swallow following lines.
   return value
     .split(/\r?\n/)
-    .map(line => scrubCrashText(line, line.length) ?? '')
+    .map(line =>
+      line.length > FEEDBACK_DIAGNOSTICS_LINE_MAX_CHARS ? LONG_LINE : (scrubCrashText(line, line.length) ?? ''),
+    )
     .join('\n');
 }
 

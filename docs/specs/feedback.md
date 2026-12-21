@@ -43,7 +43,9 @@ Payload shape (`server/modules/feedback/report.ts`):
   `null`
 - `page`: optional `^[A-Za-z0-9._-]{0,40}$` or `null`
 - `diagnostics`: optional string (at most 48 KB UTF-8, scrubbed line by line
-  with `scrubCrashText`) or `null`
+  with `scrubCrashText`; a line over 500 characters is stored as `<long line>`
+  because the scrub rules slow down with the square of a line's length) or
+  `null`
 - `at`: valid UTC timestamp `YYYY-MM-DDTHH:MM:SSZ`
 
 Unknown fields are dropped.
