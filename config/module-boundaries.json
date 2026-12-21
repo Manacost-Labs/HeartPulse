@@ -625,6 +625,24 @@
       ]
     },
     {
+      "id": "server.feedback",
+      "runtime": "server",
+      "root": "server/modules/feedback",
+      "purpose": "Owns player feedback from the Hearthpulse desktop app: shape validation, crash-report scrubbing for os and diagnostics, idempotent SQLite storage, no IP, retention and a row cap.",
+      "owner": "identity-platform",
+      "publicEntry": "server/modules/feedback/public.ts",
+      "dependencies": [
+        "server.crashReports"
+      ],
+      "focusedTests": [
+        "npm run test:feedback"
+      ],
+      "docs": [
+        "docs/specs/feedback.md",
+        "docs/architecture/module-boundaries.md"
+      ]
+    },
+    {
       "id": "server.chatCommands",
       "runtime": "server",
       "root": "server/modules/chatCommands",

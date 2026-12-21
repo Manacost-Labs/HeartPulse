@@ -234,6 +234,7 @@
     "tests/entity-sitemap-sources.test.ts": 0.4,
     "tests/entity-sitemap-store.test.ts": 2.3,
     "tests/favicon-assets.test.mjs": 0.1,
+    "tests/feedback-routes.test.ts": 0.5,
     "tests/fetch-with-deadline.test.ts": 0.3,
     "tests/field-focus-browser.test.mjs": 9.6,
     "tests/find-validated-release.test.mjs": 0.1,
