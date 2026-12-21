@@ -167,6 +167,31 @@ fontTools 4.66.1: `TTFont("2318-font.otf")`, `flavor = "woff2"`, `save(...)`.
 `<раса>-64.webp` (из `<раса>.webp`, до 15 KB → ~2 KB): библиотека, конструктор
 тир-листа и аналитика героя рисуют их не крупнее 40 px.
 
+### Токены существ Полей сражений (`bg-tokens-v1/`)
+
+Слои овального токена существа на столе в стиле Mino (`MinionBoardRow`, страница
+реплея, встраивание, кабинет и OG-картинка) — перекодированы в WebP (`quality: 88`,
+`alphaQuality: 94`, `effort: 6`; маски — `lossless: true`) из нарезок
+`Assets/BgKeywords` приложения Hearthpulse Companion (геометрия ячейки 88×120,
+исходники © Blizzard Entertainment, получены через `hearthstone.wiki.gg`, решение
+владельца от 2026-12-03, 2026-12-04 и 2026-12-05; файлы клиента игры, шрифт Belwe
+и спрайты Joust не используются):
+
+- `bg-tokens-v1/frame.webp`, `bg-tokens-v1/frame-golden.webp` — рамка и золотая рамка (<https://hearthstone.wiki.gg/wiki/File:Dormant_ss.png>);
+- `bg-tokens-v1/portrait-mask.webp`, `bg-tokens-v1/portrait-mask-golden.webp` — маски проёма портрета, производные от рамок;
+- `bg-tokens-v1/attack.webp` — кристалл атаки (<https://hearthstone.wiki.gg/wiki/File:Attack_icon_large.png>);
+- `bg-tokens-v1/health.webp` — капля здоровья (<https://hearthstone.wiki.gg/wiki/File:Health_icon_large.png>);
+- `bg-tokens-v1/taunt.webp` — щит провокации (<https://hearthstone.wiki.gg/wiki/File:Taunt_ss.jpg>);
+- `bg-tokens-v1/divine-shield.webp` — божественный щит (<https://hearthstone.wiki.gg/wiki/File:DivineShield_Bubble2.png>);
+- `bg-tokens-v1/reborn.webp` — перерождение (<https://hearthstone.wiki.gg/wiki/File:Reborn.png>);
+- `bg-tokens-v1/stealth.webp` — маскировка (<https://hearthstone.wiki.gg/wiki/File:Stealth_ss.jpg>);
+- `bg-tokens-v1/poison.webp` — яд / токсичность (<https://hearthstone.wiki.gg/wiki/File:Poison.png>);
+- `bg-tokens-v1/deathrattle.webp` — предсмертный хрип (<https://hearthstone.wiki.gg/wiki/File:Loot_Hoarder_screenshot.jpg>).
+
+Легендарный гребень, неистовство ветра, заморозка, неуязвимость, немота,
+неуловимость и значок срабатывания рисуются локальным векторным SVG; цифры статов
+используют шрифт сайта `HSDisplay`.
+
 ## 5. Готовые CSS-рецепты
 
 ### Непрерывный пергамент
