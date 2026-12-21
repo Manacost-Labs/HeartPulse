@@ -1,4 +1,4 @@
-import { MINION_KEYWORDS } from '../../../../shared/minionBoard.js';
+import { MINION_KEYWORDS } from '../../../shared/minionBoard.js';
 import {
   BATTLEGROUNDS_OFFER_KINDS,
   BATTLEGROUNDS_RACES,

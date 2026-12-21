@@ -1,4 +1,4 @@
-import type { BoardCardMeta } from '../../../../shared/minionBoard.js';
+import type { BoardCardMeta } from '../../../shared/minionBoard.js';
 import type { ArenaRunRecord, PlayerGame, PlayerGameMode } from '../model/game.js';
 import { GAME_EVENT_TYPES, type CountStatisticsEvents, type GameEventType, type LoadStatisticsEvents } from '../model/events.js';
 import type { GlobalBattlegroundsHero, GlobalStatisticsSources } from '../model/globalSources.js';

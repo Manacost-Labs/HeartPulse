@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
-import { extractBgFinalBoardFromHpr, mergeFinalBoardWithHpr } from '@/shared/hprFinalBoard';
-import { enrichBoardMinion, type BoardCardMeta, type BoardMinionCard } from '@/shared/minionBoard';
+import { extractBgFinalBoardFromHpr, mergeFinalBoardWithHpr } from '@/src/shared/ui/hprFinalBoard';
+import { enrichBoardMinion, type BoardCardMeta, type BoardMinionCard } from '@/src/shared/ui/minionBoardModel';
 import { replayModeLabel, replayResultLabel } from '@/src/shared/text/replayLabels';
 import { fetchPublicExpress } from './expressApi';
 import { battlegroundsTurns, constructedTurns, type ReplayTurn } from './replayTimeline';

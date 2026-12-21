@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { BoardCardMeta } from '../../../../shared/minionBoard';
+import type { BoardCardMeta } from '../../../shared/ui/minionBoardModel';
 import { cardImageUrl, formatNumber, formatSigned } from '../model/format';
 import type { RatingPoint } from '../model/stats';
 import { GameTimeline } from './GameTimeline';

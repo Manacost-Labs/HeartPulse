@@ -1,4 +1,4 @@
-import type { BoardCardMeta, MinionKeyword } from '../../shared/minionBoard.js';
+import type { BoardCardMeta, MinionKeyword } from '../shared/minionBoard.js';
 
 const CACHE_TTL_MS = 24 * 60 * 60_000;
 const FAILURE_RETRY_MS = 10 * 60_000;

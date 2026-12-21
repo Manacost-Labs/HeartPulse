@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  MINION_KEYWORDS,
   enrichBoardMinion,
   formatMinionStat,
   minionAriaLabel,
@@ -9,8 +10,12 @@ import {
   minionHealthTone,
   minionStatFontSize,
   normalizeMinionKeywords,
-} from '../shared/minionBoard';
-import { extractBgFinalBoardFromHpr, mergeFinalBoardWithHpr } from '../shared/hprFinalBoard';
+} from '../src/shared/ui/minionBoardModel';
+import { extractBgFinalBoardFromHpr, mergeFinalBoardWithHpr } from '../src/shared/ui/hprFinalBoard';
+import {
+  MINION_KEYWORDS as SERVER_MINION_KEYWORDS,
+  extractBgFinalBoardCardIdsFromHpr,
+} from '../server/shared/minionBoard';
 import { createCardNameLookup } from '../server/app/cardNameLookup';
 import { sanitizeReplayText } from '../server/modules/replayShares/public';
 
@@ -168,4 +173,17 @@ test('Battlegrounds replay sanitizer keeps extended board keyword tags without l
   assert.ok(!('code' in clean), `unexpected rejection: ${JSON.stringify(clean)}`);
   const finalBoard = (clean.header.summary as { finalBoard: Array<{ keywords: string[] }> }).finalBoard;
   assert.deepEqual(finalBoard[0].keywords, ['TAUNT', 'FROZEN', 'IMMUNE', 'SILENCED']);
+});
+
+test('server and client shared minion keyword lists stay identical and server HPR extractor reads only L PLAY', () => {
+  assert.deepEqual([...SERVER_MINION_KEYWORDS], [...MINION_KEYWORDS]);
+  const ids = extractBgFinalBoardCardIdsFromHpr([
+    'T 10 300',
+    'E 10 L PLAY 1 BGS_018 MINION ATK=10 HEALTH=10',
+    'E 11 O PLAY 1 BGS_999 MINION ATK=10 HEALTH=10',
+    'E 12 L HAND 1 BGS_888 MINION ATK=5 HEALTH=5',
+    'F 10 350',
+    'X 10',
+  ]);
+  assert.deepEqual(ids, ['BGS_018']);
 });

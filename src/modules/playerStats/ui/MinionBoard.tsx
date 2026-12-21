@@ -1,4 +1,4 @@
-import { enrichBoardMinion, type BoardCardMeta } from '../../../../shared/minionBoard';
+import { enrichBoardMinion, type BoardCardMeta } from '../../../shared/ui/minionBoardModel';
 import { MinionBoardRow } from '../../../shared/ui/MinionBoardRow';
 import type { BoardMinion } from '../model/stats';
 

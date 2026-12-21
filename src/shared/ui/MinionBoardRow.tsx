@@ -15,7 +15,7 @@ import {
   minionThumbUrl,
   normalizeMinionKeywords,
   type BoardMinionCard,
-} from '../../../shared/minionBoard';
+} from './minionBoardModel';
 import { fitMinionCardPreview, type PreviewPlacement } from './minionBoardPreview';
 import {
   FROZEN_SHARDS_PATHS,

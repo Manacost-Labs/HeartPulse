@@ -1,4 +1,4 @@
-import type { BoardCardMeta, MinionKeyword } from '../../../../shared/minionBoard';
+import type { BoardCardMeta, MinionKeyword } from '../../../shared/ui/minionBoardModel';
 
 /**
  * Client view of `GET /api/account/game-stats` (docs/specs/player-game-stats.md).

@@ -2,7 +2,7 @@ import {
   normalizeMinionKeywords,
   type BoardMinionCard,
   type MinionKeyword,
-} from './minionBoard.js';
+} from './minionBoardModel';
 
 export type HprFinalBoardMinion = {
   cardId: string;

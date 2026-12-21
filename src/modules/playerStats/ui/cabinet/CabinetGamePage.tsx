@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowRight, Check, Copy, Layers, PlayCircle, Swords } from 'lucide-react';
-import type { BoardCardMeta } from '../../../../../shared/minionBoard';
+import type { BoardCardMeta } from '../../../../shared/ui/minionBoardModel';
 import { useGameDetail } from '../../hooks/cabinetData';
 import type { GameCardLists, GameDetail } from '../../model/cabinet';
 import { CLASS_GENITIVE, cardCounts } from '../../model/cabinetGames';

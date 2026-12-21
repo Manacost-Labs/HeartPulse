@@ -1,4 +1,4 @@
-import type { BoardCardMeta } from '../../../../shared/minionBoard.js';
+import type { BoardCardMeta } from '../../../shared/minionBoard.js';
 import {
   HISTORY_PAGE_SIZE,
   OVERVIEW_LATEST_GAMES,

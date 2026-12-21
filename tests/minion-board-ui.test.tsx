@@ -3,7 +3,7 @@ import test from 'node:test';
 import { register } from 'node:module';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { BoardMinionCard } from '../shared/minionBoard';
+import type { BoardMinionCard } from '../src/shared/ui/minionBoardModel';
 import { fitMinionCardPreview } from '../src/shared/ui/minionBoardPreview';
 
 (globalThis as Record<string, unknown>).React = React;

@@ -1,7 +1,6 @@
 import { gunzipSync } from 'node:zlib';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
-import { extractBgFinalBoardFromHpr } from '../../../shared/hprFinalBoard.js';
-import type { BoardCardMeta } from '../../../shared/minionBoard.js';
+import { extractBgFinalBoardCardIdsFromHpr, type BoardCardMeta } from '../../shared/minionBoard.js';
 import type { ApplicationAuthManager } from '../applicationAuth/public.js';
 import type { ReplayShareRepository } from './repository.js';
 import { sanitizeReplayUpload } from './sanitize.js';
@@ -77,7 +76,7 @@ async function loadReplayCardMeta(
   const headerIds = Array.isArray(summary.finalBoard)
     ? summary.finalBoard.map(item => (typeof item?.cardId === 'string' ? item.cardId : '')).filter(Boolean)
     : [];
-  const hprIds = extractBgFinalBoardFromHpr(text.split('\n').slice(2)).map(item => item.cardId);
+  const hprIds = extractBgFinalBoardCardIdsFromHpr(text.split('\n').slice(2));
   const boardIds = [...new Set([...headerIds, ...hprIds])];
   if (!boardIds.length) return undefined;
   const resolved = await resolveCardMeta(boardIds).catch(() => ({}));

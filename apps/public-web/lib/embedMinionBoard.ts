@@ -11,7 +11,7 @@ import {
   minionThumbUrl,
   normalizeMinionKeywords,
   type BoardMinionCard,
-} from '@/shared/minionBoard';
+} from '@/src/shared/ui/minionBoardModel';
 import {
   FROZEN_SHARDS_PATHS,
   SILENCED_BADGE,

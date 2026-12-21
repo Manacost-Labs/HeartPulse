@@ -1,6 +1,6 @@
 import type { Application, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
-import type { BoardCardMeta } from '../../shared/minionBoard.js';
+import type { BoardCardMeta } from '../shared/minionBoard.js';
 import { deckCardDbfIds } from '../deckCardData.js';
 import {
   createCabinetRouter,

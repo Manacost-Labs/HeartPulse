@@ -9,7 +9,7 @@ import {
   type BoardMinionCard,
   type MinionKeyword,
   type TokenRect,
-} from '@/shared/minionBoard';
+} from '@/src/shared/ui/minionBoardModel';
 import {
   FROZEN_SHARDS_PATHS,
   SILENCED_BADGE,

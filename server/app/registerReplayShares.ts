@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { Application, Request, Response } from 'express';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import type { BoardCardMeta } from '../../shared/minionBoard.js';
+import type { BoardCardMeta } from '../shared/minionBoard.js';
 import type { ApplicationAuthManager } from '../modules/applicationAuth/public.js';
 import { archetypeFallbackTranslations } from '../modules/constructedArchetypes/public.js';
 import {

@@ -2,7 +2,7 @@
  * Client view of the cabinet API (docs/specs/player-game-stats.md#cabinet-api).
  * The server owns every number; these types only describe its answers.
  */
-import type { BoardCardMeta } from '../../../../shared/minionBoard';
+import type { BoardCardMeta } from '../../../shared/ui/minionBoardModel';
 import type {
   ArenaStats,
   BattlegroundsStats,

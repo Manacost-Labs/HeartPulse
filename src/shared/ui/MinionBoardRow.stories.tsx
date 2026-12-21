@@ -1,5 +1,5 @@
-import type { Meta, StoryObj } from '@storybook/react';
-import type { BoardMinionCard } from '../../../shared/minionBoard';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { BoardMinionCard } from './minionBoardModel';
 import { MinionBoardRow } from './MinionBoardRow';
 
 const SAMPLE_BOARD: BoardMinionCard[] = [

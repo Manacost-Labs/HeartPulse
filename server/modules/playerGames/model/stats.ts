@@ -1,4 +1,4 @@
-import type { BoardCardMeta } from '../../../../shared/minionBoard.js';
+import type { BoardCardMeta } from '../../../shared/minionBoard.js';
 import type { BoardMinion, GameResult, HearthstoneClass, LadderRank } from './game.js';
 
 export const STATS_PERIODS = ['all', '7', '30', '90', 'season'] as const;
