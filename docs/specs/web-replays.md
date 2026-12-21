@@ -114,7 +114,7 @@ Limits: 512 KB gzip, 8 MB text, 100 000 lines, 512 characters a line.
 
 ## 3D-плеер
 
-`/replay/<id>` shows the game in the 3D web player of hearthpulse-replay (the
+`/replay/<id>` shows the game in the 3D web player of Prometeusz (the
 one the desktop app embeds) above the 2D timeline, when the server has it.
 
 - Two halves, neither in git nor in a release: the player build

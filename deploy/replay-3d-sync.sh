@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Uploads the 3D replay player (a hearthpulse-replay `packages/player/dist`) and
+# Uploads the 3D replay player (a Prometeusz `packages/player/dist`) and
 # its asset pack (one build folder of hs-assets) to the origin, where nginx
 # serves them at /replay-player/ and /replay-assets/ and the /replay/<id> page
 # shows the player once both are there. Run it from the machine that built
 # them; neither half is ever in git or in a release. docs/runbooks/replay-3d.md
 #
 #   REPLAY_3D_SSH=koloda@origin deploy/replay-3d-sync.sh \
-#     --player ../hearthpulse-replay/packages/player/dist \
+#     --player ../Prometeusz/packages/player/dist \
 #     --pack ../hs-assets/37.2.2.260747 [--prune 2] [--dry-run]
 #
 # Order keeps every visitor on a whole pair: a new build folder and the new
