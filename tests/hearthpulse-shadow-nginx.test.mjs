@@ -554,6 +554,41 @@ ${serverHeaders}
   }
 }
 
+// The 3D replay player and its pack (docs/runbooks/replay-3d.md): their own edge zone, gzip from the origin so its
+// precompressed files are stored as they are, and the full header list, since a location-level proxy_set_header drops
+// the server-level one.
+{
+  assert.match(edgeCacheDeclarations,
+    /proxy_cache_path \/var\/cache\/nginx\/hearthpulse-replay-3d levels=1:2 keys_zone=hearthpulse_replay_3d:\d+m max_size=2g inactive=30d min_free=8g use_temp_path=off;/,
+    'the 3D pack must not compete with the site images in hs_arena_cache');
+  const tlsServer = application.indexOf('listen 443 ssl http2;');
+  const serverHeaders = [...application.slice(tlsServer, application.indexOf('location = /_proxy_health {', tlsServer))
+    .matchAll(/^    proxy_set_header (\S+) [^\n]*;$/gm)].map(match => match[1]);
+  assert.ok(serverHeaders.includes('Host') && serverHeaders.includes('Accept-Encoding'));
+  for (const prefix of ['/replay-player/', '/replay-assets/']) {
+    const escaped = prefix.replace(/[/-]/g, '\\$&');
+    const body = application.match(new RegExp(`location \\^~ ${escaped} \\{([\\s\\S]*?)\\n    \\}`))?.[1]
+      ?.replace(/#.*$/gm, '');
+    assert.ok(body, `${prefix} must have its own edge location`);
+    assert.match(body, /limit_except GET HEAD \{ deny all; \}/);
+    assert.match(body, /proxy_pass\s+https:\/\/hs_arena_origin;/);
+    assert.match(body, /proxy_cache\s+hearthpulse_replay_3d;/, `${prefix} uses the 3D zone`);
+    assert.match(body, /proxy_cache_key\s+"hearthpulse:\$request_uri";/);
+    assert.doesNotMatch(body, /proxy_cache_valid/, 'only what the origin allows to be cached is stored');
+    assert.match(body, /proxy_set_header\s+Accept-Encoding\s+gzip;/, `${prefix} stores the origin's gzip`);
+    assert.match(body, /gunzip\s+on;/, 'a client without gzip still gets the file');
+    assert.match(body, /proxy_set_header\s+Cookie\s+"";/, 'no visitor credential reaches a shared copy');
+    for (const header of serverHeaders) {
+      assert.match(body, new RegExp(`proxy_set_header\\s+${header}\\s`), `${prefix} must repeat proxy_set_header ${header}`);
+    }
+    assert.match(body, /proxy_hide_header\s+Set-Cookie;/);
+    assert.match(body, /proxy_hide_header\s+X-Frame-Options;/);
+    assert.match(body, /add_header\s+X-Frame-Options\s+SAMEORIGIN\s+always;/);
+    assert.match(body, /add_header\s+X-Content-Type-Options\s+nosniff\s+always;/);
+    assert.doesNotMatch(body, /proxy_hide_header\s+Content-Security-Policy;/, 'the player page keeps its own CSP');
+  }
+}
+
 await verifyBrowserAssetCompression();
 await verifyEdgeAssetCache();
 await verifyEdgeDocumentCache();

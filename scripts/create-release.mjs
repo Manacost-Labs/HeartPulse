@@ -7,6 +7,7 @@ const shaArg = process.argv.find(argument => argument.startsWith('--sha='));
 const output = outputArg ? resolve(outputArg.slice('--output='.length)) : null;
 const sha = (shaArg?.slice('--sha='.length) || process.env.RELEASE_SHA || '').trim().toLowerCase();
 const nginxContractDefinitions = [
+  { source: 'deploy/nginx/hearthpulse-replay-3d.conf', installPath: '/etc/nginx/snippets/hearthpulse-replay-3d.conf', roles: ['origin'] },
   { source: 'deploy/nginx/arena-html-routing.conf', installPath: '/etc/nginx/snippets/arena-html-routing.conf', roles: ['origin'] },
   { source: 'deploy/nginx/arena-seo-map.conf', installPath: '/etc/nginx/conf.d/31-arena-seo-map.conf', roles: ['origin'] },
   { source: 'deploy/nginx/arena-edge-region-map.conf', installPath: '/etc/nginx/conf.d/32-arena-edge-region-map.conf', roles: ['origin'] },

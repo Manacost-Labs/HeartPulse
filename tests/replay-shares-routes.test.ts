@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { gzipSync } from 'node:zlib';
 import express from 'express';
-import { registerReplaySharesRateLimit } from '../server/app/registerReplayShares.js';
+import { registerReplaySharesRateLimit, REPLAY_UPLOADS_PER_HOUR } from '../server/app/registerReplayShares.js';
 import type { ApplicationAuthManager, ApplicationToken } from '../server/modules/applicationAuth/public.js';
 import {
   createReplayShareRouter,
@@ -90,6 +90,64 @@ const view = lines(accepted(battlegrounds({}, [
 ], { rounds: [], lobby: [] }))).filter(line => !line.startsWith('G '));
 assert.deepEqual(view, ['T 1 0', 'E 20 B PLAY 1 BGS_004 MINION', 'F 1 0', 'X 20', 'E 31 O PLAY 1 BGS_039 MINION', 'f WIN 0 3', 'X 31', 'T 2 0']);
 
+// Extended Companion recordings preserve visible game state, never the hidden hand or partner's tavern.
+const duo = battlegrounds({
+  mode: 'Duos', gameType: 'GT_BATTLEGROUNDS_DUO', deitySigils: true, deityDbfId: 123456, deityCardId: 'BG_123',
+  boardSkinId: 4, boardSkins: [{ turn: 1, id: 4, player: 'Zulut' }, null, { turn: 2, id: 46 }, { turn: 1, id: 25 }, { turn: 0, id: 5 }],
+  bartenderDbfId: 131115, bartenderCardId: 'TB_BaconShopBob_SKIN_BZ',
+}, [
+  'T 1 1', 'H 1 TB_BaconShop_HERO_01 1 1 0', 'V L TAVERN_SPELL_ATTACK_INCREASE 2',
+  'E 9 L HAND 1 BGS_004 MINION', 'M PASS 9', 'X 9', 'M RECEIVE 10', 'E 10 L HAND 1 BGS_039 MINION',
+  'V L BACON_BLOODGEMBUFFHEALTHVALUE 4', 'E 6 P PLAY 1 BGS_004 MINION', 'F 1 5',
+  'E 7 P PLAY 1 BGS_039 MINION ATK=1', 'V 7 ATK 2',
+  'E 8 O SECRET 1 BG_123 SPELL BACON_DEITY_SIGIL=1 QUEST_PROGRESS=1', 'V 8 QUEST_PROGRESS_TOTAL 3',
+  'f WIN 0 2', 'V 7 ATK 99', 'T 2 0',
+], lobbyGame).replace('HPR4', 'HPR5');
+const sharedDuo = accepted(duo);
+assert.ok(sharedDuo.text.startsWith('HPR5\n'));
+assert.match(sharedDuo.text, /E 7 P PLAY 1 BGS_039 MINION ATK=1\nV 7 ATK 2/);
+assert.match(sharedDuo.text, /f WIN 0 2\nX 7\n/);
+assert.match(sharedDuo.text, /M PASS 9\nX 9\nM RECEIVE 10\nE 10 L HAND/);
+const duoHeader = sharedDuo.header.summary as Record<string, unknown>;
+assert.deepEqual(duoHeader.boardSkins, [{ turn: 1, id: 25 }, { turn: 2, id: 46 }]);
+assert.equal(duoHeader.boardSkinId, 4);
+assert.equal(duoHeader.bartenderCardId, 'TB_BaconShopBob_SKIN_BZ');
+assert.equal(duoHeader.bartenderDbfId, 131115);
+assert.equal(duoHeader.deitySigils, true);
+assert.equal(duoHeader.deityDbfId, 123456);
+assert.equal(duoHeader.deityCardId, 'BG_123');
+assert.equal(refused(duo.replace('V 7 ATK 2', 'M PASS 7')), 'INVALID_LINE');
+assert.equal(refused(duo.replace('Duos', 'Battlegrounds')), 'UNSUPPORTED_FORMAT');
+assert.equal(refused(duo.replace('T 1 1', 'M RECEIVE 1')), 'INVALID_LINE');
+assert.equal(refused(battlegrounds({ mode: 'Duos' }, ['T 1 1', 'M PASS -'], lobbyGame)), 'INVALID_LINE');
+for (const malformed of [
+  duo.replace('E 9 L HAND', 'E 9 L PLAY'),
+  duo.replace('E 9 L HAND', 'E 9 B PLAY'),
+  duo.replace('X 9', 'X 8'),
+  duo.replace('X 9', 'M REFRESH -'),
+  duo.replace('E 10 L HAND', 'E 10 B PLAY'),
+  duo.replace('M RECEIVE 10', 'M RECEIVE 11'),
+  duo.replace('M PASS 9', 'M RECEIVE 9').replace('X 9', 'E 9 L HAND 1 BGS_004 MINION'),
+]) assert.equal(refused(malformed), 'INVALID_LINE');
+assert.ok(accepted(duo.replace('M PASS 9', 'M PASS -').replace('M RECEIVE 10', 'M RECEIVE -')));
+const cosmetics = accepted(battlegrounds({ mode: 'Battlegrounds', boardSkinId: -1, bartenderDbfId: 123.5,
+  bartenderCardId: 'Zulut_Test', boardSkins: [{ turn: 1, id: 'myName' }], deitySigils: 'true' }, ['T 1 1'], lobbyGame));
+assert.doesNotMatch(cosmetics.text, /boardSkin|bartender|deitySigils|Zulut|myName/);
+assert.doesNotMatch(sharedDuo.text, /E 6 P|ATK 99|Zulut/);
+assert.equal(refused(duo.replace('HPR5', 'HPR4')), 'INVALID_LINE');
+assert.equal(refused(duo.replace('H 1 TB_BaconShop_HERO_01', 'H 1 Player')), 'INVALID_LINE');
+assert.equal(refused(duo.replace('P PLAY 1 BGS_039 MINION', 'P HAND 1 BGS_039 MINION')), 'INVALID_LINE');
+assert.equal(refused(game.replace('HPR4', 'HPR5')), 'UNSUPPORTED_FORMAT');
+const modern = accepted(constructed({ mode: 'Arena', gameType: 'GT_UNDERGROUND_ARENA', minionSleep: true, liveText: true }, [
+  'V L CURRENT_SPELLPOWER 1', 'E 4 L PLAY 1 EX1_116 MINION NUM_TURNS_IN_PLAY=0 CHARGE=1',
+  'V 4 NUM_ATTACKS_THIS_TURN 1', 'E 5 L SECRET 1 EX1_003 SPELL QUEST_PROGRESS_TOTAL=7',
+  'V 5 QUEST_PROGRESS 2', 'E 7 O HAND 3 EX1_116 MINION TAG_SCRIPT_DATA_NUM_1=4', 'V 7 TAG_SCRIPT_DATA_NUM_2 3',
+]));
+assert.match(modern.text, /V 5 QUEST_PROGRESS 2/);
+assert.doesNotMatch(modern.text, /TAG_SCRIPT_DATA/);
+assert.equal((modern.header.summary as Record<string, unknown>).minionSleep, true);
+assert.equal((modern.header.summary as Record<string, unknown>).liveText, true);
+
 // ---- upload and read limits -------------------------------------------------------------------------------------------
 
 const limited = express();
@@ -102,7 +160,7 @@ try {
   const limitAddress = limitServer.address();
   assert.ok(limitAddress && typeof limitAddress === 'object');
   const limitBase = `http://127.0.0.1:${limitAddress.port}/api/v1`;
-  for (let i = 0; i < 20; i++) assert.equal((await fetch(`${limitBase}/tracker/replays`, { method: 'POST' })).status, 204);
+  for (let i = 0; i < REPLAY_UPLOADS_PER_HOUR; i++) assert.equal((await fetch(`${limitBase}/tracker/replays`, { method: 'POST' })).status, 204);
   assert.equal((await fetch(`${limitBase}/tracker/replays`, { method: 'POST' })).status, 429);
   // Deleting is not an upload: it works after the upload limit.
   assert.equal((await fetch(`${limitBase}/tracker/replays/abcDEF1234`, { method: 'DELETE' })).status, 204);
@@ -151,6 +209,27 @@ try {
   assert.equal((await upload({ v: 1, hpr: 'not base64!' })).status, 400);
   assert.equal((await upload(hpr(game.replace('R WON', 'R hello world')))).status, 400);
 
+  // One key per transmission, retained only across a retry of the same body by the same account.
+  const retryId = 'c0ac5a11-5321-44b0-b6c1-3e242c47a944';
+  const batchBody = { ...hpr(duo), retryId };
+  assert.equal((await upload({ ...batchBody, retryId: 'Player#1234' })).status, 400);
+  const once = await (await upload(batchBody)).json() as { id: string };
+  const again = await (await upload(batchBody)).json() as { id: string; deleteToken: string };
+  assert.equal(again.id, once.id);
+  assert.equal(repository.list('user-1', clock).length, 1);
+  const other = await (await upload(batchBody, 'token-2')).json() as { id: string };
+  assert.notEqual(other.id, once.id);
+  assert.equal(repository.deleteOwned('user-2', other.id), true);
+  assert.equal(repository.deleteWithToken(again.id, again.deleteToken), true);
+
+  const old = repository.store('user-1', 'battlegrounds', {}, 'test', clock - (REPLAY_KEEP_DAYS + 1) * 86_400_000, null, retryId);
+  assert.ok(old);
+  const fresh = repository.store('user-1', 'battlegrounds', {}, 'test', clock, null, retryId);
+  assert.ok(fresh);
+  assert.notEqual(fresh.id, old.id);
+  assert.ok(repository.read(fresh.id, clock));
+  assert.equal(repository.deleteWithToken(fresh.id, fresh.deleteToken), true);
+
   const created = await upload(hpr(game));
   assert.equal(created.status, 201);
   const { id, url, deleteToken } = await created.json() as { id: string; url: string; deleteToken: string };
@@ -194,6 +273,29 @@ try {
   assert.deepEqual(repository.replaysOfGames('user-2', [gameId], clock), {});
   assert.equal((await fetch(`${base}/v1/tracker/replays/${withGame.id}`, { method: 'DELETE', headers: { 'x-delete-token': withGame.deleteToken } })).status, 204);
   assert.deepEqual(repository.replaysOfGames('user-1', [gameId], clock), {});
+
+  // A bulk upload can have many equal timestamps. Deleting the boundary row cannot shift the next page.
+  const page = (query: string) => fetch(`${base}/account/replays?${query}`, { headers: { cookie: 'session=user-1' } });
+  const grouped = await Promise.all([game, duo, game, duo, game].map(async file =>
+    (await (await upload(hpr(file))).json() as { id: string }).id));
+  const otherPageId = (await (await upload(hpr(game), 'token-2')).json() as { id: string }).id;
+  for (const bad of ['limit=0', 'limit=101', 'limit=2.2', 'before=bad', 'limit=1&before=11.bad']) {
+    assert.equal((await page(bad)).status, 400);
+  }
+  type Page = { replays: Array<{ id: string; summary: Record<string, unknown> }>; next: string | null };
+  const first = await (await page('limit=2')).json() as Page;
+  assert.equal(first.replays.length, 2);
+  assert.ok(first.next);
+  assert.equal(Object.hasOwn(first.replays[0].summary, 'finalBoard'), false);
+  assert.ok(repository.deleteOwned('user-1', first.replays[1].id));
+  const middle = await (await page(`limit=2&before=${first.next}`)).json() as Page;
+  assert.ok(middle.next);
+  const last = await (await page(`limit=2&before=${middle.next}`)).json() as Page;
+  assert.equal(last.next, null);
+  const ordered = [...first.replays, ...middle.replays, ...last.replays].map(row => row.id);
+  assert.deepEqual(ordered, grouped.sort().reverse());
+  for (const id of grouped) repository.deleteOwned('user-1', id);
+  repository.deleteOwned('user-2', otherPageId);
 
   // Deleting from the account page, and the retention: the prune runs on its own (the daily timer), without an upload.
   const second = await (await upload(hpr(game))).json() as { id: string };

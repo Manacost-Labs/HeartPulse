@@ -1,0 +1,39 @@
+.account-replays__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--account-ink);
+}
+.account-replays__list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content max-content;
+  align-items: center;
+  gap: 0 1rem;
+  padding-block: 0.5rem;
+}
+.account-replays__list li + li { border-top: 1px solid var(--account-surface-line); }
+.account-replays__list a {
+  display: flex;
+  align-items: center;
+  padding-block: 0.3rem;
+  min-height: 44px;
+  color: var(--account-accent);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.account-replays__list a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.account-replays__list a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.account-replays__list time { color: var(--account-muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.account-replays__list .account-button { min-height: 44px; border-color: var(--account-surface-line); color: var(--account-muted); }
+.account-replays__list .account-button:hover { border-color: var(--account-accent); color: var(--account-accent); }
+.account-replays__more { align-self: center; }
+@media (max-width: 640px) {
+  .account-replays__list li { grid-template-columns: minmax(0, 1fr) max-content; column-gap: 0.5rem; }
+  .account-replays__list time { grid-column: 1; }
+  .account-replays__list button { grid-column: 2; grid-row: 1 / 3; }
+}
+@media (max-width: 380px) {
+  .account-replays__list a { grid-column: 1 / -1; }
+  .account-replays__list button { grid-row: 2; }
+}

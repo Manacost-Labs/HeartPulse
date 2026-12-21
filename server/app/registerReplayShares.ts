@@ -27,12 +27,15 @@ const clientKey = (request: Request) => ipKeyGenerator(getTrustedClientIp(reques
 // The public page reads the API from the Next server over loopback: that is every viewer, not one client.
 const loopback = (request: Request) => request.ip === '127.0.0.1' || request.ip === '::1';
 
+/** Uploads from one address in an hour. Each costs the server about 2 ms (sanitize and store, measured on 5000). */
+export const REPLAY_UPLOADS_PER_HOUR = 300;
+
 /**
- * Uploads: 20 an hour from one address (a player uploads a game now and then); deleting is not counted. Reads: 120 a
- * minute from one address, the site's own page excepted.
+ * Uploads: REPLAY_UPLOADS_PER_HOUR from one address (a player can send a few hundred old games at once); deleting is not
+ * counted. Reads: 120 a minute from one address, the site's own page excepted.
  */
 export function registerReplaySharesRateLimit(app: Application): void {
-  const uploads = rateLimit({ windowMs: 60 * 60_000, max: 20, standardHeaders: true, legacyHeaders: false, keyGenerator: clientKey });
+  const uploads = rateLimit({ windowMs: 60 * 60_000, max: REPLAY_UPLOADS_PER_HOUR, standardHeaders: true, legacyHeaders: false, keyGenerator: clientKey });
   app.post('/api/v1/tracker/replays', uploads);
   app.use('/api/v1/replays', rateLimit({
     windowMs: 60_000, max: 120, standardHeaders: true, legacyHeaders: false, keyGenerator: clientKey, skip: loopback,

@@ -26,13 +26,40 @@ const apiError = (code: string, message: string) => ({ error: { code, message } 
 const READ_CACHE_SIZE = 32;
 const REPLAY_ID = /^[0-9A-Za-z]{10}$/;
 /** The game's tracker event id (a UUID, plan 2.3): links the replay in the profile's game list; never published. */
-const GAME_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const REQUEST_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 /** Tokens that look like card ids (a letter, then letters, digits and at least one underscore). */
 const CARD_ID = /\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]{1,60}\b/g;
 
 function bearerToken(authorization: unknown): string {
   const value = String(authorization ?? '').trim();
   return value.toLowerCase().startsWith('bearer ') ? value.slice(7).trim() : '';
+}
+
+function listAccountReplays(request: Request, response: Response, repository: ReplayShareRepository, userId: string, at: number) {
+  const { limit, before } = request.query;
+  const cursor = typeof before === 'string' ? /^(\d{1,15})\.([0-9A-Za-z]{10})$/.exec(before) : null;
+  if ((limit !== undefined && (typeof limit !== 'string' || !/^(?:[1-9]\d?|100)$/.test(limit)))
+    || (before !== undefined && (!cursor || limit === undefined))) {
+    return response.status(400).json(apiError('INVALID_PAGE', 'Expected a limit of 1–100 and an optional cursor'));
+  }
+
+  // Existing clients request the whole list. The account page asks only for the visible rows and a continuation.
+  const size = limit === undefined ? 0 : Number(limit);
+  const rows = repository.list(userId, at, size ? {
+    limit: size + 1,
+    ...(cursor ? { before: { createdAt: Number(cursor[1]), id: cursor[2] } } : {}),
+  } : undefined);
+  const tail = size && rows.length > size ? rows[size - 1] : null;
+  if (tail) rows.pop();
+  const replays = rows.map(replay => {
+    const summary = (replay.header.summary ?? {}) as Record<string, unknown>;
+    const { mode, gameType, result, placement } = summary;
+    return {
+      id: replay.id, kind: replay.kind, createdAt: new Date(replay.createdAt).toISOString(),
+      summary: size ? { mode, gameType, result, placement } : summary,
+    };
+  });
+  return response.json({ replays, ...(size ? { next: tail ? `${tail.createdAt}.${tail.id}` : null } : {}) });
 }
 
 /**
@@ -63,9 +90,11 @@ export function createReplayShareRouter(dependencies: ReplayShareRouterDependenc
     }
     const encoded = request.body?.hpr;
     const gameId = request.body?.gameId ?? null;
+    const retryId = request.body?.retryId ?? null;
     if (request.body?.v !== 1 || typeof encoded !== 'string' || encoded.length > 1_000_000 || !/^[A-Za-z0-9+/=]+$/.test(encoded)
-      || (gameId !== null && (typeof gameId !== 'string' || !GAME_ID.test(gameId)))) {
-      return response.status(400).json(apiError('INVALID_BODY', 'Send {"v":1,"hpr":"<base64 gzip>","gameId"?:"<uuid>"}'));
+      || (gameId !== null && (typeof gameId !== 'string' || !REQUEST_UUID.test(gameId)))
+      || (retryId !== null && (typeof retryId !== 'string' || !REQUEST_UUID.test(retryId)))) {
+      return response.status(400).json(apiError('INVALID_BODY', 'Send {"v":1,"hpr":"<base64 gzip>","gameId"?:"<uuid>","retryId"?:"<uuid>"}'));
     }
     const result = sanitizeReplayUpload(Buffer.from(encoded, 'base64'), dependencies.knownArchetypes);
     if ('code' in result) {
@@ -74,7 +103,7 @@ export function createReplayShareRouter(dependencies: ReplayShareRouterDependenc
     }
     const at = now();
     prune(at);
-    const stored = dependencies.repository.store(authenticated.userId, result.kind, result.header, result.text, at, gameId);
+    const stored = dependencies.repository.store(authenticated.userId, result.kind, result.header, result.text, at, gameId, retryId);
     if (!stored) return response.status(409).json(apiError('QUOTA_EXCEEDED', 'The account keeps the most replays it may'));
     return response.status(201).json({
       id: stored.id,
@@ -128,9 +157,7 @@ export function createReplayShareRouter(dependencies: ReplayShareRouterDependenc
     dependencies.setPrivateNoStore(response);
     const user = dependencies.userAuth(request);
     if (!user) return response.status(401).json(apiError('UNAUTHORIZED', 'Sign in'));
-    return response.json({ replays: dependencies.repository.list(user.id, now()).map(replay => ({
-      id: replay.id, kind: replay.kind, createdAt: new Date(replay.createdAt).toISOString(), summary: replay.header.summary ?? {},
-    })) });
+    return listAccountReplays(request, response, dependencies.repository, user.id, now());
   });
 
   router.delete('/account/replays/:id', limiter, (request, response) => {
