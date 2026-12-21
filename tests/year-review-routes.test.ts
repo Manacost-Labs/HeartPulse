@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { encode } from '@firestone-hs/deckstrings';
+import { encode } from '@manacost-labs/deckstrings';
 import express from 'express';
 import { buildYearReview, createYearReviewRouter, yearReviewOpen, type PlayerGame } from '../server/modules/playerGames/public.js';
 

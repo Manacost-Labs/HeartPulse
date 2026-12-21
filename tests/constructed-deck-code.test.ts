@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '@manacost-labs/deckstrings';
 import {
   CONSTRUCTED_HERO_BY_DBF,
   encodeConstructedDeck,

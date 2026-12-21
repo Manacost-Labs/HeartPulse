@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { launchBrowser } from '../scripts/lib/browser-launch.mjs';
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '@manacost-labs/deckstrings';
 import { startPublicCardPilot } from './helpers/publicCardPilot.mjs';
 import { clickByRole, findByRole, role, waitForPressed } from './helpers/browserUserView.mjs';
 
@@ -462,14 +462,15 @@ test('Zilliax modules and ETC band are encoded as sideboards, enforce restrictio
     await page.waitForSelector(`${role('complementary', 'Ваша колода')} [role="status"] ::-p-text(сохранена)`, { visible: true });
     const decoded = decode(renders.at(-1).deckCode);
     assert.deepEqual(decoded.cards, [[315, 1], [90749, 1], [102983, 1]]);
-    assert.deepEqual(decoded.sideboards, [
-      { keyCardDbfId: 90749, cards: [[315, 1], [662, 1], [1368, 1]] },
-      { keyCardDbfId: 102983, cards: [[104944, 1], [104951, 1], [110441, 1]] },
+    assert.deepEqual(decoded.sideboardCards, [
+      [315, 1, 90749], [662, 1, 90749], [1368, 1, 90749],
+      [104944, 1, 102983], [104951, 1, 102983], [110441, 1, 102983],
     ]);
     await page.click('button[aria-label="Управление картой: Зиллиакс Делюкс 3000"]');
     await page.click('button[aria-label="Убрать: Зиллиакс Делюкс 3000"]');
     await page.click('.hp-builder-secondary-actions button:first-child');
-    assert.equal(decode(await page.$eval('.hp-builder-code-dialog textarea', field => field.value)).sideboards.length, 1);
+    const { sideboardCards } = decode(await page.$eval('.hp-builder-code-dialog textarea', field => field.value));
+    assert.deepEqual([...new Set(sideboardCards.map(([, , owner]) => owner))], [90749]);
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.deepEqual(errors, []);

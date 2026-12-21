@@ -14,7 +14,7 @@ import {
 } from '../server/deckBuilderResolve.js';
 import { createDeckBuilderRouter } from '../server/deckBuilderRoutes.js';
 import { archetypeLabel } from '../server/modules/constructedArchetypes/public.js';
-import { decode, encode } from '@firestone-hs/deckstrings';
+import { decode, encode } from '../shared/deckstring.js';
 
 assert.equal(isValidDeckDbfId(120082), true);
 assert.equal(isValidDeckDbfId(0), false);

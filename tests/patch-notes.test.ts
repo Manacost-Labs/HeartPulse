@@ -8,7 +8,7 @@ import { parsePatchArticle, splitStatedCard, statedChanges } from '../server/mod
 import {
   buildPatchNotesSnapshot, createCardNameResolver, createPatchCardResolver, createPatchNotesService, dropForeignArticleBuilds,
 } from '../server/modules/patchNotes/service.js';
-import { encode } from '@firestone-hs/deckstrings';
+import { encode } from '@manacost-labs/deckstrings';
 import { buildPatchMetaIndex } from '../server/modules/patchNotes/metaImpact.js';
 import { PatchArchetypeSnapshotStore, patchDay, previousDay, snapshotFromCatalog } from '../server/modules/patchNotes/archetypeSnapshots.js';
 import { createArtworkLookup, createDbfLookup, withHistory } from '../server/modules/patchNotes/enrichment.js';
