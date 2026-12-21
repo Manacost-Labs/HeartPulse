@@ -77,7 +77,10 @@ It cannot import `src/` (the server must not), so its length limits and
 server and the browser. It adapts `@manacost-labs/deckstrings`: the package
 refuses damaged codes and orders the cards of several sideboards by owner,
 while the site opens such codes and keeps its stored codes byte for byte.
-Product code imports the adapter, not the package.
+Browser code and the server outside `server/modules` import the adapter, not
+the package. Server modules cannot import root `shared/`, so composition passes
+them the reader; `chatCommands` writes plain card lists, for which the package
+gives the same code, and calls it directly.
 
 ## Editorial articles
 

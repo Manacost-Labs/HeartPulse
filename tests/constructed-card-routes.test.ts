@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { encode } from '@manacost-labs/deckstrings';
+import { decode, encode } from '../shared/deckstring.js';
 import express, { type RequestHandler } from 'express';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -251,7 +251,7 @@ const decodedDecks = constructedDecksContainingCard([{
   format: 'Standard',
   deck_code: 'AAECAR8EmacHmqcHm6cHxbEHDamfBKqfBKj9Bq+SB4WVB86bB+6fB5CnB5inB7TAB7nAB7vAB97EBwAA',
   updated_at: '2026-07-16T12:26:18.643563+00:00',
-}], { dbf: 119705 }, 'standard');
+}], { dbf: 119705 }, 'standard', decode);
 assert.equal(decodedDecks.length, 1, 'a card must be matched through its decoded deckstring DBF id');
 assert.equal(decodedDecks[0].id, '754');
 assert.equal(decodedDecks[0].archetype, 'Face Hunter');
@@ -262,7 +262,7 @@ assert.equal(archetypeLabel('XL Even Warlock', { 'even warlock': 'Чётный �
 assert.equal(archetypeLabel('Blorp Even Warlock', { 'even warlock': 'Чётный Чернокнижник' }), 'Чётный Чернокнижник (Blorp)');
 assert.equal(archetypeLabel('Pain Warlock', archetypeFallbackTranslations()), 'Чернокнижник на самоуроне');
 assert.equal(archetypeLabel('Renathal Big Warlock', archetypeFallbackTranslations()), 'Ренатал Большой Чернокнижник');
-assert.equal(constructedDecksContainingCard([{ ...decodedDecks[0], deck_code: decodedDecks[0].deckCode, format: 'Wild' }], { dbf: 119705 }, 'standard').length, 0);
+assert.equal(constructedDecksContainingCard([{ ...decodedDecks[0], deck_code: decodedDecks[0].deckCode, format: 'Wild' }], { dbf: 119705 }, 'standard', decode).length, 0);
 
 // «Копировать код» on a card page imports the deck into the game, so a deck
 // the game cannot build must not be offered. Metastats sends partial lists
@@ -282,7 +282,7 @@ const sizedDecks = constructedDecksContainingCard([
   sizedDeckRow('rafaam-40', [[500, 1], [119432, 1], ...fillerCards(38, 1000)]),
   sizedDeckRow('azalina-20', [[500, 2], [126055, 1], ...fillerCards(17, 1000)]),
   sizedDeckRow('azalina-30', [[500, 2], [126055, 1], ...fillerCards(27, 1000)]),
-], { dbf: 500 }, 'standard');
+], { dbf: 500 }, 'standard', decode);
 assert.deepEqual(sizedDecks.map(deck => deck.id), ['full-30', 'renathal-40', 'rafaam-40', 'azalina-20'],
   'a card page lists only decks of the size the game accepts');
 

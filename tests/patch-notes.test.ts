@@ -9,6 +9,7 @@ import {
   buildPatchNotesSnapshot, createCardNameResolver, createPatchCardResolver, createPatchNotesService, dropForeignArticleBuilds,
 } from '../server/modules/patchNotes/service.js';
 import { encode } from '@manacost-labs/deckstrings';
+import { buildsDbfIds } from '../server/deckCardData.js';
 import { buildPatchMetaIndex } from '../server/modules/patchNotes/metaImpact.js';
 import { PatchArchetypeSnapshotStore, patchDay, previousDay, snapshotFromCatalog } from '../server/modules/patchNotes/archetypeSnapshots.js';
 import { createArtworkLookup, createDbfLookup, withHistory } from '../server/modules/patchNotes/enrichment.js';
@@ -250,10 +251,10 @@ const deck = (dbfs: number[]) => encode({ cards: dbfs.map(dbf => [dbf, 2]), hero
 const standardCatalog = (updatedAt: string, slug = 'dragon-warrior') => ({
   format: 'standard' as const, period: 'black_empire', updatedAt, items: [
     { slug, archetypeLabel: 'Воин на драконах', classKey: 'warrior', popularity: 4.2, winrate: 52.1, games: 900,
-      builds: [{ deckCode: deck([100, 1]) }, { deckCode: deck([200, 1]) }, { deckCode: 'broken' }] },
+      builds: buildsDbfIds([{ deckCode: deck([100, 1]) }, { deckCode: deck([200, 1]) }, { deckCode: 'broken' }]) },
     { slug: 'control-warrior', archetypeLabel: 'Контроль Воин', classKey: 'warrior', popularity: 9,
-      builds: [{ deckCode: deck([1]) }, { deckCode: deck([2]) }] },
-    { slug: 'zoolock', archetypeLabel: 'Зоолок', classKey: 'warlock', popularity: 1.3, builds: [{ deckCode: deck([3]) }] },
+      builds: buildsDbfIds([{ deckCode: deck([1]) }, { deckCode: deck([2]) }]) },
+    { slug: 'zoolock', archetypeLabel: 'Зоолок', classKey: 'warlock', popularity: 1.3, builds: buildsDbfIds([{ deckCode: deck([3]) }]) },
   ],
 });
 const serpentDbfs = createDbfLookup({
@@ -266,7 +267,7 @@ test('meta impact: archetypes of a pinned snapshot whose builds play any print o
   const snapshot = snapshotFromCatalog(standardCatalog('2026-09-30T20:00:00Z'), 0);
   assert.equal(snapshot.day, '2026-09-30');
   assert.deepEqual(snapshot.items[0].builds.map(build => [...build].sort((a, b) => a - b)), [[1, 100], [1, 200]],
-    'deck codes are decoded once; a broken one is skipped');
+    'a broken deck code is skipped');
   const meta = buildPatchMetaIndex([snapshot]);
   const parsed = buildPatchNotesSnapshot(rows, resolver, 'x', { dbfs: serpentDbfs }, ({ version }) => (version === '36.6.3' ? meta : null));
   const patch = parsed.patches.find(item => item.version === '36.6.3');

@@ -1,7 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { decode } from '../../../shared/deckstring.js';
 import type { PatchNotesFormat } from './contract.js';
 
 /*
@@ -24,11 +23,12 @@ export type PatchArchetypeCatalog = {
     popularity?: number | null;
     winrate?: number | null;
     games?: number | null;
-    builds: { deckCode: string }[];
+    /** Card dbf ids of each listed build; composition reads the deck codes. */
+    builds: number[][];
   }[];
 };
 
-/** One archetype of a day: what the page shows, and its builds as dbf lists (deck codes decoded once). */
+/** One archetype of a day: what the page shows, and its builds as dbf lists. */
 export type PatchArchetypeSnapshotItem = {
   slug: string;
   name: string;
@@ -81,14 +81,6 @@ export function previousDay(day: string): string {
 
 const finite = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
-function decodeBuild(code: string): number[] | null {
-  try {
-    return decode(code).cards.map(([dbf]) => dbf);
-  } catch {
-    return null;
-  }
-}
-
 /** The day's snapshot of a catalog: its day is the day of its data, not of the read. */
 export function snapshotFromCatalog(catalog: PatchArchetypeCatalog, now: number): PatchArchetypeSnapshot {
   const fetched = Date.parse(catalog.updatedAt ?? '');
@@ -105,7 +97,7 @@ export function snapshotFromCatalog(catalog: PatchArchetypeCatalog, now: number)
       popularity: finite(item.popularity),
       winrate: finite(item.winrate),
       games: finite(item.games),
-      builds: item.builds.flatMap(build => (build.deckCode ? [decodeBuild(build.deckCode)] : [])).filter((dbfs): dbfs is number[] => dbfs !== null),
+      builds: item.builds,
     })),
   };
 }

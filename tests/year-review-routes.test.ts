@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { encode } from '@manacost-labs/deckstrings';
+import { deckCardDbfIds } from '../server/deckCardData.js';
 import express from 'express';
 import { buildYearReview, createYearReviewRouter, yearReviewOpen, type PlayerGame } from '../server/modules/playerGames/public.js';
 
@@ -28,7 +29,7 @@ const games: PlayerGame[] = [
   bg('2026-11-03T10:00:00Z', 7, 'TB_BaconShop_HERO_02', 6500),
 ];
 
-const review = buildYearReview(games, 2026);
+const review = buildYearReview(games, 2026, deckCardDbfIds);
 assert.equal(review.games, 6);
 assert.equal(review.hours, 1.5);
 assert.deepEqual(review.modes, { battlegrounds: 3, standard: 3, wild: 0, arena: 0 });
@@ -45,7 +46,7 @@ assert.equal(review.battlegrounds.favouriteHero?.cardId, 'TB_BaconShop_HERO_41')
 assert.equal(review.battlegrounds.top4Rate, 0.667);
 assert.equal(review.battlegrounds.averagePlacement, 3.67);
 assert.equal(review.battlegrounds.bestRating, 6650);
-assert.equal(buildYearReview([], 2026).favouriteClass, null);
+assert.equal(buildYearReview([], 2026, deckCardDbfIds).favouriteClass, null);
 
 // Opening: from December 1 (UTC), a flag forces it either way, a future year never opens.
 assert.equal(yearReviewOpen(2026, at('2026-11-30T23:59:59Z'), undefined), false);
@@ -67,6 +68,7 @@ app.use(createYearReviewRouter({
       .map(fixtureEvent);
   },
   resolvePublicStatsOwner: id => owners[id] ?? null,
+  readDeckCardIds: deckCardDbfIds,
   resolveCardIds: async dbfIds => Object.fromEntries(dbfIds.map(dbfId => [dbfId, `CARD_${dbfId}`])),
   resolveCardNames: async ids => Object.fromEntries(ids.map(id => [id, `Имя ${id}`])),
   now: () => now,

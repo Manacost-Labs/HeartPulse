@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { LoadStatisticsEvents } from '../model/events.js';
 import { readPlayerGames } from '../service/readGames.js';
-import { buildYearReview, yearReviewOpen, type YearReview } from '../service/yearReview.js';
+import { buildYearReview, yearReviewOpen, type ReadDeckCardIds, type YearReview } from '../service/yearReview.js';
 
 /** A year of a heavy player fits; the review stays bounded like the other statistics. */
 const MAX_YEAR_GAMES = 20_000;
@@ -13,6 +13,7 @@ export type YearReviewRouterDependencies = {
   loadEvents: LoadStatisticsEvents;
   /** The account behind a public profile while it shows its statistics (`findPublicStatsOwner`); null otherwise. */
   resolvePublicStatsOwner: (publicProfileId: string) => string | null;
+  readDeckCardIds: ReadDeckCardIds;
   resolveCardNames?: (cardIds: string[]) => Promise<Record<string, string>>;
   /** Deck dbf ids → card ids (HearthstoneJSON), for the top cards. */
   resolveCardIds?: (dbfIds: number[]) => Promise<Record<number, string>>;
@@ -34,7 +35,7 @@ export function createYearReviewRouter(dependencies: YearReviewRouterDependencie
   async function compute(userId: string, year: number, until: number): Promise<YearReview> {
     const games = readPlayerGames(dependencies.loadEvents, userId,
       { since: Date.UTC(year, 0, 1), until: Math.min(until, Date.UTC(year + 1, 0, 1)), limit: MAX_YEAR_GAMES }, now());
-    const review = buildYearReview(games, year);
+    const review = buildYearReview(games, year, dependencies.readDeckCardIds);
     const byDbf = review.topCards.length && dependencies.resolveCardIds
       ? await dependencies.resolveCardIds(review.topCards.map(card => card.dbfId)).catch(() => ({} as Record<number, string>)) : {};
     const topCards = review.topCards.flatMap(card => (byDbf[card.dbfId] ? [{ ...card, cardId: byDbf[card.dbfId] }] : []));

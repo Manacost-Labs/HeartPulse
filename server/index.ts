@@ -136,7 +136,7 @@ import {
 } from './deckviewPreview.js';
 import { createDeckRenderRouter } from './deckRenderRoutes.js';
 import { standardMetaPreviewCacheAction } from './standardMetaPreviewCachePolicy.js';
-import { buildDeckCardData } from './deckCardData.js';
+import { buildDeckCardData, buildsDbfIds } from './deckCardData.js';
 import {
   hsguruStreamerArchetype,
   hsguruStreamerDeckCodes,
@@ -7420,7 +7420,8 @@ app.use('/api', createPatchNotesApi({
   loadCardArtwork: async () => (await constructedCardDataService.loadPublicCards?.('wild'))?.cards ?? [],
   loadArchetypeCatalog: async format => {
     const catalog = await loadConstructedArchetypeCatalog(format);
-    return { format, period: catalog.patch || null, updatedAt: catalog.updatedAt, items: catalog.items };
+    return { format, period: catalog.patch || null, updatedAt: catalog.updatedAt,
+      items: catalog.items.map(item => ({ ...item, builds: buildsDbfIds(item.builds) })) };
   },
   // Archetypes of the day before each patch and the last good archive (served after a restart) live under DATA_DIR.
   stateDirectory: DATA_DIR, recordArchetypesHourly: BACKGROUND_JOBS_ENABLED,
