@@ -39,7 +39,9 @@ const edgeCachePathSource = readFileSync(
   join(projectRoot, 'deploy/nginx/arena-edge-cache-path.conf'),
   'utf8',
 );
-const routingSource = readFileSync(join(projectRoot, 'deploy/nginx/arena-html-routing.conf'), 'utf8');
+// The origin vhost includes the two snippets in this order. A duplicate location must fail the nginx run.
+const replayRouting = readFileSync(join(projectRoot, 'deploy/nginx/hearthpulse-replay-3d.conf'), 'utf8');
+const routingSource = replayRouting + readFileSync(join(projectRoot, 'deploy/nginx/arena-html-routing.conf'), 'utf8');
 const htmlOwnerFormat = mapSource.match(/log_format arena_html_owner escape=json[\s\S]*?;/)?.[0];
 assert.ok(htmlOwnerFormat, 'origin must define a structured HTML owner log');
 assert.doesNotMatch(htmlOwnerFormat,
@@ -1909,6 +1911,65 @@ http {
     if (upstream) await stopHttpServer(upstream.server);
     rmSync(root, { recursive: true, force: true });
   }
+}
+
+// The 3D replay player and its pack (docs/runbooks/replay-3d.md): served from the shared folder the sync fills, with
+// the entry page and the build pointer always revalidated and everything named by a hash cached for a year.
+{
+  const replay3dRoot = 'root /var/www/koloda/data/www/hs-arena.ru/shared/replay-3d;';
+  const filesModule = readFileSync(join(projectRoot, 'apps/public-web/lib/replay3dFiles.ts'), 'utf8');
+  assert.ok(filesModule.includes(`REPLAY_3D_ROOT = '${replay3dRoot.slice(5, -1)}'`),
+    'the page and nginx must read the same 3D folder');
+  const outer = pattern => locations.find(location => location.modifier === '^~' && location.pattern === pattern);
+  const exact = pattern => locations.find(location => location.modifier === '=' && location.pattern === pattern);
+  const directives = body => body.replace(/#.*$/gm, '');
+  // Every nested location has its own add_header, so each must include the snippet again: two nested ones for the
+  // player (entry page, bundles), one for the pack (pointer), plus the outer block itself.
+  for (const [pattern, blocks] of [['/replay-player/', 3], ['/replay-assets/', 2]]) {
+    const location = outer(pattern);
+    assert.ok(location, `${pattern} must be a ^~ prefix so the generic file rule never answers it`);
+    const body = directives(location.body);
+    assert.ok(body.includes(replay3dRoot), `${pattern} must be served from the shared 3D folder`);
+    assert.match(body, /limit_except GET \{ deny all; \}/, `${pattern} is read-only`);
+    assert.match(body, /autoindex off;/, `${pattern} must not list the folder`);
+    assert.match(body, /gzip_static on;/, `${pattern} must serve the precompressed .gz files`);
+    assert.match(body, /gzip_proxied any;/, `${pattern} must compress for the edge too`);
+    assert.match(body, /default_type application\/octet-stream;/);
+    assert.match(body, /error_page 404 = @arena_static_not_found;/, `${pattern} misses must stay status-only`);
+    assert.doesNotMatch(body, /alias\s/, 'root, not alias, so nested locations resolve the same files');
+    assert.equal(body.match(/include \/etc\/nginx\/snippets\/arena-security-headers\.conf;/g)?.length, blocks,
+      `${pattern} and each nested location carry the security headers`);
+    assert.equal(firstMatchingRegexLocation(`${pattern}x/manifest.json`)?.pattern.includes('json'), true,
+      'the generic file rule would catch these files without the ^~ prefix');
+  }
+
+  const player = directives(outer('/replay-player/').body);
+  for (const [extension, type] of [['html', 'text/html'], ['js mjs', 'text/javascript'], ['css', 'text/css'],
+    ['svg', 'image/svg+xml'], ['webp', 'image/webp']]) {
+    assert.ok(player.includes(`${type} ${extension};`), `player ${extension} type`);
+  }
+  const entry = directives(exact('/replay-player/app.html').body);
+  assert.match(entry, /add_header Cache-Control "no-cache" always;/, 'the entry page is revalidated on every load');
+  const csp = entry.match(/add_header Content-Security-Policy "([^"]+)" always;/)?.[1];
+  assert.ok(csp, 'the player page carries its own CSP');
+  for (const rule of ["default-src 'self'", "script-src 'self'", "worker-src 'self' blob:",
+    'connect-src \'self\' https://cdn.hearthpulse.net', "object-src 'none'", "base-uri 'none'",
+    "frame-ancestors 'self'"]) {
+    assert.ok(csp.includes(rule), `player CSP must include ${rule}`);
+  }
+  assert.doesNotMatch(csp, /unsafe-eval|script-src[^;]*unsafe-inline|\*/, 'the player CSP allows no script escape');
+  const bundles = directives(outer('/replay-player/assets/').body);
+  assert.match(bundles, /Cache-Control "public, max-age=31536000, immutable"/, 'hashed bundles are immutable');
+
+  const pack = directives(outer('/replay-assets/').body);
+  for (const [extension, type] of [['json', 'application/json'], ['webp', 'image/webp'], ['glb', 'model/gltf-binary'],
+    ['bin', 'application/octet-stream'], ['ogg opus', 'audio/ogg'], ['fnt', 'text/plain']]) {
+    assert.ok(pack.includes(`${type} ${extension};`), `pack ${extension} type`);
+  }
+  assert.match(pack, /add_header Cache-Control "public, max-age=31536000, immutable";/,
+    'a build folder is named by its hash and never changes');
+  const pointer = directives(exact('/replay-assets/current.json').body);
+  assert.match(pointer, /add_header Cache-Control "no-cache" always;/, 'switching the build reaches browsers at once');
 }
 
 await runNginxContractCheck();

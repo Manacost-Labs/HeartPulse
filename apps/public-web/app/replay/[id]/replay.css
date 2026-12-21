@@ -1,6 +1,28 @@
 /* The shared replay page (plan 2.2): a narrow reading column on the parchment theme. */
-.replay-page { max-width: 880px; margin: 0 auto; padding: 32px 16px 64px; }
+.replay-page { max-width: 1080px; margin: 0 auto; padding: 32px 16px 64px; }
 .replay-page__head h1 { margin: 0 0 8px; font-family: 'HSDisplay', serif; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; }
+/* The 3D player frame: the board (16:9) and the player's panel under it; the player's own dark background while it loads. */
+.replay-page__player {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 320px;
+  max-height: max(440px, 100svh - 64px);
+  margin: 0 0 24px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #0b0d12;
+}
+/* Reserve the board at its natural width. The iframe measures the extra rows and localized notice. */
+.replay-page__player::before {
+  content: '';
+  display: block;
+  box-sizing: content-box;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding-bottom: var(--replay-panel, 192px);
+}
+.replay-page__player iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; scroll-margin-top: 56px; }
 .replay-page__board h2 { font-family: 'HSDisplay', serif; font-size: 1.3rem; }
 .replay-page__meta { margin: 0 0 8px; font-weight: 600; }
 .replay-page__note { margin: 0 0 24px; opacity: 0.75; font-size: 0.9rem; }
@@ -12,3 +34,35 @@
 .replay-page__timeline summary { cursor: pointer; font-weight: 600; }
 .replay-page__timeline ol { margin: 8px 0 0; padding-left: 20px; }
 .replay-page__timeline li[data-side='opponent'] { opacity: 0.85; }
+.replay-page__jumps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.replay-page__jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.replay-page__jump:hover { background: rgb(0 0 0 / 8%); }
+.replay-page__jump:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .replay-page { padding: 18px 12px 36px; }
+  /* A minimum height on an auto-width 16:10.5 box forces a 506 px frame on a 320 px phone. */
+  .replay-page__player {
+    width: 100vw;
+    --replay-panel: 252px;
+    min-height: 420px;
+    max-height: max(420px, 100svh - 136px);
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+  }
+  .replay-page__player iframe { scroll-margin-top: 14px; }
+  .replay-page__jump, .replay-page__timeline summary { min-height: 44px; }
+  .replay-page__timeline summary { padding-block: 10px; }
+}
+@media (scripting: none) { .replay-page__player { display: none; } }

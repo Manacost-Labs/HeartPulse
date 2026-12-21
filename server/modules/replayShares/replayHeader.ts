@@ -36,6 +36,20 @@ const oneOf = <T extends string>(list: readonly T[] | ReadonlySet<string>, value
   typeof value === 'string' && (Array.isArray(list) ? (list as readonly string[]).includes(value) : (list as ReadonlySet<string>).has(value));
 const cardList = (value: unknown, max: number) => (Array.isArray(value) ? value.filter(isCardId).slice(0, max) : []);
 
+const positiveId = (value: unknown, max = 9_999_999): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max;
+
+function boardSkins(value: unknown): Array<{ turn: number; id: number }> | undefined {
+  if (!Array.isArray(value) || value.length > 200) return undefined;
+  const skins = new Map<number, number>();
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object') continue;
+    const { turn, id } = entry;
+    if (positiveId(turn, 999) && positiveId(id)) skins.set(turn, id);
+  }
+  return skins.size ? Array.from(skins, ([turn, id]) => ({ turn, id })).sort((a, b) => a.turn - b.turn) : undefined;
+}
+
 /** The date of play without the time of day (`2026-11-01T00:00:00Z`), or nothing. */
 function dateOnly(value: unknown): string | undefined {
   const match = typeof value === 'string' ? /^(\d{4}-\d{2}-\d{2})T/.exec(value) : null;
@@ -79,7 +93,18 @@ export function rebuildHeader(raw: unknown, knownArchetypes: ReadonlySet<string>
   if (typeof given.opponentArchetype === 'string' && knownArchetypes.has(given.opponentArchetype.trim().toLowerCase())) {
     summary.opponentArchetype = given.opponentArchetype.trim();
   }
-  if (kind === 'battlegrounds') {
+  if (kind === 'constructed') {
+    set('minionSleep', given.minionSleep === true ? true : undefined);
+    set('liveText', given.liveText === true ? true : undefined);
+  } else {
+    set('deitySigils', given.deitySigils === true ? true : undefined);
+    set('deityCardId', isCardId(given.deityCardId) ? given.deityCardId : undefined);
+    set('deityDbfId', positiveId(given.deityDbfId) ? given.deityDbfId : undefined);
+    set('boardSkinId', positiveId(given.boardSkinId) ? given.boardSkinId : undefined);
+    set('boardSkins', boardSkins(given.boardSkins));
+    set('bartenderDbfId', positiveId(given.bartenderDbfId) ? given.bartenderDbfId : undefined);
+    set('bartenderCardId', isCardId(given.bartenderCardId) && /^TB_BaconShopBob(?:_SKIN_[a-zA-Z0-9_]{1,32})?$/.test(given.bartenderCardId)
+      ? given.bartenderCardId : undefined);
     summary.placement = clamp(given.placement, 8);
     summary.tavernTier = clamp(given.tavernTier, 7);
     set('anomalyCardId', isCardId(given.anomalyCardId) ? given.anomalyCardId : undefined);

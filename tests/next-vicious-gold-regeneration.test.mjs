@@ -21,7 +21,7 @@ const WARNING = /\[vicious-gold\] open frame unavailable/g;
 
 test('with no frame in memory or on disk and vS down, a regeneration keeps the earlier page with its data', { timeout: 300_000 }, async () => {
   assert.equal(existsSync('apps/public-web/.next/BUILD_ID'), true, 'run build:next before this test');
-  const state = { down: true, reads: 0 };
+  const state = { down: false, reads: 0 };
   const express = createServer((request, response) => {
     const url = new URL(request.url, 'http://express');
     const json = (status, body) => response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
@@ -50,16 +50,19 @@ test('with no frame in memory or on disk and vS down, a regeneration keeps the e
     }
   };
   try {
+    // The full suite can reach this test after the build copy's five-minute TTL. Expire it once
+    // before the first read, with a healthy source. Advancing the clock during a background read
+    // also advances its deadline and would simulate an extra outage before the one under test.
+    await shift(1);
     assert.equal((await page()).html.includes(ARCHETYPE), false, 'the build copy, made without Express, has no frame');
-    state.down = false;
     let html = '';
     for (let attempt = 0; attempt < 40 && !html.includes(ARCHETYPE); attempt += 1) {
-      await shift(1);
       ({ html } = await page());
       if (!html.includes(ARCHETYPE)) await delay(250);
     }
     assert.ok(html.includes(ARCHETYPE), `the page was regenerated with the frame: ${next.output().slice(-300)}`);
 
+    assert.doesNotMatch(next.output(), WARNING, 'no early warning during the healthy regeneration');
     // vS goes down and stays down for more than a week: the memory copy is too old to serve and there is no file.
     state.down = true;
     await shift(8 * 24);

@@ -46,6 +46,12 @@ are not part of a script: the layout writes them into
 - Embeds (`/embed/…`, `lib/embedDocument.ts`) already send their own enforcing
   policy with the hash of their copy script and are excluded from the site
   policy (`SITE_POLICY_SOURCE`).
+- The 3D replay player (`/replay-player/app.html`, framed by `/replay/<id>`)
+  is a static page from nginx, not Next: `arena-html-routing.conf` sends its
+  own enforcing policy (scripts only from `self`, workers from `self` and
+  `blob:`, card art from `https://cdn.hearthpulse.net`,
+  `frame-ancestors 'self'`). The frame needs no change to the site policy,
+  which has no `frame-src`. See [web replays](web-replays.md#3d-плеер).
 
 ### Framework inline scripts
 

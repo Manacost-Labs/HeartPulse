@@ -3,8 +3,10 @@ import { notFound } from 'next/navigation';
 import '@/src/route-parchment.css';
 import './replay.css';
 import { loadPublicReplay } from '@/apps/public-web/lib/publicReplay';
+import { replay3dReady } from '@/apps/public-web/lib/replay3dFiles';
 import { replayShareText, replayUrls } from '@/apps/public-web/lib/replayShare';
 import { MadeWithHearthpulse } from '@/apps/public-web/ui/MadeWithHearthpulse';
+import { ReplayTurnButton, ReplayViewer } from '@/apps/public-web/ui/Replay3DPlayer';
 import { SharedPageShell } from '@/apps/public-web/ui/SharedPageShell';
 
 type Props = { params: Promise<{ id: string }> };
@@ -54,40 +56,43 @@ export default async function Page({ params }: Props) {
   }
   const { summary } = replay;
   const bg = replay.kind === 'battlegrounds';
+  const player3d = await replay3dReady();
   return (
     <SharedPageShell pathname={`/replay/${replay.id}/`}>
     <div className="replay-page">
       <header className="replay-page__head">
         <h1>{summary.mode} · {summary.heroName}</h1>
         <p className="replay-page__meta">
-          {bg ? `${summary.placement}-е место` : summary.result || 'Итог неизвестен'}
+          {bg && summary.placement > 0 ? `${summary.placement}-е место` : summary.result || 'Итог неизвестен'}
           {!bg && summary.opponentHeroName ? ` против ${summary.opponentHeroName}` : ''}
           {summary.opponentArchetype ? ` (${summary.opponentArchetype})` : ''}
           {summary.turns ? ` · ${summary.turns} ход.` : ''} · {new Date(replay.createdAt).toLocaleDateString('ru-RU')}
         </p>
         <p className="replay-page__note">
-          Реплей загружен из приложения Hearthpulse. Здесь только то, что игрок видел во время игры: без имён, BattleTag и
-          карт соперника, которые он не видел.
+          В записи видно то, что видел игрок во время матча. Имена игроков и BattleTag скрыты.
         </p>
       </header>
-      {bg && summary.finalBoard.length > 0 && (
-        <section className="replay-page__board" aria-label="Итоговый стол">
-          <h2>Итоговый стол</h2>
-          <ul>{summary.finalBoard.map((minion, index) => (
-            <li key={index} className={minion.golden ? 'is-golden' : undefined}>{minion.name} <span>{minion.attack}/{minion.health}</span></li>
-          ))}</ul>
+      <ReplayViewer id={replay.id} enabled={player3d}>
+        {bg && summary.finalBoard.length > 0 && (
+          <section className="replay-page__board" aria-label="Итоговый стол">
+            <h2>Итоговый стол</h2>
+            <ul>{summary.finalBoard.map((minion, index) => (
+              <li key={index} className={minion.golden ? 'is-golden' : undefined}>{minion.name} <span>{minion.attack}/{minion.health}</span></li>
+            ))}</ul>
+          </section>
+        )}
+        <section className="replay-page__timeline" aria-label="Ход игры">
+          {replay.turns.map((turn, index) => (
+            <details key={index} open={index < 3}>
+              <summary>{turn.title}</summary>
+              {player3d && <ReplayTurnButton turn={turn.turn} title={turn.title} side={turn.side} />}
+              <ol>{turn.steps.map((step, stepIndex) => (
+                <li key={stepIndex} data-side={step.side}>{SIDE[step.side] ? <b>{SIDE[step.side]}: </b> : null}{step.text}</li>
+              ))}</ol>
+            </details>
+          ))}
         </section>
-      )}
-      <section className="replay-page__timeline" aria-label="Ход игры">
-        {replay.turns.map((turn, index) => (
-          <details key={index} open={index < 3}>
-            <summary>{turn.title}</summary>
-            <ol>{turn.steps.map((step, stepIndex) => (
-              <li key={stepIndex} data-side={step.side}>{SIDE[step.side] ? <b>{SIDE[step.side]}: </b> : null}{step.text}</li>
-            ))}</ol>
-          </details>
-        ))}
-      </section>
+      </ReplayViewer>
       <MadeWithHearthpulse />
     </div>
     </SharedPageShell>

@@ -22,7 +22,8 @@ const RESULTS: Record<string, string> = {
   Abandoned: 'Игра прервана',
 };
 
-export function replayModeLabel(mode: unknown): string {
+export function replayModeLabel(mode: unknown, gameType?: unknown): string {
+  if (mode === 'Arena' && gameType === 'GT_UNDERGROUND_ARENA') return 'Подпольная арена';
   return (typeof mode === 'string' && Object.hasOwn(MODES, mode) ? MODES[mode] : MODES.Other);
 }
 

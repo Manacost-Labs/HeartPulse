@@ -3,6 +3,7 @@ import { expect, fn, userEvent } from 'storybook/test';
 import type { AccountReplay } from '../api/replaysApi';
 import AccountReplays from './AccountReplays';
 import './AccountDashboard.css';
+import './AccountPlanSection.css';
 
 // The account's web replays (plan 2.2): the list with a delete that asks first, and the list that failed to load.
 
@@ -14,7 +15,7 @@ const replays: AccountReplay[] = [
 const meta = {
   title: 'Account/Replays',
   component: AccountReplays,
-  args: { load: async () => replays, remove: fn(async () => {}), confirmDelete: fn(() => true) },
+  args: { load: async () => ({ replays, next: null }), remove: fn(async () => {}), confirmDelete: fn(() => true) },
   decorators: [Story => <div className="account-dashboard" style={{ maxWidth: 760, margin: '0 auto', padding: 16 }}><Story /></div>],
   parameters: { layout: 'fullscreen' },
 } satisfies Meta<typeof AccountReplays>;
@@ -48,3 +49,47 @@ export const LoadFailed: Story = {
 };
 
 export const ListPhone: Story = { ...List, parameters: { viewport: { defaultViewport: 'mobile1' } } };
+
+export const More: Story = {
+  args: {
+    load: async (_signal?: AbortSignal, before?: string) => before
+      ? { replays: [{ ...replays[0], id: 'klMNop6789', mode: 'Arena', gameType: 'GT_UNDERGROUND_ARENA' }], next: null }
+      : { replays, next: '1797100081000.ghiJKL5678' },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Показать ещё' }));
+    await expect(await canvas.findByText('Подпольная арена · Победа')).toBeVisible();
+    await expect(canvas.getByText('Рейтинговая игра · Победа')).toBeVisible();
+    await expect(canvas.queryByRole('button', { name: 'Показать ещё' })).toBeNull();
+  },
+};
+
+export const MoreFailed: Story = {
+  args: { load: async (_signal?: AbortSignal, before?: string) => before ? null : { replays, next: '1797100081000.ghiJKL5678' } },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: 'Показать ещё' }));
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Не удалось загрузить следующие реплеи');
+    await expect(canvas.getByRole('button', { name: 'Показать ещё' })).toBeEnabled();
+    await expect(canvas.getAllByRole('link')).toHaveLength(2);
+  },
+};
+
+export const Removed: Story = {
+  play: async ({ canvas }) => {
+    const buttons = await canvas.findAllByRole('button', { name: 'Удалить' });
+    await userEvent.click(buttons[0]);
+    await expect(canvas.queryByText('Рейтинговая игра · Победа')).toBeNull();
+    await expect(canvas.getByText('Поля сражений, 3-е место')).toBeVisible();
+  },
+};
+
+export const DeleteFailed: Story = {
+  args: { remove: fn(async (): Promise<void> => { throw new Error('Не удалось удалить реплей'); }) },
+  play: async ({ canvas }) => {
+    const buttons = await canvas.findAllByRole('button', { name: 'Удалить' });
+    await userEvent.click(buttons[0]);
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Не удалось удалить реплей');
+    await expect(buttons[0]).toBeEnabled();
+    await expect(canvas.getAllByRole('link')).toHaveLength(2);
+  },
+};
