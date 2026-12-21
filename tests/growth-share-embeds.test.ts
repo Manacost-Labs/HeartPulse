@@ -38,7 +38,9 @@ assert.deepEqual(replayUrls('abcDEF1234'), {
 
 assert.equal(escapeHtml(`<a href="x">'&`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;');
 const replayBody = replayEmbedBody(battlegrounds);
-assert.ok(replayBody.includes('Мурлок &lt;b&gt; 3/4'), 'board names are escaped');
+assert.ok(replayBody.includes('aria-label="Мурлок &lt;b&gt;, атака 3, здоровье 4"'), 'board names are escaped');
+assert.ok(replayBody.includes('/bg-tokens-v1/frame.webp'), 'embed board renders Mino token frames');
+assert.ok(replayBody.includes('/api/card-image/BG_1/portrait.webp'), 'embed board uses card portrait art');
 assert.ok(!replayBody.includes('<b>'), 'no raw markup from card names');
 assert.match(replayBody, /href="https:\/\/hearthpulse\.net\/replay\/abcDEF1234\/"/, 'the embed links its replay page');
 assert.ok(replayEmbedBody(constructed).includes('hp-badge win'));

@@ -1,4 +1,5 @@
 import { escapeHtml } from './embedDocument';
+import { renderEmbedMinionBoard } from './embedMinionBoard';
 import { deckClassName, type PublicDeck } from './publicDeckData';
 import type { PublicReplay } from './publicReplay';
 import { replayShareText, replayUrls } from './replayShare';
@@ -21,8 +22,7 @@ export function replayEmbedBody(replay: PublicReplay): string {
       + `<b>vs</b><div class="hp-hero">${tile(summary.opponentHeroCardId)}<span>${escapeHtml(summary.opponentHeroName || 'Соперник')}`
       + `${summary.opponentArchetype ? ` · ${escapeHtml(summary.opponentArchetype)}` : ''}</span></div></div>`;
   const board = bg && summary.finalBoard.length
-    ? `<p class="hp-meta">Итоговый стол</p><ul class="hp-board">${summary.finalBoard.map(minion =>
-      `<li>${escapeHtml(minion.name)} ${minion.attack}/${minion.health}</li>`).join('')}</ul>`
+    ? `<p class="hp-meta">Итоговый стол</p>${renderEmbedMinionBoard(summary.finalBoard)}`
     : '';
   return `<h1 class="hp-title">${badge ? `<span class="hp-badge ${badgeClass}">${escapeHtml(badge)}</span> ` : ''}${escapeHtml(title.replace(/^[^:]*:\s*/, ''))}</h1>`
     + `<p class="hp-meta">${escapeHtml(facts)}</p>${heroes}${board}`

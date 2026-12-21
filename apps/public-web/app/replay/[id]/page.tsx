@@ -8,6 +8,7 @@ import { replayShareText, replayUrls } from '@/apps/public-web/lib/replayShare';
 import { MadeWithHearthpulse } from '@/apps/public-web/ui/MadeWithHearthpulse';
 import { ReplayTurnButton, ReplayViewer } from '@/apps/public-web/ui/Replay3DPlayer';
 import { SharedPageShell } from '@/apps/public-web/ui/SharedPageShell';
+import { MinionBoardRow } from '@/src/shared/ui/MinionBoardRow';
 
 type Props = { params: Promise<{ id: string }> };
 export const dynamic = 'force-dynamic';
@@ -76,9 +77,7 @@ export default async function Page({ params }: Props) {
         {bg && summary.finalBoard.length > 0 && (
           <section className="replay-page__board" aria-label="Итоговый стол">
             <h2>Итоговый стол</h2>
-            <ul>{summary.finalBoard.map((minion, index) => (
-              <li key={index} className={minion.golden ? 'is-golden' : undefined}>{minion.name} <span>{minion.attack}/{minion.health}</span></li>
-            ))}</ul>
+            <MinionBoardRow minions={summary.finalBoard} size="lg" label="Итоговый стол" />
           </section>
         )}
         <section className="replay-page__timeline" aria-label="Ход игры">

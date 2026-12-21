@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { EMBED_BOARD_SCRIPT, EMBED_BOARD_STYLE } from './embedMinionBoard';
 
 /** Escapes text and attribute values for the hand-written embed documents. */
 export function escapeHtml(value: unknown): string {
@@ -39,27 +40,29 @@ a{color:var(--red)}main{flex:1;overflow:auto;padding:12px 14px}
 .hp-card em{font-style:normal;font-weight:700;color:#f1d27e}
 .hp-card.legendary em{color:#ff9d3a}
 .hp-copy{width:100%;margin:0 0 10px;padding:8px;border:0;border-radius:8px;background:var(--red);color:#fff;font:inherit;font-weight:700;cursor:pointer}
-`;
+${EMBED_BOARD_STYLE}`;
 
 /** Copies the deck code from the button's data attribute; the fallback covers browsers without the async clipboard. */
 const COPY_SCRIPT = `document.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;var t=b.getAttribute('data-copy'),l=b.textContent,d=function(){b.textContent='Код скопирован';setTimeout(function(){b.textContent=l},1600)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(d,f)}else f();function f(){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');d()}catch(x){}a.remove()}});`;
 const COPY_SCRIPT_HASH = `'sha256-${createHash('sha256').update(COPY_SCRIPT).digest('base64')}'`;
+const BOARD_SCRIPT_HASH = `'sha256-${createHash('sha256').update(EMBED_BOARD_SCRIPT).digest('base64')}'`;
 
 /**
  * Embeds go into any site's iframe (Manacost and others): `frame-ancestors *` instead of the site-wide SAMEORIGIN.
  * Nothing else may load: no site scripts, no analytics, images only from this origin.
  */
-const CSP = `default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src ${COPY_SCRIPT_HASH}; base-uri 'none'; form-action 'none'; frame-ancestors *`;
+const CSP = `default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src ${COPY_SCRIPT_HASH} ${BOARD_SCRIPT_HASH}; base-uri 'none'; form-action 'none'; frame-ancestors *`;
 
 /** A complete embed document: no site chrome, one footer link back to Hearthpulse. */
-export function embedDocument({ title, body, back, script = false }: { title: string; body: string; back: string; script?: boolean }): string {
+export function embedDocument({ title, body, back, script = false }: { title: string; body: string; back: string; script?: boolean | 'copy' | 'board' }): string {
+  const inlineScript = script === 'board' ? EMBED_BOARD_SCRIPT : (script === true || script === 'copy') ? COPY_SCRIPT : '';
   return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<meta name="robots" content="noindex"><title>${escapeHtml(title)}</title><style>${STYLE}</style></head><body>`
     + `<main>${body}</main>`
     + `<footer class="hp-foot"><a href="https://hearthpulse.net/download/" target="_blank" rel="noopener"><img src="/hearthpulse-logo.webp" width="15" height="16" alt="">Сделано в Hearthpulse</a>`
     + `<a href="${escapeHtml(back)}" target="_blank" rel="noopener">Открыть на hearthpulse.net</a></footer>`
     + '<p class="hp-legal">Hearthstone и арт карт © Blizzard Entertainment. Hearthpulse не связан с Blizzard.</p>'
-    + (script ? `<script>${COPY_SCRIPT}</script>` : '')
+    + (inlineScript ? `<script>${inlineScript}</script>` : '')
     + '</body></html>';
 }
 
