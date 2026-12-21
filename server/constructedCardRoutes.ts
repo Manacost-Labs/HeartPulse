@@ -1,5 +1,6 @@
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import { isPublicConstructedTerm } from '../shared/constructedCardTranslations.js';
+import { decode } from '../shared/deckstring.js';
 import { archetypeFallbackTranslations, archetypeIdentity, archetypeLabel, distinctArchetypeLabels } from './modules/constructedArchetypes/public.js';
 import {
   ConstructedCardCatalogCandidateError,
@@ -743,7 +744,7 @@ export function createConstructedCardDataService(dependencies: DataServiceDepend
     const warnings = [patches.warning, deckRows.warning]
       .filter((value): value is string => Boolean(value))
       .filter((value, index, values) => values.indexOf(value) === index);
-    const decks = constructedDecksContainingCard(deckRows.value, detail, format);
+    const decks = constructedDecksContainingCard(deckRows.value, detail, format, decode);
     // A deck site spells an archetype its own way («Troublemaker Rogue» is HSGuru's «Two-Bit Rogue»).
     const slugByIdentity = new Map([...archetypeSlugs].map(([name, slug]) => [archetypeIdentity(name), slug]));
     const deckLabels = distinctArchetypeLabels(decks.map(deck => deck.archetype || deck.title),

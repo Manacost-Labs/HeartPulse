@@ -1,4 +1,4 @@
-import { encode, type FormatType } from '@firestone-hs/deckstrings';
+import { encode, type FormatType } from '../../shared/deckstring';
 
 export type ConstructedDeckFormat = 'standard' | 'wild';
 export type ConstructedHeroClass =

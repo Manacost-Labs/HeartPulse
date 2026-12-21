@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '@manacost-labs/deckstrings';
 import express from 'express';
 import { CHAT_MAX_LENGTH, chatLine, createChatCommandsRouter, deckstringOf, rankText, type ChatSnapshot } from '../server/modules/chatCommands/public.js';
 import type { PlayerGame } from '../server/modules/playerGames/public.js';

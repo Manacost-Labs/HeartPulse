@@ -1,6 +1,7 @@
 import type { Application, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import type { BoardCardMeta } from '../../shared/minionBoard.js';
+import { deckCardDbfIds } from '../deckCardData.js';
 import {
   createCabinetRouter,
   createCabinetService,
@@ -81,6 +82,7 @@ export function registerPlayerGames(dependencies: RegisterPlayerGamesDependencie
   const yearReview = dependencies.resolvePublicStatsOwner ? createYearReviewRouter({
     loadEvents: dependencies.loadEvents,
     resolvePublicStatsOwner: dependencies.resolvePublicStatsOwner,
+    readDeckCardIds: deckCardDbfIds,
     resolveCardNames: dependencies.resolveCardNames,
     resolveCardIds: dependencies.resolveCardIds,
     flag: environment.YEAR_REVIEW_ENABLED,

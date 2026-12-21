@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { decode, encode } from '@firestone-hs/deckstrings';
+import { decode, encode } from '../shared/deckstring.js';
 import fc from 'fast-check';
 import { buildDeckCardData, decodeDeckCardCounts } from '../server/deckCardData.js';
 import {

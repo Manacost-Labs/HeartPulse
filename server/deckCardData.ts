@@ -1,4 +1,4 @@
-import { decode } from '@firestone-hs/deckstrings';
+import { decode } from '../shared/deckstring.js';
 
 export type DeckCardData = {
   id: string;
@@ -13,6 +13,23 @@ export type DeckCardData = {
 };
 
 export type DeckCardCatalogRecord = Record<string, any>;
+
+/** The card dbf ids of a deck code as listed; null when it does not read. */
+export function deckCardDbfIds(deckCode: string): number[] | null {
+  try {
+    return decode(deckCode).cards.map(([dbfId]) => dbfId);
+  } catch {
+    return null;
+  }
+}
+
+/** The card dbf ids of each build; a build without a readable code is skipped. */
+export function buildsDbfIds(builds: ReadonlyArray<{ deckCode: string }>): number[][] {
+  return builds.flatMap(({ deckCode }) => {
+    const dbfIds = deckCode ? deckCardDbfIds(deckCode) : null;
+    return dbfIds ? [dbfIds] : [];
+  });
+}
 
 export function decodeDeckCardCounts(deckCode: string): Array<{ dbfId: number; count: number }> {
   if (!/^[A-Za-z0-9+/=]{40,}$/.test(String(deckCode ?? '').trim())) return [];

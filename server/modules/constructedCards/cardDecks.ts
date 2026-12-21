@@ -1,4 +1,3 @@
-import { decode } from '@firestone-hs/deckstrings';
 import type { ConstructedCardDeck, ConstructedCardFormat } from './serviceContracts.js';
 
 type JsonRecord = Record<string, unknown>;
@@ -33,6 +32,8 @@ export function constructedDecksContainingCard(
   rows: JsonRecord[],
   card: JsonRecord,
   format: ConstructedCardFormat,
+  /** Reads a deck code and throws on what is not one; composition passes `shared/deckstring.ts`. */
+  decodeDeck: (deckCode: string) => { format: number; cards: ReadonlyArray<readonly [number, number]> },
   limit = Number.MAX_SAFE_INTEGER,
 ): ConstructedCardDeck[] {
   const dbf = finiteNumber(card?.dbf);
@@ -43,7 +44,7 @@ export function constructedDecksContainingCard(
     const deckCode = String(row?.deck_code ?? '').trim();
     if (!/^[A-Za-z0-9+/=]{40,}$/.test(deckCode) || seenCodes.has(deckCode)) return [];
     try {
-      const decoded = decode(deckCode);
+      const decoded = decodeDeck(deckCode);
       if (!deckFormatMatches(row, decoded.format, format) || !decoded.cards.some(([cardDbf]) => cardDbf === dbf)) return [];
       // «Копировать код» imports the deck into the game; a partial list cannot be built there.
       if (!constructedDeckIsComplete(decoded.cards)) return [];

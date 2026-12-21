@@ -114,6 +114,7 @@
         "tests/arena-class-statistics-normalizer.test.ts",
         "tests/arena-class-tier-list-property.test.ts",
         "tests/deck-code-property.test.ts",
+        "tests/deckstring.test.ts",
         "tests/leaderboards-contract-property.test.ts",
         "tests/player-stats-format.test.ts",
         "tests/public-url-canonical-property.test.ts",

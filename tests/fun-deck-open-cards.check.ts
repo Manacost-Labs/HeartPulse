@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import express from 'express';
-import { encode } from '@firestone-hs/deckstrings';
+import { encode } from '../shared/deckstring.js';
 import { createPublicFunDecksRouter } from '../server/adminFunDecksRoutes.js';
 
 /**
