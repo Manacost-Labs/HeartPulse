@@ -30,6 +30,7 @@ const ID = '[1-9][0-9]{0,6}';
 const ID_OR_NONE = '(?:[1-9][0-9]{0,6}|-)';
 const NUMBER = '(?:0|[1-9][0-9]{0,8})';
 const VALUE = `(?:-?${NUMBER}|-)`;
+const SECONDS = '(?:0|[1-9][0-9]{0,4})';
 const SMALL = '(?:[0-9]|[1-9][0-9])';
 const CARD = '[A-Za-z0-9_]{1,64}';
 const TOKEN = '[A-Z][A-Z0-9_]{0,31}';
@@ -42,10 +43,11 @@ const CONSTRUCTED_LINE = new RegExp('^(?:'
   + '|-(?: ORIGIN=(?:start|drawn|created|returned|stolen|coin|unknown))?)'
   + `|X ${ID}`
   + `|V ${ID} ${CONSTRUCTED_TAG} ${VALUE}`
-  + `|V [LO] (?:RESOURCES|RESOURCES_USED|TEMP_RESOURCES|OVERLOAD_LOCKED|OVERLOAD_OWED|CURRENT_SPELLPOWER|SPELLPOWER_DOUBLE|HEALING_DOUBLE|SPELL_HEALING_DOUBLE|FATIGUE) ${VALUE}`
+  + `|V [LO] (?:RESOURCES|RESOURCES_USED|TEMP_RESOURCES|OVERLOAD_LOCKED|OVERLOAD_OWED|CURRENT_SPELLPOWER|SPELLPOWER_DOUBLE|HEALING_DOUBLE|SPELL_HEALING_DOUBLE|FATIGUE|CORPSES) ${VALUE}`
   + `|V L (?:MULLIGAN_STATE|PLAYSTATE) ${TOKEN}`
   + '|B'
   + `|[PUA] ${ID} ${ID_OR_NONE}`
+  + `|t ${ID} ${TOKEN}|r ${SECONDS} ${SECONDS}`
   + `|C ${TOKEN} (?:${CARD}|-) ${CARD}(?:,${CARD}){0,63}`
   + `|c ${CARD}`
   + `|Z ${ID} ${SMALL}`
@@ -69,11 +71,12 @@ const BATTLEGROUNDS_LINE = new RegExp('^(?:'
   + `|c ${CARD}`
   + `|H (?:[1-9]|1[0-6]) ${CARD} ${SMALL} ${SMALL} [01]`
   + `|R ${SMALL}`
-  + `|E ${ID} (?:(?:L PLAY${BG_AT}${BG_TABLE}|L HAND${BG_AT}${BG_OFFER}|L SECRET${BG_AT}SPELL|B PLAY${BG_AT}${BG_OFFER}|O PLAY${BG_AT}${BG_TABLE}|P PLAY${BG_AT}MINION)(?: ${BG_TAG}=${NUMBER})*`
+  + `|E ${ID} (?:(?:L PLAY${BG_AT}${BG_TABLE}|L HAND${BG_AT}${BG_OFFER}|L SECRET${BG_AT}SPELL|B PLAY${BG_AT}${BG_OFFER}|O PLAY${BG_AT}${BG_TABLE}|P PLAY${BG_AT}MINION)(?: ${BG_TAG}=${NUMBER})*(?: COST=${NUMBER})?`
   + `|[LO] SECRET${BG_AT}SPELL BACON_DEITY_SIGIL=1(?: ${SIGIL_TAG}=${NUMBER})*)`
   + `|[XY] ${ID}`
   + `|Z ${ID} ${SMALL}`
   + `|V ${ID} (?:${BG_TAG}|${SIGIL_TAG}) ${NUMBER}`
+  + `|V (?:${ID} COST|L (?:REFRESH|UPGRADE|FREEZE)_COST) (?:-1|${NUMBER})`
   + `|V L (?:RESOURCES|RESOURCES_USED|TEMP_RESOURCES|PLAYER_TECH_LEVEL|TAVERN_SPELL_ATTACK_INCREASE|TAVERN_SPELL_HEALTH_INCREASE|BACON_BLOODGEMBUFFATKVALUE|BACON_BLOODGEMBUFFHEALTHVALUE) ${NUMBER}`
   + `|L ${SMALL} [L-] ${CARD} ${SMALL} ${NUMBER} ${NUMBER} ${SMALL}`
   + ')$');
@@ -148,7 +151,7 @@ function cleanConstructed(body: string[]): CleanBody {
     const t = checkLine(line, CONSTRUCTED_LINE);
     if (!t) return { line: index };
     if (t[0] === 'E') {
-      // The opponent's hand and secrets are card backs: the id goes, and so do their tag changes.
+      // The opponent's hand and secrets are card backs: the id goes, and so do their tag changes and triggers.
       if (t[2] === 'O' && (t[3] === 'HAND' || t[3] === 'SECRET')) {
         hidden.add(t[1]);
         const origin = t.length > 7 && t[7].startsWith('ORIGIN=') ? ` ${t[7]}` : '';
@@ -156,7 +159,7 @@ function cleanConstructed(body: string[]): CleanBody {
         continue;
       }
       hidden.delete(t[1]);
-    } else if (t[0] === 'V' && hidden.has(t[1])) {
+    } else if ((t[0] === 'V' || t[0] === 't') && hidden.has(t[1])) {
       continue;
     } else if (t[0] === 'X') {
       hidden.delete(t[1]);
@@ -245,5 +248,3 @@ function cleanBattlegrounds(body: string[], partners: boolean): CleanBody {
   }
   return { events, game };
 }
-
-// ---- Header -------------------------------------------------------------------------------------------------------
