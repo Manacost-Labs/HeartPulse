@@ -47,8 +47,7 @@ const CONSTRUCTED_LINE = new RegExp('^(?:'
   + `|V L (?:MULLIGAN_STATE|PLAYSTATE) ${TOKEN}`
   + '|B'
   + `|[PUA] ${ID} ${ID_OR_NONE}`
-  + `|t ${ID} ${TOKEN}`
-  + `|r ${SECONDS} ${SECONDS}`
+  + `|t ${ID} ${TOKEN}|r ${SECONDS} ${SECONDS}`
   + `|C ${TOKEN} (?:${CARD}|-) ${CARD}(?:,${CARD}){0,63}`
   + `|c ${CARD}`
   + `|Z ${ID} ${SMALL}`
@@ -249,5 +248,3 @@ function cleanBattlegrounds(body: string[], partners: boolean): CleanBody {
   }
   return { events, game };
 }
-
-// ---- Header -------------------------------------------------------------------------------------------------------
