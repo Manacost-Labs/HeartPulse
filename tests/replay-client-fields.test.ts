@@ -29,3 +29,53 @@ for (const [name, sha256] of Object.entries(STORED_BEFORE)) {
     assert.doesNotMatch(text, /clientFields/);
   });
 }
+
+// ---- Constructed -----------------------------------------------------------------------------------------------------
+
+const constructed = (lines: string[], summary: Record<string, unknown> = { mode: 'Ranked', clientFields: true }) =>
+  ['HPR4', JSON.stringify({ kind: 'constructed', summary }), ...lines, ''].join('\n');
+const battlegrounds = (lines: string[], summary: Record<string, unknown> = { mode: 'Battlegrounds', clientFields: true }) =>
+  [summary.mode === 'Duos' ? 'HPR5' : 'HPR4', JSON.stringify({ kind: 'battlegrounds', summary }), ...lines, 'G {"rounds":[],"lobby":[]}', ''].join('\n');
+const events = (text: string) => accepted(text).text.split('\n').slice(2).filter(line => line && !line.startsWith('G '));
+const refusedLine = (text: string, line: number, message: string) =>
+  assert.deepEqual(sanitizeReplayText(text, new Set()), { code: 'INVALID_LINE', line }, message);
+
+test('Constructed: corpse counters, triggers and the rope are kept as recorded', () => {
+  const lines = [
+    'T 1 L 0', 'E 1 L PLAY 0 HERO_11 HERO HEALTH=30', 'E 3 L PLAY 1 RLK_511 MINION ATK=2 HEALTH=2', 'S MAIN_READY',
+    'V L CORPSES 0', 'V O CORPSES 3', 'B', 'U 1 -', 't 3 TRIGGER_VISUAL', 'V 3 ATK 3', 't 3 DEATHRATTLE', 'V L CORPSES 1',
+    'r 55 75', 'r 75 75', 'V O CORPSES -1', 'R WON',
+  ];
+  assert.deepEqual(events(constructed(lines)), lines);
+});
+
+test('Constructed: the limits of the numbers are those of the app', () => {
+  const lines = [
+    'V L CORPSES 999999999', 'V O CORPSES -999999999', 'V L CORPSES -', 'r 0 0', 'r 99999 99999', 't 9999999 A', `t 1 ${'A'.repeat(32)}`,
+  ];
+  assert.deepEqual(events(constructed(lines)), lines);
+});
+
+for (const line of [
+  'V L CORPSES', 'V L CORPSES 1000000000', 'V L CORPSES 01', 'V L CORPSES +1', 'V L CORPSES 1.5', 'V L CORPSES 1 2', 'V L CORPSES x',
+  'V P CORPSES 1', 'V 3 CORPSES 1', 'V L CORPSE 1', 'V L CORPSES_SPENT_THIS_GAME 1', 'E 3 L PLAY 1 RLK_511 MINION CORPSES=1',
+  't 3', 't - TRIGGER_VISUAL', 't 0 TRIGGER_VISUAL', 't 10000000 TRIGGER_VISUAL', 't 3 velox', 't 3 TRIGGER_VISUAL 1', 't 3  TRIGGER_VISUAL',
+  't L TRIGGER_VISUAL', `t 3 ${'A'.repeat(33)}`, 't 3 _TRIGGER', 't 3 TRIGGER-VISUAL', 'T 3 TRIGGER_VISUAL',
+  'r', 'r 5', 'r -1 75', 'r 5 -75', 'r 5 x', 'r 05 75', 'r 5 100000', 'r 100000 75', 'r 5.5 75', 'r 5 75 1', 'r 5 -', ' r 5 75', 'r 5 75 ',
+  'V L REFRESH_COST 1', 'V L UPGRADE_COST 1', 'V L FREEZE_COST 0',
+]) {
+  test(`Constructed: "${line}" refuses the file`, () => refusedLine(constructed(['T 1 L 0', line]), 4, line));
+}
+
+test('Constructed: a trigger of a card back is dropped, and kept once the card is face up', () => {
+  assert.deepEqual(events(constructed([
+    'E 1 O HAND 1 CS2_182 MINION', 't 1 TRIGGER_VISUAL', 'E 2 O SECRET 0 EX1_287 SPELL', 't 2 SECRET',
+    'E 1 O PLAY 1 CS2_182 MINION ATK=4', 't 1 TRIGGER_VISUAL', 'X 2', 'E 3 O GRAVEYARD 0 EX1_287 SPELL COST=3', 't 3 SECRET',
+    'E 1 O HAND 1 - - ORIGIN=returned', 't 1 DEATHRATTLE',
+  ])), [
+    'E 1 O HAND 1 - -', 'E 2 O SECRET 0 - -', 'E 1 O PLAY 1 CS2_182 MINION ATK=4', 't 1 TRIGGER_VISUAL', 'X 2',
+    'E 3 O GRAVEYARD 0 EX1_287 SPELL COST=3', 't 3 SECRET', 'E 1 O HAND 1 - - ORIGIN=returned',
+  ]);
+  // The grammar comes first: a broken trigger refuses the file even on a card back.
+  refusedLine(constructed(['E 1 O HAND 1 - -', 't 1 velox']), 4, 'a broken line on a card back');
+});
