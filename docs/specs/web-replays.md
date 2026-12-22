@@ -39,11 +39,18 @@ trust it and rebuilds the file (`sanitize.ts`):
   card tags include `SECRET_LOCKED`, `EXHAUSTED` and `LOCATION_ACTION_COOLDOWN`
   on `E` and `V` lines, and player `V L`/`V O` lines accept `FATIGUE` (same
   numeric value grammar, `-999 999 999`..`999 999 999` or `-`);
+- Constructed, what the client draws beside the cards: the corpse counters
+  (`V L CORPSES n`, `V O CORPSES n`, the same value grammar), a trigger
+  (`t <id> KEYWORD`) and the rope (`r <elapsed> <limit>`, seconds
+  `0`..`99 999`). A `t` of a card back is dropped with its `V` lines;
 - Battlegrounds: Bob's offer leaves view when combat starts, the combat
   opponent by the next tavern. In Duos, HPR5 adds the partner's combat minions
   (`P PLAY`) until the last frame of the fight. `M PASS` and `M RECEIVE`
   are valid only in the tavern. A named card must leave or enter the local
   hand on the very next event. A dash records only the direction.
+  The tavern's prices: `V L REFRESH_COST|UPGRADE_COST|FREEZE_COST n` and
+  `V <id> COST n` (`-1`: no button or coin, otherwise `0`..`999 999 999`), and
+  `COST=n` only as the last tag of an `E` line and never `-1`.
   The partner's hand, shop, hero power, trinkets and choices stay hidden
   (only the leaderboard hero card id `partnerHeroCardId` is kept in Duos
   headers).
@@ -53,10 +60,13 @@ trust it and rebuilds the file (`sanitize.ts`):
   `finishers`: up to 200 entries, turns `1`..`999`, ids `1`..`9 999 999`; the
   last valid id for a turn wins), and supported flags for quests, sigils,
   sleeping minions, live card text and play details (`deitySigils`,
-  `minionSleep`, `liveText`, `playDetails`), plus the Arena run score
+  `minionSleep`, `liveText`, `playDetails`, and `clientFields` for both kinds:
+  the events carry the client's lines above), plus the Arena run score
   (`arena`: `winsBefore`/`winsAfter` `0`..`12`, `lossesBefore`/`lossesAfter`
   `0`..`5`, monotonic step `0` or `1`, for `mode: "Arena"`). Unobserved cards
   and their subsequent updates are omitted.
+  The timeline, the final board and the previews do not read the client's
+  lines; only the 3D player draws them;
 - the header is rebuilt field by field: `mode`, `result`, `format`,
   `gameType`, classes and tribes from fixed lists, `startedAt` as the date
   only (`YYYY-MM-DDT00:00:00Z`), the deck code only when it is a deckstring,

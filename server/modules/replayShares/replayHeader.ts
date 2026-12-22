@@ -107,6 +107,7 @@ export function rebuildHeader(raw: unknown, knownArchetypes: ReadonlySet<string>
   if (typeof given.opponentArchetype === 'string' && knownArchetypes.has(given.opponentArchetype.trim().toLowerCase())) {
     summary.opponentArchetype = given.opponentArchetype.trim();
   }
+  set('clientFields', given.clientFields === true ? true : undefined);
   if (kind === 'constructed') {
     set('minionSleep', given.minionSleep === true ? true : undefined);
     set('liveText', given.liveText === true ? true : undefined);

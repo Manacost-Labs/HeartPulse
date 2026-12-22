@@ -4,7 +4,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { battlegroundsTurns, constructedTurns } from '../apps/public-web/lib/replayTimeline.js';
 import { sanitizeReplayText, type SanitizedReplay } from '../server/modules/replayShares/public.js';
+import { extractBgFinalBoardCardIdsFromHpr } from '../server/shared/minionBoard.js';
+import { extractBgFinalBoardFromHpr } from '../src/shared/ui/hprFinalBoard.js';
 
 const sample = (path: string) => readFileSync(new URL(`./fixtures/replay-shares/${path}.hpr`, import.meta.url), 'utf8');
 const accepted = (text: string): SanitizedReplay => {
@@ -126,3 +129,37 @@ for (const line of [
   test(`Battlegrounds: "${line}" refuses the file`, () =>
     refusedLine(battlegrounds(['T 1 0', 'E 1 L PLAY 0 BG28_HERO_400p HERO_POWER', line]), 5, line));
 }
+
+// ---- The summary's flag and the readers of a stored file -------------------------------------------------------------
+
+test('clientFields is kept as true for both kinds and dropped in any other form', () => {
+  const flagOf = (text: string) => (accepted(text).header.summary as Record<string, unknown>).clientFields;
+  for (const [file, line, mode] of [[constructed, 'T 1 L 0', 'Ranked'], [battlegrounds, 'T 1 0', 'Battlegrounds'], [battlegrounds, 'T 1 0', 'Duos']] as const) {
+    assert.equal(flagOf(file([line], { mode, clientFields: true })), true, mode);
+    for (const other of [false, 'true', 1, null, {}, [true]]) {
+      const { header } = accepted(file([line], { mode, clientFields: other }));
+      assert.equal(Object.hasOwn(header.summary as object, 'clientFields'), false, `${mode} ${JSON.stringify(other)}`);
+    }
+  }
+  // The stored file is its own copy: a second pass changes nothing.
+  for (const name of ['battlegrounds-5th', 'battlegrounds-steps', 'duos-partner']) {
+    const stored = accepted(sample(`client-fields/${name}`));
+    assert.equal((stored.header.summary as Record<string, unknown>).clientFields, true);
+    assert.equal(accepted(stored.text).text, stored.text);
+  }
+});
+
+test('the 2D timeline and the final board read a file with the client fields as one without them', () => {
+  const name = (id: string | undefined) => id ?? '?';
+  for (const file of ['battlegrounds-5th', 'battlegrounds-steps', 'duos-partner']) {
+    const [before, after] = ['before-client-fields', 'client-fields'].map(folder => events(sample(`${folder}/${file}`)));
+    assert.deepEqual(battlegroundsTurns(after, name), battlegroundsTurns(before, name));
+    assert.deepEqual(extractBgFinalBoardFromHpr(after), extractBgFinalBoardFromHpr(before));
+    assert.deepEqual(extractBgFinalBoardCardIdsFromHpr(after), extractBgFinalBoardCardIdsFromHpr(before));
+  }
+  // Each line of the synthetic game is followed by every client line: no step may come of them.
+  const before = events(sample('before-client-fields/synthetic-constructed'));
+  const after = before.flatMap(line => [line, 'V L CORPSES 2', 'V O CORPSES -1', 't 7 TRIGGER_VISUAL', 'r 55 75']);
+  assert.deepEqual(events(constructed(after)), after);
+  assert.deepEqual(constructedTurns(after, name), constructedTurns(before, name));
+});
