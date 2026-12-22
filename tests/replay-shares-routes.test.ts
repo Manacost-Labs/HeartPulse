@@ -138,15 +138,153 @@ assert.equal(refused(duo.replace('HPR5', 'HPR4')), 'INVALID_LINE');
 assert.equal(refused(duo.replace('H 1 TB_BaconShop_HERO_01', 'H 1 Player')), 'INVALID_LINE');
 assert.equal(refused(duo.replace('P PLAY 1 BGS_039 MINION', 'P HAND 1 BGS_039 MINION')), 'INVALID_LINE');
 assert.equal(refused(game.replace('HPR4', 'HPR5')), 'UNSUPPORTED_FORMAT');
-const modern = accepted(constructed({ mode: 'Arena', gameType: 'GT_UNDERGROUND_ARENA', minionSleep: true, liveText: true }, [
-  'V L CURRENT_SPELLPOWER 1', 'E 4 L PLAY 1 EX1_116 MINION NUM_TURNS_IN_PLAY=0 CHARGE=1',
+const modern = accepted(constructed({
+  mode: 'Arena', gameType: 'GT_UNDERGROUND_ARENA', minionSleep: true, liveText: true, playDetails: true,
+  arena: { winsBefore: 3, lossesBefore: 1, winsAfter: 4, lossesAfter: 1, tag: 'synthetic_extra' },
+}, [
+  'V L CURRENT_SPELLPOWER 1', 'V L FATIGUE 1', 'V O FATIGUE 2',
+  'E 4 L PLAY 1 EX1_116 MINION NUM_TURNS_IN_PLAY=0 CHARGE=1',
   'V 4 NUM_ATTACKS_THIS_TURN 1', 'E 5 L SECRET 1 EX1_003 SPELL QUEST_PROGRESS_TOTAL=7',
-  'V 5 QUEST_PROGRESS 2', 'E 7 O HAND 3 EX1_116 MINION TAG_SCRIPT_DATA_NUM_1=4', 'V 7 TAG_SCRIPT_DATA_NUM_2 3',
+  'V 5 QUEST_PROGRESS 2',
+  'E 6 L SECRET 2 EX1_130 SPELL SECRET_LOCKED=1 EXHAUSTED=1',
+  'V 6 SECRET_LOCKED 0', 'V 6 EXHAUSTED 0',
+  'E 8 L PLAY 2 SC_000 LOCATION LOCATION_ACTION_COOLDOWN=1',
+  'V 8 LOCATION_ACTION_COOLDOWN 0',
+  'E 7 O HAND 3 EX1_116 MINION TAG_SCRIPT_DATA_NUM_1=4', 'V 7 TAG_SCRIPT_DATA_NUM_2 3',
+  'E 9 O SECRET 1 EX1_130 SPELL SECRET_LOCKED=1 EXHAUSTED=1', 'V 9 SECRET_LOCKED 0', 'V 9 EXHAUSTED 0',
 ]));
 assert.match(modern.text, /V 5 QUEST_PROGRESS 2/);
-assert.doesNotMatch(modern.text, /TAG_SCRIPT_DATA/);
-assert.equal((modern.header.summary as Record<string, unknown>).minionSleep, true);
-assert.equal((modern.header.summary as Record<string, unknown>).liveText, true);
+assert.match(modern.text, /V L FATIGUE 1\nV O FATIGUE 2/);
+assert.match(modern.text, /E 6 L SECRET 2 EX1_130 SPELL SECRET_LOCKED=1 EXHAUSTED=1\nV 6 SECRET_LOCKED 0\nV 6 EXHAUSTED 0/);
+assert.match(modern.text, /E 8 L PLAY 2 SC_000 LOCATION LOCATION_ACTION_COOLDOWN=1\nV 8 LOCATION_ACTION_COOLDOWN 0/);
+assert.match(modern.text, /E 9 O SECRET 1 - -\n/);
+assert.doesNotMatch(modern.text, /TAG_SCRIPT_DATA|V 9 |synthetic_extra/);
+const modernSummary = modern.header.summary as Record<string, unknown>;
+assert.equal(modernSummary.minionSleep, true);
+assert.equal(modernSummary.liveText, true);
+assert.equal(modernSummary.playDetails, true);
+assert.deepEqual(modernSummary.arena, { winsBefore: 3, lossesBefore: 1, winsAfter: 4, lossesAfter: 1 });
+
+// Bounds and strict allowlist for playDetails tags, summary fields, and Battlegrounds finishers/partnerHeroCardId.
+accepted(constructed({ mode: 'Arena', arena: { winsBefore: 12, lossesBefore: 5, winsAfter: 12, lossesAfter: 5 } }, [
+  'E 1 L SECRET 1 EX1_130 SPELL SECRET_LOCKED=999999999 EXHAUSTED=-999999999',
+  'E 2 L PLAY 1 SC_000 LOCATION LOCATION_ACTION_COOLDOWN=-',
+  'V 1 SECRET_LOCKED 0', 'V 1 EXHAUSTED 999999999', 'V 2 LOCATION_ACTION_COOLDOWN -999999999',
+  'V L FATIGUE 0', 'V O FATIGUE 999999999',
+]));
+for (const badLine of [
+  'E 1 L SECRET 1 EX1_130 SPELL SECRET_LOCKED=1000000000',
+  'E 1 L SECRET 1 EX1_130 SPELL EXHAUSTED=01',
+  'E 1 L PLAY 1 SC_000 LOCATION LOCATION_ACTION_COOLDOWN=abc',
+  'V 1 SECRET_LOCKED -1000000000',
+  'V 1 EXHAUSTED text',
+  'V 1 LOCATION_ACTION_COOLDOWN 1000000000',
+  'V L FATIGUE 1000000000',
+  'V O FATIGUE 01',
+  'V L FATIGUE text',
+  'E 1 L PLAY 1 CS2_029 MINION FATIGUE=1',
+  'V 1 FATIGUE 1',
+  'V L SECRET_LOCKED 1',
+  'V L EXHAUSTED 1',
+  'V O LOCATION_ACTION_COOLDOWN 1',
+  'E 1 L PLAY 1 CS2_029 MINION UNKNOWN_TAG=1',
+  'V 1 UNKNOWN_TAG 1',
+  'V L UNKNOWN_TAG 1',
+]) assert.equal(refused(constructed({}, [badLine])), 'INVALID_LINE', badLine);
+
+for (const badSummary of [
+  { mode: 'Arena', playDetails: false, arena: { winsBefore: -1, lossesBefore: 0, winsAfter: 0, lossesAfter: 0 } },
+  { mode: 'Arena', playDetails: 'true', arena: { winsBefore: 12, lossesBefore: 0, winsAfter: 13, lossesAfter: 0 } },
+  { mode: 'Arena', arena: { winsBefore: 0, lossesBefore: 5, winsAfter: 0, lossesAfter: 6 } },
+  { mode: 'Arena', arena: { winsBefore: 3, lossesBefore: 1, winsAfter: 2, lossesAfter: 1 } },
+  { mode: 'Arena', arena: { winsBefore: 3, lossesBefore: 1, winsAfter: 4, lossesAfter: 2 } },
+  { mode: 'Arena', arena: { winsBefore: 1.5, lossesBefore: 0, winsAfter: 2, lossesAfter: 0 } },
+  { mode: 'Ranked', arena: { winsBefore: 1, lossesBefore: 0, winsAfter: 2, lossesAfter: 0 } },
+  { mode: 'Arena', finisherId: 100, finishers: [{ turn: 1, id: 86 }], partnerHeroCardId: 'TB_BaconShop_HERO_01' },
+]) {
+  const s = summaryOf(constructed(badSummary, ['T 1 L 0']));
+  for (const key of ['playDetails', 'arena', 'finisherId', 'finishers', 'partnerHeroCardId']) {
+    assert.equal(s[key], undefined, `${key} dropped for ${JSON.stringify(badSummary)}`);
+  }
+}
+
+const bgFinishers = accepted(battlegrounds({
+  mode: 'Duos', gameType: 'GT_BATTLEGROUNDS_DUO',
+  finisherId: 100,
+  finishers: [
+    { turn: 2, id: 86, extra: 'synthetic_tag' }, null, { turn: 1, id: 1 }, { turn: 999, id: 9_999_999 },
+    { turn: 2, id: 100 }, { turn: 0, id: 5 }, { turn: 1000, id: 5 }, { turn: 3, id: 0 }, { turn: 4, id: 10_000_000 },
+  ],
+  partnerHeroCardId: 'TB_BaconShop_HERO_02',
+  playDetails: true,
+  arena: { winsBefore: 1, lossesBefore: 0, winsAfter: 2, lossesAfter: 0 },
+}, ['T 1 1'], lobbyGame));
+const bgFinishersSummary = bgFinishers.header.summary as Record<string, unknown>;
+assert.equal(bgFinishersSummary.finisherId, 100);
+assert.deepEqual(bgFinishersSummary.finishers, [{ turn: 1, id: 1 }, { turn: 2, id: 100 }, { turn: 999, id: 9_999_999 }]);
+assert.equal(bgFinishersSummary.partnerHeroCardId, 'TB_BaconShop_HERO_02');
+assert.equal(bgFinishersSummary.playDetails, undefined);
+assert.equal(bgFinishersSummary.arena, undefined);
+assert.doesNotMatch(bgFinishers.text, /synthetic_tag/);
+
+const tooManyFinishers = Array.from({ length: 201 }, (_, i) => ({ turn: i + 1, id: 10 }));
+const badBgCosmetics = summaryOf(battlegrounds({
+  mode: 'Battlegrounds', finisherId: 10_000_000, finishers: tooManyFinishers, partnerHeroCardId: 'TB_BaconShop_HERO_02',
+}, ['T 1 1'], lobbyGame));
+assert.equal(badBgCosmetics.finisherId, undefined);
+assert.equal(badBgCosmetics.finishers, undefined);
+assert.equal(badBgCosmetics.partnerHeroCardId, undefined);
+const badPartner = summaryOf(battlegrounds({
+  mode: 'Duos', finisherId: 0, finishers: [{ turn: 1, id: 'bad_id' }], partnerHeroCardId: 'notacardid',
+}, ['T 1 1'], lobbyGame));
+assert.equal(badPartner.finisherId, undefined);
+assert.equal(badPartner.finishers, undefined);
+assert.equal(badPartner.partnerHeroCardId, undefined);
+
+// Round-trip: canonical sanitized text -> sanitize -> exact same text (new Constructed, new Duos, and legacy Constructed).
+const canonicalPlayDetails = [
+  'HPR4',
+  JSON.stringify({
+    kind: 'constructed',
+    summary: {
+      mode: 'Arena', result: 'Win', seconds: 320, turns: 8, gameType: 'GT_ARENA', format: 'FT_WILD',
+      startedAt: '2026-12-21T00:00:00Z', heroCardId: 'HERO_08', playerClass: 'MAGE',
+      opponentHeroCardId: 'HERO_01', opponentClass: 'WARRIOR', wentFirst: true,
+      minionSleep: true, liveText: true, playDetails: true,
+      arena: { winsBefore: 2, lossesBefore: 1, winsAfter: 3, lossesAfter: 1 },
+    },
+    truncated: false,
+    events: 8,
+  }),
+  'T 1 L 0',
+  'E 1 L SECRET 1 EX1_130 SPELL SECRET_LOCKED=1 EXHAUSTED=1',
+  'V 1 SECRET_LOCKED 0',
+  'V 1 EXHAUSTED 0',
+  'E 2 L PLAY 1 SC_000 LOCATION LOCATION_ACTION_COOLDOWN=1',
+  'V 2 LOCATION_ACTION_COOLDOWN 0',
+  'V L FATIGUE 1',
+  'R WON',
+  '',
+].join('\n');
+assert.equal(accepted(canonicalPlayDetails).text, canonicalPlayDetails);
+assert.equal(accepted(bgFinishers.text).text, bgFinishers.text);
+
+const legacyConstructed = [
+  'HPR4',
+  JSON.stringify({
+    kind: 'constructed',
+    summary: { mode: 'Ranked', result: 'Win', seconds: 180, turns: 6, heroCardId: 'HERO_07' },
+    truncated: false,
+    events: 5,
+  }),
+  'T 1 L 0',
+  'E 1 O HAND 1 - - ORIGIN=start',
+  'E 2 L HAND 1 CS2_029 SPELL',
+  'P 2 -',
+  'R WON',
+  '',
+].join('\n');
+assert.equal(accepted(legacyConstructed).text, legacyConstructed);
 
 // ---- upload and read limits -------------------------------------------------------------------------------------------
 
@@ -296,6 +434,34 @@ try {
   assert.deepEqual(ordered, grouped.sort().reverse());
   for (const id of grouped) repository.deleteOwned('user-1', id);
   repository.deleteOwned('user-2', otherPageId);
+
+  // Upload -> storage -> public read preserves playDetails, new tags, arena score, finishers and partnerHeroCardId.
+  const uploadedModern = await upload(hpr(canonicalPlayDetails));
+  assert.equal(uploadedModern.status, 201);
+  const modernCreated = await uploadedModern.json() as { id: string; deleteToken: string };
+  const modernPublic = await (await fetch(`${base}/v1/replays/${modernCreated.id}`)).json() as {
+    header: { summary: Record<string, unknown> }; text: string;
+  };
+  assert.equal(modernPublic.text, canonicalPlayDetails);
+  assert.equal(modernPublic.header.summary.playDetails, true);
+  assert.deepEqual(modernPublic.header.summary.arena, { winsBefore: 2, lossesBefore: 1, winsAfter: 3, lossesAfter: 1 });
+  assert.equal((await fetch(`${base}/v1/tracker/replays/${modernCreated.id}`, {
+    method: 'DELETE', headers: { 'x-delete-token': modernCreated.deleteToken },
+  })).status, 204);
+
+  const uploadedBg = await upload(hpr(bgFinishers.text));
+  assert.equal(uploadedBg.status, 201);
+  const bgCreated = await uploadedBg.json() as { id: string; deleteToken: string };
+  const bgPublic = await (await fetch(`${base}/v1/replays/${bgCreated.id}`)).json() as {
+    header: { summary: Record<string, unknown> }; text: string;
+  };
+  assert.equal(bgPublic.text, bgFinishers.text);
+  assert.equal(bgPublic.header.summary.finisherId, 100);
+  assert.deepEqual(bgPublic.header.summary.finishers, [{ turn: 1, id: 1 }, { turn: 2, id: 100 }, { turn: 999, id: 9_999_999 }]);
+  assert.equal(bgPublic.header.summary.partnerHeroCardId, 'TB_BaconShop_HERO_02');
+  assert.equal((await fetch(`${base}/v1/tracker/replays/${bgCreated.id}`, {
+    method: 'DELETE', headers: { 'x-delete-token': bgCreated.deleteToken },
+  })).status, 204);
 
   // Deleting from the account page, and the retention: the prune runs on its own (the daily timer), without an upload.
   const second = await (await upload(hpr(game))).json() as { id: string };

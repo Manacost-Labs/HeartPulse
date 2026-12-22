@@ -1,0 +1,1 @@
+Фильтр загружаемых реплеев теперь принимает новые данные обычных партий и Полей сражений из Companion: теги секретов, перезарядки локаций и усталости (`SECRET_LOCKED`, `EXHAUSTED`, `LOCATION_ACTION_COOLDOWN`, `FATIGUE`), флаг `playDetails`, счёт похода на Арену `arena`, добивания `finisherId`/`finishers` и героя напарника в Дуо `partnerHeroCardId`.

@@ -35,17 +35,28 @@ trust it and rebuilds the file (`sanitize.ts`):
   `PLAY|GRAVEYARD|HAND|SECRET`, tags and card types from fixed lists); card
   ids must look like card ids;
 - Constructed: the opponent's hand and secrets become card backs (`E <id> O
-  HAND <pos> - -`), their `V` lines are dropped, `N`/`K` are dropped;
+  HAND <pos> - -`), their `V` lines are dropped, `N`/`K` are dropped; face-up
+  card tags include `SECRET_LOCKED`, `EXHAUSTED` and `LOCATION_ACTION_COOLDOWN`
+  on `E` and `V` lines, and player `V L`/`V O` lines accept `FATIGUE` (same
+  numeric value grammar, `-999 999 999`..`999 999 999` or `-`);
 - Battlegrounds: Bob's offer leaves view when combat starts, the combat
   opponent by the next tavern. In Duos, HPR5 adds the partner's combat minions
   (`P PLAY`) until the last frame of the fight. `M PASS` and `M RECEIVE`
   are valid only in the tavern. A named card must leave or enter the local
   hand on the very next event. A dash records only the direction.
-  The partner's hand, shop and hero stay hidden.
-  The header may include recorded board and bartender ids, a board per turn,
-  and supported flags for quests, sigils, sleeping minions and live card text.
-  The last valid board id for a turn wins. Unobserved cards and their
-  subsequent updates are omitted.
+  The partner's hand, shop, hero power, trinkets and choices stay hidden
+  (only the leaderboard hero card id `partnerHeroCardId` is kept in Duos
+  headers).
+  The header may include recorded board, bartender and finisher ids
+  (`boardSkinId`, `bartenderDbfId`, `bartenderCardId`, `finisherId`,
+  `1`..`9 999 999`), per-turn board skins and finishers (`boardSkins`,
+  `finishers`: up to 200 entries, turns `1`..`999`, ids `1`..`9 999 999`; the
+  last valid id for a turn wins), and supported flags for quests, sigils,
+  sleeping minions, live card text and play details (`deitySigils`,
+  `minionSleep`, `liveText`, `playDetails`), plus the Arena run score
+  (`arena`: `winsBefore`/`winsAfter` `0`..`12`, `lossesBefore`/`lossesAfter`
+  `0`..`5`, monotonic step `0` or `1`, for `mode: "Arena"`). Unobserved cards
+  and their subsequent updates are omitted.
 - the header is rebuilt field by field: `mode`, `result`, `format`,
   `gameType`, classes and tribes from fixed lists, `startedAt` as the date
   only (`YYYY-MM-DDT00:00:00Z`), the deck code only when it is a deckstring,
