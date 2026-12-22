@@ -79,3 +79,50 @@ test('Constructed: a trigger of a card back is dropped, and kept once the card i
   // The grammar comes first: a broken trigger refuses the file even on a card back.
   refusedLine(constructed(['E 1 O HAND 1 - -', 't 1 velox']), 4, 'a broken line on a card back');
 });
+
+// ---- Battlegrounds ---------------------------------------------------------------------------------------------------
+
+/** The event lines without the tavern's prices. */
+const withoutPrices = (lines: string[]) =>
+  lines.filter(line => !/^V (?:\d+|L) (?:(?:REFRESH|UPGRADE|FREEZE)_)?COST /.test(line)).map(line => line.replace(/^(E .*) COST=\d+$/, '$1'));
+
+for (const name of ['battlegrounds-5th', 'battlegrounds-steps', 'duos-partner']) {
+  test(`${name}: the app's file with the prices is stored whole, and without them is the file as before`, () => {
+    const stored = events(sample(`client-fields/${name}`));
+    // Nothing is lost; the order is the one of the file as before (the site takes the partner's table away at once after `f`).
+    const recorded = sample(`client-fields/${name}`).split(/\r?\n/).slice(2).filter(line => line && !line.startsWith('G '));
+    assert.deepEqual([...stored].sort(), recorded.sort());
+    assert.ok(stored.some(line => /^E .* COST=\d+$/.test(line)) && stored.some(line => line.startsWith('V L UPGRADE_COST ')));
+    assert.deepEqual(withoutPrices(stored), events(sample(`before-client-fields/${name}`)));
+  });
+}
+
+test('Battlegrounds: the prices of the buttons, a tavern spell and our hero power are kept', () => {
+  const lines = [
+    'T 1 0', 'V L REFRESH_COST 1', 'V L FREEZE_COST 0', 'V L UPGRADE_COST 5', 'V L UPGRADE_COST 999999999', 'V L UPGRADE_COST -1',
+    'V L REFRESH_COST -1', 'V L FREEZE_COST -1',
+    'E 2 L PLAY 0 BG28_HERO_400p HERO_POWER COST=1', 'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL TECH_LEVEL=1 COST=999999999',
+    'E 4 B PLAY 2 BG28_810 BATTLEGROUND_SPELL COST=0', 'V 3 COST 1', 'V 2 COST -1', 'V 3 COST 999999999', 'V 4 COST 0',
+  ];
+  assert.deepEqual(events(battlegrounds(lines)), lines);
+});
+
+test('Battlegrounds: the price of a card out of view goes with the card', () => {
+  assert.deepEqual(events(battlegrounds([
+    'T 1 0', 'V 9 COST 2', 'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST=2', 'F 1 5', 'V 3 COST 1',
+    'E 5 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST=2', 'V 5 COST 1', 'f WIN 0 2', 'T 2 9',
+  ])), ['T 1 0', 'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST=2', 'F 1 5', 'X 3', 'f WIN 0 2', 'T 2 9']);
+});
+
+for (const line of [
+  'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST=2 TECH_LEVEL=1', 'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST=2 COST=2',
+  'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST=-1', 'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST=1000000000',
+  'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST=01', 'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST=', 'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL COST',
+  'E 3 B PLAY 1 BG28_512 BATTLEGROUND_SPELL REFRESH_COST=1', 'E 3 L SECRET 1 BG36_1 SPELL BACON_DEITY_SIGIL=1 COST=1',
+  'V 1 COST -2', 'V 1 COST -', 'V 1 COST', 'V 1 COST 1000000000', 'V 1 COST 01', 'V 1 COST 1 2', 'V 0 COST 1', 'V 1 REFRESH_COST 1',
+  'V L REFRESH_COST -2', 'V L UPGRADE_COST -', 'V L FREEZE_COST 1000000000', 'V L UPGRADE_COST 05', 'V L REFRESH_COST', 'V L REFRESH_COST 1 1',
+  'V L COST 1', 'V L SELL_COST 1', 'V O REFRESH_COST 1', 'V P UPGRADE_COST 1', 'V L CORPSES 1', 't 1 TRIGGER_VISUAL', 'r 55 75',
+]) {
+  test(`Battlegrounds: "${line}" refuses the file`, () =>
+    refusedLine(battlegrounds(['T 1 0', 'E 1 L PLAY 0 BG28_HERO_400p HERO_POWER', line]), 5, line));
+}
