@@ -39,18 +39,29 @@ const oneOf = <T extends string>(list: readonly T[] | ReadonlySet<string>, value
   typeof value === 'string' && (Array.isArray(list) ? (list as readonly string[]).includes(value) : (list as ReadonlySet<string>).has(value));
 const cardList = (value: unknown, max: number) => (Array.isArray(value) ? value.filter(isCardId).slice(0, max) : []);
 
-const positiveId = (value: unknown, max = 9_999_999): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= max;
+const intIn = (value: unknown, min: number, max: number): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
-function boardSkins(value: unknown): Array<{ turn: number; id: number }> | undefined {
+const positiveId = (value: unknown, max = 9_999_999): value is number => intIn(value, 1, max);
+
+function turnIds(value: unknown): Array<{ turn: number; id: number }> | undefined {
   if (!Array.isArray(value) || value.length > 200) return undefined;
-  const skins = new Map<number, number>();
+  const byTurn = new Map<number, number>();
   for (const entry of value) {
     if (!entry || typeof entry !== 'object') continue;
-    const { turn, id } = entry;
-    if (positiveId(turn, 999) && positiveId(id)) skins.set(turn, id);
+    const { turn, id } = entry as Record<string, unknown>;
+    if (positiveId(turn, 999) && positiveId(id)) byTurn.set(turn, id);
   }
-  return skins.size ? Array.from(skins, ([turn, id]) => ({ turn, id })).sort((a, b) => a.turn - b.turn) : undefined;
+  return byTurn.size ? Array.from(byTurn, ([turn, id]) => ({ turn, id })).sort((a, b) => a.turn - b.turn) : undefined;
+}
+
+function arenaScore(value: unknown): { winsBefore: number; lossesBefore: number; winsAfter: number; lossesAfter: number } | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const { winsBefore, lossesBefore, winsAfter, lossesAfter } = value as Record<string, unknown>;
+  if (!intIn(winsBefore, 0, 12) || !intIn(lossesBefore, 0, 5) || !intIn(winsAfter, 0, 12) || !intIn(lossesAfter, 0, 5)) return undefined;
+  if (winsAfter < winsBefore || lossesAfter < lossesBefore) return undefined;
+  const delta = (winsAfter - winsBefore) + (lossesAfter - lossesBefore);
+  return delta === 0 || delta === 1 ? { winsBefore, lossesBefore, winsAfter, lossesAfter } : undefined;
 }
 
 /** The date of play without the time of day (`2026-11-01T00:00:00Z`), or nothing. */
@@ -99,15 +110,20 @@ export function rebuildHeader(raw: unknown, knownArchetypes: ReadonlySet<string>
   if (kind === 'constructed') {
     set('minionSleep', given.minionSleep === true ? true : undefined);
     set('liveText', given.liveText === true ? true : undefined);
+    set('playDetails', given.playDetails === true ? true : undefined);
+    set('arena', summary.mode === 'Arena' ? arenaScore(given.arena) : undefined);
   } else {
     set('deitySigils', given.deitySigils === true ? true : undefined);
     set('deityCardId', isCardId(given.deityCardId) ? given.deityCardId : undefined);
     set('deityDbfId', positiveId(given.deityDbfId) ? given.deityDbfId : undefined);
     set('boardSkinId', positiveId(given.boardSkinId) ? given.boardSkinId : undefined);
-    set('boardSkins', boardSkins(given.boardSkins));
+    set('boardSkins', turnIds(given.boardSkins));
     set('bartenderDbfId', positiveId(given.bartenderDbfId) ? given.bartenderDbfId : undefined);
     set('bartenderCardId', isCardId(given.bartenderCardId) && /^TB_BaconShopBob(?:_SKIN_[a-zA-Z0-9_]{1,32})?$/.test(given.bartenderCardId)
       ? given.bartenderCardId : undefined);
+    set('finisherId', positiveId(given.finisherId) ? given.finisherId : undefined);
+    set('finishers', turnIds(given.finishers));
+    set('partnerHeroCardId', summary.mode === 'Duos' && isCardId(given.partnerHeroCardId) ? given.partnerHeroCardId : undefined);
     summary.placement = clamp(given.placement, 8);
     summary.tavernTier = clamp(given.tavernTier, 7);
     set('anomalyCardId', isCardId(given.anomalyCardId) ? given.anomalyCardId : undefined);

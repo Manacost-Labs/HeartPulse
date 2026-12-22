@@ -58,7 +58,12 @@ assert.deepEqual([...replayTurnSteps({ ...ready, mode: 'constructed', turns: [
 
 // The opponent starts. T 1 and T 2 are the same displayed turn with different targets in the frame.
 const names = (id?: string) => id || '?';
-const moves = constructedTurns(['T 1 O 0', 'E 1 O PLAY 1 First MINION', 'P 1 -', 'T 2 L 0', 'E 2 L PLAY 1 Second MINION', 'P 2 -'], names);
+const moves = constructedTurns([
+  'T 1 O 0', 'E 1 O PLAY 1 First MINION', 'P 1 -', 'V O FATIGUE 1',
+  'T 2 L 0', 'E 2 L PLAY 1 Second LOCATION LOCATION_ACTION_COOLDOWN=1', 'V 2 LOCATION_ACTION_COOLDOWN 0',
+  'E 3 L SECRET 1 Third SPELL SECRET_LOCKED=1 EXHAUSTED=1', 'V 3 SECRET_LOCKED 0', 'V 3 EXHAUSTED 0',
+  'V L FATIGUE 2', 'P 2 -',
+], names);
 const offsets = replayTurnSteps({ ...ready, mode: 'constructed', turns: [
   { turn: 1, kind: 'turn', side: 'opposing', firstStep: 7 }, { turn: 1, kind: 'turn', side: 'friendly', firstStep: 18 },
   { turn: 1, kind: 'turn', side: 'invalid', firstStep: 42 },
