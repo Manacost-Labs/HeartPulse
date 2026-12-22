@@ -2152,7 +2152,7 @@
       "cacheNamespaces": [],
       "dataStores": ["sqlite:replay_shares"],
       "externalServices": ["the tracker token check, injected by composition"],
-      "tests": ["tests/replay-shares-routes.test.ts"],
+      "tests": ["tests/replay-shares-routes.test.ts", "tests/replay-client-fields.test.ts"],
       "allowedDependencies": ["Node.js crypto/sqlite", "Express at the routes boundary"],
       "forbiddenImports": ["src/**", "other server module internals"]
     },
