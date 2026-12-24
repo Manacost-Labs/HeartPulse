@@ -52,8 +52,9 @@ ECS-capable resolvers are routed from the client subnet they provide.
 ## Local mirrors and cache
 
 The origin synchronizes immutable data to the edges listed in
-`/etc/hs-arena/edge-static-sync.conf`. Both `arena.hs-manacost.ru` and `cdn.arena.hs-manacost.ru` read these
-local mirrors before using a remote upstream:
+`/etc/hs-arena/edge-static-sync.conf`. Both `arena.hs-manacost.ru` and
+`cdn.arena.hs-manacost.ru` read these local mirrors before using a remote
+upstream:
 
 - `/srv/arena/card-images/current` — normalized card images;
 - `/srv/arena/static/current` — the current frontend release;
