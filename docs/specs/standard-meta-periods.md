@@ -80,6 +80,12 @@ hs-data-api собирает оба варианта для всех ранго�
   открывает текущий патч из среза `past_day`.
 - Неизвестный период — HTTP 400 до запроса к источнику.
 
+HSGuru заводит окно под каждое обновление баланса (23.12.2026 —
+`arcane_seal_nerf`). Окно без подписи в `shared/standardMetaPeriods.ts` сервер
+убирает из `availablePeriods`; если оно же названо текущим, `currentPeriod`
+берётся из `currentPatchPeriod`. Остальные окна работают. Код:
+`readStandardMetaSourcePeriods` в `server/standardMetaSourceFreshness.ts`.
+
 Снятые идентификаторы остаются допустимыми в контракте ответа
 (`shared/standardMetaPeriods.ts`), чтобы последний сохранённый срез читался,
 пока источник не опубликует новую матрицу.

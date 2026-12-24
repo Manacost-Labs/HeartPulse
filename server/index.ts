@@ -127,7 +127,7 @@ import {
   selectStandardMetaCandidate,
   type StandardMetaPublication,
 } from './standardMetaDataset.js';
-import { readStandardMetaMatrixSource } from './standardMetaSourceFreshness.js';
+import { readStandardMetaMatrixSource, readStandardMetaSourcePeriods } from './standardMetaSourceFreshness.js';
 import {
   deckviewPreviewCacheKey,
   deckviewPreviewConfigFromEnv,
@@ -5760,16 +5760,6 @@ async function readStandardMetaSlice(
   ]);
   const source = readStandardMetaMatrixSource(payload?.meta);
   const rows = Array.isArray(payload?.data?.items) ? payload.data.items : [];
-  const availablePeriods = (Array.isArray(payload?.meta?.available_periods)
-    ? payload.meta.available_periods
-    : ['past_day', 'past_3_days', 'past_week', 'past_2_weeks'])
-    .map((value: unknown) => String(value));
-  const currentPatchPeriod = typeof payload?.meta?.current_patch_period === 'string'
-    ? payload.meta.current_patch_period
-    : null;
-  const currentPeriod = typeof payload?.meta?.current_period === 'string'
-    ? payload.meta.current_period
-    : currentPatchPeriod;
   const data = {
     publicationMode: 'stable' as const,
     publishedAt: source.updatedAt,
@@ -5778,9 +5768,7 @@ async function readStandardMetaSlice(
     rank,
     rankLabel: STANDARD_META_RANK_LABEL[rank],
     period,
-    availablePeriods,
-    currentPeriod,
-    currentPatchPeriod,
+    ...readStandardMetaSourcePeriods(payload?.meta),
     coin,
     minGames,
     source: 'hsguru',
