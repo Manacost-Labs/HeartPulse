@@ -16,19 +16,19 @@ const manifestPreview = {
   hash: manifestKey,
   state: 'done',
   ready: true,
-  imageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/aa/deck.jpg',
-  previewImageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/aa/deck.preview-v1.webp',
+  imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/aa/deck.jpg',
+  previewImageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/aa/deck.preview-v1.webp',
   error: null,
 };
-assert.equal(isTrustedDeckviewPreview(manifestPreview, 'https://api.blizzcore.ru/'), true);
+assert.equal(isTrustedDeckviewPreview(manifestPreview, 'https://api.decks.hs-manacost.ru/'), true);
 assert.equal(isTrustedDeckviewPreview({
   ...manifestPreview,
   previewImageUrl: 'https://untrusted.example/deck.webp',
-}, 'https://api.blizzcore.ru'), false);
+}, 'https://api.decks.hs-manacost.ru'), false);
 assert.deepEqual(cachedDeckviewPreview(
   new Map([[manifestKey, { preview: manifestPreview, expiresAt: Date.now() + 60_000 }]]),
   'renderer-v1',
-  'https://api.blizzcore.ru',
+  'https://api.decks.hs-manacost.ru',
   { deckCode: 'AAEC-manifest', title: 'Manifest deck' },
 ), {
   imageUrl: manifestPreview.imageUrl,
@@ -38,28 +38,28 @@ assert.deepEqual(cachedDeckviewPreview(
 assert.equal(
   resolveDeckviewImageUrl(
     { image_path: '/static/generated/mug_shaman-123.jpg', image_url: 'http://127.0.0.1:5000/static/generated/mug_shaman-123.jpg' },
-    'https://api.blizzcore.ru/',
+    'https://api.decks.hs-manacost.ru/',
   ),
-  'https://api.blizzcore.ru/static/generated/mug_shaman-123.jpg',
+  'https://api.decks.hs-manacost.ru/static/generated/mug_shaman-123.jpg',
 );
 assert.equal(
-  resolveDeckviewImageUrl({ filename: 'safe_deck.jpg' }, 'https://api.blizzcore.ru'),
-  'https://api.blizzcore.ru/static/generated/safe_deck.jpg',
+  resolveDeckviewImageUrl({ filename: 'safe_deck.jpg' }, 'https://api.decks.hs-manacost.ru'),
+  'https://api.decks.hs-manacost.ru/static/generated/safe_deck.jpg',
 );
 assert.equal(
-  resolveDeckviewImageUrl({ filename: 'render-cache/ab/safe_deck.jpg' }, 'https://api.blizzcore.ru'),
-  'https://api.blizzcore.ru/static/generated/render-cache/ab/safe_deck.jpg',
+  resolveDeckviewImageUrl({ filename: 'render-cache/ab/safe_deck.jpg' }, 'https://api.decks.hs-manacost.ru'),
+  'https://api.decks.hs-manacost.ru/static/generated/render-cache/ab/safe_deck.jpg',
 );
 assert.equal(
-  resolveDeckviewImageUrl({ image_path: '/static/generated/../secret', image_url: 'http://127.0.0.1:5000/private' }, 'https://api.blizzcore.ru'),
+  resolveDeckviewImageUrl({ image_path: '/static/generated/../secret', image_url: 'http://127.0.0.1:5000/private' }, 'https://api.decks.hs-manacost.ru'),
   null,
 );
 assert.equal(
   resolveDeckviewPreviewImageUrl(
     { preview_filename: 'render-cache/ab/safe.preview-v1.webp' },
-    'https://api.blizzcore.ru',
+    'https://api.decks.hs-manacost.ru',
   ),
-  'https://api.blizzcore.ru/static/generated/render-cache/ab/safe.preview-v1.webp',
+  'https://api.decks.hs-manacost.ru/static/generated/render-cache/ab/safe.preview-v1.webp',
 );
 
 let requestUrl = '';
@@ -70,7 +70,7 @@ const preview = await renderDeckviewPreview({
   hash: 'a'.repeat(64),
 }, {
   apiBaseUrl: 'http://127.0.0.1:5000/deckview-api/v1/',
-  publicBaseUrl: 'https://api.blizzcore.ru/',
+  publicBaseUrl: 'https://api.decks.hs-manacost.ru/',
   timeoutMs: 5_000,
   fetchImpl: (async (input, init) => {
     requestUrl = String(input);
@@ -90,8 +90,8 @@ assert.deepEqual(preview, {
   hash: 'a'.repeat(64),
   state: 'done',
   ready: true,
-  imageUrl: 'https://api.blizzcore.ru/static/generated/grab-shaman.jpg',
-  previewImageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/aa/grab-shaman.preview-v1.webp',
+  imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/grab-shaman.jpg',
+  previewImageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/aa/grab-shaman.preview-v1.webp',
   error: null,
 });
 
@@ -102,7 +102,7 @@ const asyncPreview = await renderDeckviewPreview({
   hash: 'c'.repeat(64),
 }, {
   apiBaseUrl: 'http://127.0.0.1:5000/deckview-api/v1',
-  publicBaseUrl: 'https://api.blizzcore.ru',
+  publicBaseUrl: 'https://api.decks.hs-manacost.ru',
   timeoutMs: 5_000,
   pollIntervalMs: 25,
   apiKey: 'secret',
@@ -129,16 +129,16 @@ assert.deepEqual(asyncRequests, [
   'http://127.0.0.1:5000/deckview-api/v1/render/parchment',
   `http://127.0.0.1:5000/deckview-api/v1/render/jobs/api-render-${'d'.repeat(64)}`,
 ]);
-assert.equal(asyncPreview.imageUrl, 'https://api.blizzcore.ru/static/generated/render-cache/dd/async.jpg');
+assert.equal(asyncPreview.imageUrl, 'https://api.decks.hs-manacost.ru/static/generated/render-cache/dd/async.jpg');
 assert.equal(
   asyncPreview.previewImageUrl,
-  'https://api.blizzcore.ru/static/generated/render-cache/dd/async.preview-v1.webp',
+  'https://api.decks.hs-manacost.ru/static/generated/render-cache/dd/async.preview-v1.webp',
 );
 
 await assert.rejects(
   renderDeckviewPreview({ deckCode: 'bad', deckName: 'Bad', hash: 'b'.repeat(64) }, {
     apiBaseUrl: 'http://127.0.0.1:5000/deckview-api/v1',
-    publicBaseUrl: 'https://api.blizzcore.ru',
+    publicBaseUrl: 'https://api.decks.hs-manacost.ru',
     timeoutMs: 5_000,
     fetchImpl: (async () => new Response(JSON.stringify({ success: false }), { status: 422 })) as typeof fetch,
   }),

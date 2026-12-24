@@ -9,10 +9,10 @@ import {
 
 const previewFailure: DeckImageLoadState = {
   error: '',
-  fullImageUrl: 'https://api.blizzcore.ru/render-cache/deck.jpg',
+  fullImageUrl: 'https://api.decks.hs-manacost.ru/render-cache/deck.jpg',
   imageRetryAttempt: MAX_IMAGE_LOAD_RETRIES,
   imageReady: false,
-  previewImageUrl: 'https://api.blizzcore.ru/render-cache/deck.preview-v1.webp',
+  previewImageUrl: 'https://api.decks.hs-manacost.ru/render-cache/deck.preview-v1.webp',
 };
 
 const fullFallback = settleExhaustedImageLoad(previewFailure);

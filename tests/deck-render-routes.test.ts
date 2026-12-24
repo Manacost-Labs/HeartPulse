@@ -31,8 +31,8 @@ await withServer(async (deckCode, deckName, refresh) => {
   received = [deckCode, deckName, refresh];
   return {
     ready: true,
-    imageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/ab/result.jpg',
-    previewImageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/ab/result.preview-v1.webp',
+    imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/ab/result.jpg',
+    previewImageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/ab/result.preview-v1.webp',
   };
 }, async baseUrl => {
   const response = await fetch(`${baseUrl}/api/deck/render`, {
@@ -50,8 +50,8 @@ await withServer(async (deckCode, deckName, refresh) => {
     ready: true,
     renderer: 'rust',
     style: 'parchment',
-    imageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/ab/result.jpg',
-    previewImageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/ab/result.preview-v1.webp',
+    imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/ab/result.jpg',
+    previewImageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/ab/result.preview-v1.webp',
   });
 });
 assert.deepEqual(received, ['AAECAaoITestDeckCode===', 'Контроль Жрец', true]);

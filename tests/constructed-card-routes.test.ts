@@ -398,7 +398,7 @@ const dependencies: ConstructedCardRouterDependencies = {
     datasetVersion: `ccc1-sha256:${'1'.repeat(64)}`,
     warning: null,
   }),
-  createDeckPreview: async deck => ({ hash: `preview-${deck.id}`, state: 'done', ready: true, imageUrl: 'https://api.blizzcore.ru/static/generated/test.jpg', error: null }),
+  createDeckPreview: async deck => ({ hash: `preview-${deck.id}`, state: 'done', ready: true, imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/test.jpg', error: null }),
   setPrivateNoStore: response => {
     response.set('Cache-Control', 'no-store');
     response.vary('Cookie');
@@ -549,7 +549,7 @@ try {
 
   const preview = await fetch(`${origin}/CARD_1/decks/754/preview?format=standard`, { method: 'POST', headers: adminHeaders });
   assert.equal(preview.status, 200);
-  assert.equal((await preview.json() as any).preview.imageUrl, 'https://api.blizzcore.ru/static/generated/test.jpg');
+  assert.equal((await preview.json() as any).preview.imageUrl, 'https://api.decks.hs-manacost.ru/static/generated/test.jpg');
   const unknownPreview = await fetch(`${origin}/CARD_1/decks/999/preview?format=standard`, { method: 'POST', headers: adminHeaders });
   assert.equal(unknownPreview.status, 404, 'the preview route must only render a deck re-resolved for the card');
 

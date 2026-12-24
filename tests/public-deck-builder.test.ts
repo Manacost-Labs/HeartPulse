@@ -169,7 +169,7 @@ test('malformed catalog responses fail explicitly rather than pretending the poo
 });
 
 test('downloads accept only the same-origin Deckview resource boundary', () => {
-  assert.equal(deckDownloadUrl('https://api.blizzcore.ru/static/generated/deck.jpg'),
+  assert.equal(deckDownloadUrl('https://api.decks.hs-manacost.ru/static/generated/deck.jpg'),
     '/api/public-resource/deckview/static/generated/deck.jpg');
   assert.throws(() => deckDownloadUrl('https://evil.test/file.jpg'));
   assert.throws(() => deckDownloadUrl('//evil.test/file.jpg'));

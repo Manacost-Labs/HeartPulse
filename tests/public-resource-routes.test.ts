@@ -210,7 +210,7 @@ try {
   assert.equal(deckviewPreview.status, 206);
   assert.equal(
     upstreamCalls.at(-1)?.url,
-    'https://api.blizzcore.ru/static/generated/render-cache/aa/deck.preview-v1.webp',
+    'https://api.decks.hs-manacost.ru/static/generated/render-cache/aa/deck.preview-v1.webp',
   );
 
   const battlegroundCard = await fetch(

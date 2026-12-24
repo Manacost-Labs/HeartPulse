@@ -20,7 +20,7 @@ assert.equal(
   'ordinary external navigation links must not be converted into media requests',
 );
 assert.equal(
-  publicResourceUrl('https://api.blizzcore.ru/static/generated/render-cache/aa/deck.preview-v1.webp'),
+  publicResourceUrl('https://api.decks.hs-manacost.ru/static/generated/render-cache/aa/deck.preview-v1.webp'),
   '/api/public-resource/deckview/static/generated/render-cache/aa/deck.preview-v1.webp',
   'Deckview images must be delivered through Arena for users who cannot reach the render host',
 );

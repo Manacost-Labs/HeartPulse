@@ -535,8 +535,8 @@ const ADMIN_USER_IDS = new Set(
 const APP_URL = (process.env.APP_URL || 'https://hearthpulse.net').replace(/\/$/, '');
 const KOLODAHS_DB_ROOT = process.env.KOLODAHS_DB_ROOT || '/var/www/koloda/data/www/db.kolodahs.ru';
 const KOLODAHS_WIKI_CARD_INDEX_FILE = join(KOLODAHS_DB_ROOT, 'var/wiki-hs-cache/wiki-card-index-card.json');
-const BLIZZCORE_ARCHETYPES_API_URL = process.env.BLIZZCORE_ARCHETYPES_API_URL
-  || 'https://api.blizzcore.ru/archetypes?limit=500';
+const DECKVIEW_ARCHETYPES_API_URL = process.env.DECKVIEW_ARCHETYPES_API_URL
+  || 'https://api.decks.hs-manacost.ru/archetypes?limit=500';
 const STANDARD_ARCHETYPE_TRANSLATION_CACHE_MS = Math.max(10_000, Number(process.env.STANDARD_ARCHETYPE_TRANSLATION_CACHE_MS || 30_000));
 const KOLODAHS_RELATED_CARD_PAGES_DIR = join(KOLODAHS_DB_ROOT, 'var/wiki-hs-cache/related-card-pages');
 const AUTH_LEGACY_COOKIE_NAME = 'manacost_auth_token';
@@ -5510,7 +5510,7 @@ function loadAdminArchetypeTranslations(): Record<string, string> {
 }
 
 async function fetchBlizzcoreArchetypesPayload(): Promise<unknown> {
-  const response = await fetch(BLIZZCORE_ARCHETYPES_API_URL, {
+  const response = await fetch(DECKVIEW_ARCHETYPES_API_URL, {
     headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ManacostArena/1.0)' },
     signal: AbortSignal.timeout(5_000),
   });
