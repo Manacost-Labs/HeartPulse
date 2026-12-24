@@ -1,4 +1,5 @@
 import { DatasetContractError, deriveDatasetFreshness } from '../shared/datasetEnvelope.js';
+import { STANDARD_META_ROLLING_PERIODS, isStandardMetaPeriod, type StandardMetaPeriod } from '../shared/standardMetaPeriods.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const LEGACY_FRESHNESS_POLICY = { freshForMs: 7 * HOUR_MS, agingForMs: 19 * HOUR_MS };
@@ -24,6 +25,22 @@ export function readStandardMetaMatrixSource(value: unknown) {
       stale: meta.stale,
     },
   };
+}
+
+/**
+ * The windows the source offers, without the ones this site has no name for.
+ * HSGuru adds a window for each balance update (`arcane_seal_nerf`); a new one
+ * must not fail the whole meta. A current window that is not offered reads as null.
+ */
+export function readStandardMetaSourcePeriods(value: unknown) {
+  const meta = sourceRecord(value);
+  const listed = Array.isArray(meta?.available_periods) ? meta.available_periods : STANDARD_META_ROLLING_PERIODS;
+  const availablePeriods = listed.filter(isStandardMetaPeriod);
+  const offered = (period: unknown): StandardMetaPeriod | null =>
+    availablePeriods.find(candidate => candidate === period) ?? null;
+  const patch = offered(meta?.current_patch_period);
+  const currentPatchPeriod = patch?.startsWith('patch_') ? patch : null;
+  return { availablePeriods, currentPeriod: offered(meta?.current_period) ?? currentPatchPeriod, currentPatchPeriod };
 }
 
 /** Reassess capture age at read time, including on a last-known-good cache hit. */

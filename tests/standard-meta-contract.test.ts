@@ -11,7 +11,7 @@ import {
   resolveStandardMetaPublication,
   selectStandardMetaCandidate,
 } from '../server/standardMetaDataset.js';
-import { readStandardMetaMatrixSource } from '../server/standardMetaSourceFreshness.js';
+import { readStandardMetaMatrixSource, readStandardMetaSourcePeriods } from '../server/standardMetaSourceFreshness.js';
 
 const sourceUpdatedAt = '2026-07-21T05:05:30.230Z';
 const now = Date.parse('2026-07-21T10:00:00.000Z');
@@ -378,6 +378,23 @@ assert.equal(parseStandardMetaApiResponse(candidate({
   currentPeriod: 'black_empire',
   currentPatchPeriod: 'patch_36.6.3',
 }), now).data.period, 'black_empire_ban');
+// The source's answer of 2026-12-23: its new balance window has no name here yet.
+const nerfWindow = readStandardMetaSourcePeriods({
+  available_periods: ['past_day', 'patch_37.2.2', 'arcane_seal_nerf', 'black_empire_ban', 7],
+  current_period: 'arcane_seal_nerf', current_patch_period: 'patch_37.2.2',
+});
+assert.deepEqual(nerfWindow, {
+  availablePeriods: ['past_day', 'patch_37.2.2', 'black_empire_ban'],
+  currentPeriod: 'patch_37.2.2', currentPatchPeriod: 'patch_37.2.2',
+});
+assert.equal(parseStandardMetaApiResponse(candidate(nerfWindow), now).data.items.length, 5,
+  'an unknown source window must not take the meta down');
+assert.deepEqual(readStandardMetaSourcePeriods({
+  available_periods: ['black_empire', 'black_empire_ban'], current_period: 'black_empire', current_patch_period: 'patch_37.2.2',
+}), { availablePeriods: ['black_empire', 'black_empire_ban'], currentPeriod: 'black_empire', currentPatchPeriod: null });
+assert.equal(readStandardMetaSourcePeriods({ available_periods: ['past_day', 'arcane_seal_nerf'], current_period: 'arcane_seal_nerf' })
+  .currentPeriod, null);
+assert.equal(readStandardMetaSourcePeriods(null).availablePeriods.length, 7);
 assert.throws(
   () => parseStandardMetaApiResponse(candidate({ coin: 'second' }), now),
   /coin is unsupported/,
