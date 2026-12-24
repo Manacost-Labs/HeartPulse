@@ -198,7 +198,8 @@ handles `34-arena-edge-cache-path.conf`, `hearthpulse-shadow-app.conf`,
 files under `/root/hearthpulse-nginx-backup/<UTC stamp>/`, installs, runs
 `nginx -t` and reloads; a failed test, or a warning that another server also
 declares one of the managed names, restores that edge and stops before the
-next one. Name the edges explicitly (Limburg is quarantined):
+next one. Name the edges explicitly and leave out a quarantined one
+(`HEARTHPULSE_MONITOR_QUARANTINED_REGIONS`):
 
 ```bash
 REL=/var/www/koloda/data/www/hs-arena.ru/current   # after step 2

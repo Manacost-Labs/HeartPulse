@@ -4,7 +4,7 @@
 
 `arena.hs-manacost.ru` uses self-hosted authoritative GeoDNS so Russian
 visitors keep using the RF access proxies while other visitors use the OVH
-edge in Limburg. Card images, full art, proxied public resources, and hashed
+edge in London. Card images, full art, proxied public resources, and hashed
 frontend assets are cached close to the visitor. Card-image misses use Timeweb
 CDN as an additional upstream cache and fall back to the Arena origin on
 upstream errors.
@@ -51,8 +51,8 @@ ECS-capable resolvers are routed from the client subnet they provide.
 
 ## Local mirrors and cache
 
-The origin synchronizes immutable data to the Limburg, Moscow, and Novosibirsk
-nodes. Both `arena.hs-manacost.ru` and `cdn.arena.hs-manacost.ru` read these
+The origin synchronizes immutable data to the edges listed in
+`/etc/hs-arena/edge-static-sync.conf`. Both `arena.hs-manacost.ru` and `cdn.arena.hs-manacost.ru` read these
 local mirrors before using a remote upstream:
 
 - `/srv/arena/card-images/current` — normalized card images;
