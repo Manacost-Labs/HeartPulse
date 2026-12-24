@@ -70,7 +70,7 @@ test('guest builder keeps selection across filters and mobile panels, confirms r
         renders.push(JSON.parse(request.postData()));
         await request.respond({ status: 200, contentType: 'application/json',
           body: JSON.stringify(renderFails ? { ok: false, error: 'Fixture failure' }
-            : { ok: true, ready: true, imageUrl: 'https://api.blizzcore.ru/static/generated/fixture.png' }) });
+            : { ok: true, ready: true, imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/fixture.png' }) });
       } else if (url.pathname.startsWith('/api/public-resource/deckview/')) {
         await request.respond({ status: 200, contentType: 'image/png', body: image });
       } else if (url.pathname.startsWith('/api/public-resource/db/')) {
@@ -385,7 +385,7 @@ test('Zilliax modules and ETC band are encoded as sideboards, enforce restrictio
       } else if (url.pathname === '/api/deck/render') {
         renders.push(JSON.parse(request.postData()));
         await request.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true,
-          ready: true, imageUrl: 'https://api.blizzcore.ru/static/generated/fixture.png' }) });
+          ready: true, imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/fixture.png' }) });
       } else if (url.pathname.startsWith('/api/public-resource/deckview/')) {
         await request.respond({ status: 200, contentType: 'image/png', body: image });
       } else if (url.pathname.startsWith('/api/public-resource/db/')) {

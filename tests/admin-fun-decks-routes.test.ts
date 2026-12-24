@@ -192,8 +192,8 @@ app.use('/api', createPublicFunDecksRouter({
     return name => (name === 'Tog Druid' ? 'Вихлепых Друид' : name);
   },
   getPreview: deck => ({
-    imageUrl: `https://api.blizzcore.ru/${deck.title}.jpg`,
-    previewImageUrl: `https://api.blizzcore.ru/${deck.title}.webp`,
+    imageUrl: `https://api.decks.hs-manacost.ru/${deck.title}.jpg`,
+    previewImageUrl: `https://api.decks.hs-manacost.ru/${deck.title}.webp`,
   }),
   schedulePreviews: decks => { scheduledDecks += decks.length; },
   onError: error => { reportedError = error; },
@@ -228,7 +228,7 @@ try {
   assert.equal('cadence' in publicResponsePayload, false);
   assert.equal('filters' in publicResponsePayload, false);
   const [standardDeck, wildDeck] = ['Deck', 'No archetype'].map(title => publicResponsePayload.decks.find((deck: any) => deck.title === title));
-  assert.equal(standardDeck.render.previewImageUrl, 'https://api.blizzcore.ru/Deck.webp');
+  assert.equal(standardDeck.render.previewImageUrl, 'https://api.decks.hs-manacost.ru/Deck.webp');
   assert.equal(standardDeck.nearestArchetypeLabel, 'Вихлепых Друид', 'the nearest archetype comes with its Russian name');
   assert.deepEqual([standardDeck.winRateCiLow, standardDeck.winRateCiHigh], [41.5, 67.2]);
   assert.deepEqual([wildDeck.nearestArchetypeLabel, wildDeck.winRateCiLow, wildDeck.variants, wildDeck.sourceTitle], [null, null, null, null]);

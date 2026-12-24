@@ -72,7 +72,7 @@ app.use('/api', createSavedDecksRouter({
     keyGenerator: request => String(sessionUser(request)?.id ?? 'anonymous'), message: { error: 'limited' } }),
   renderDeck: (code, name) => new Promise((resolve, reject) => {
     renders.push({ code, name, settle: ok => (ok
-      ? resolve({ imageUrl: `https://api.blizzcore.ru/static/generated/${code.length}.png`, previewImageUrl: `https://api.blizzcore.ru/static/generated/${code.length}-preview.webp` })
+      ? resolve({ imageUrl: `https://api.decks.hs-manacost.ru/static/generated/${code.length}.png`, previewImageUrl: `https://api.decks.hs-manacost.ru/static/generated/${code.length}-preview.webp` })
       : reject(new Error('DECKVIEW_RENDER_FAILED'))) });
   }),
   imageUrl: publicResourceUrl,

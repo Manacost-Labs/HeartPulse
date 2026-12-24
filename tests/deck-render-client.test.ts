@@ -9,16 +9,16 @@ import {
 
 assert.equal(deckRenderCacheKey('AA EC', ' Deck '), 'AAEC\u0000Deck');
 assert.equal(
-  deckRenderImageRetryUrl('https://api.blizzcore.ru/static/generated/deck.jpg', 2),
-  'https://api.blizzcore.ru/static/generated/deck.jpg?deckview_retry=2',
+  deckRenderImageRetryUrl('https://api.decks.hs-manacost.ru/static/generated/deck.jpg', 2),
+  'https://api.decks.hs-manacost.ru/static/generated/deck.jpg?deckview_retry=2',
 );
 assert.equal(
-  deckRenderImageRetryUrl('https://api.blizzcore.ru/static/generated/deck.jpg?v=1', 1),
-  'https://api.blizzcore.ru/static/generated/deck.jpg?v=1&deckview_retry=1',
+  deckRenderImageRetryUrl('https://api.decks.hs-manacost.ru/static/generated/deck.jpg?v=1', 1),
+  'https://api.decks.hs-manacost.ru/static/generated/deck.jpg?v=1&deckview_retry=1',
 );
 assert.equal(
-  deckRenderImageRetryUrl('https://api.blizzcore.ru/static/generated/deck.jpg', 0),
-  'https://api.blizzcore.ru/static/generated/deck.jpg',
+  deckRenderImageRetryUrl('https://api.decks.hs-manacost.ru/static/generated/deck.jpg', 0),
+  'https://api.decks.hs-manacost.ru/static/generated/deck.jpg',
 );
 assert.equal(
   deckRenderImageRetryUrl('/api/public-resource/deckview/static/generated/deck.jpg', 2),
@@ -32,8 +32,8 @@ const fetchImpl = (async () => {
   return new Response(JSON.stringify({
     ok: true,
     ready: true,
-    imageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/aa/deck.jpg',
-    previewImageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/aa/deck.preview-v1.webp',
+    imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/aa/deck.jpg',
+    previewImageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/aa/deck.preview-v1.webp',
   }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }) as typeof fetch;
 
@@ -59,7 +59,7 @@ const freshFetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
   return new Response(JSON.stringify({
     ok: true,
     ready: true,
-    imageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/cc/fresh.jpg',
+    imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/cc/fresh.jpg',
   }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }) as typeof fetch;
 await requestFreshDeckRender('AAEC-fresh-123456', 'Fresh Deck', freshFetch);
@@ -77,8 +77,8 @@ const concurrentFetch = (async (_input: RequestInfo | URL, init?: RequestInit) =
     ok: true,
     ready: true,
     imageUrl: body.refresh
-      ? 'https://api.blizzcore.ru/static/generated/render-cache/dd/fresh.jpg'
-      : 'https://api.blizzcore.ru/static/generated/render-cache/dd/stale.jpg',
+      ? 'https://api.decks.hs-manacost.ru/static/generated/render-cache/dd/fresh.jpg'
+      : 'https://api.decks.hs-manacost.ru/static/generated/render-cache/dd/stale.jpg',
   }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }) as typeof fetch;
 const normalRequest = requestDeckRender('AAEC-concurrent-123456', 'Concurrent Deck', concurrentFetch);
@@ -101,7 +101,7 @@ const transientFetch = (async () => {
   return new Response(JSON.stringify({
     ok: true,
     ready: true,
-    imageUrl: 'https://api.blizzcore.ru/static/generated/render-cache/bb/recovered.jpg',
+    imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/render-cache/bb/recovered.jpg',
   }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }) as typeof fetch;
 
@@ -136,7 +136,7 @@ const limitedFetch = (async () => {
   return new Response(JSON.stringify({
     ok: true,
     ready: true,
-    imageUrl: 'https://api.blizzcore.ru/static/generated/limited.jpg',
+    imageUrl: 'https://api.decks.hs-manacost.ru/static/generated/limited.jpg',
   }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }) as typeof fetch;
 const limitedRequests = Array.from({ length: 6 }, (_, index) => (

@@ -31,7 +31,7 @@ export const PUBLIC_RESOURCE_SOURCES = {
     allowedPathPrefixes: ['/static/'],
   },
   deckview: {
-    origin: 'https://api.blizzcore.ru',
+    origin: 'https://api.decks.hs-manacost.ru',
     allowedPathPrefixes: ['/static/generated/'],
   },
   // Blizzard's card render CDN: the hero library links a new hero's portrait there before the wiki has one.

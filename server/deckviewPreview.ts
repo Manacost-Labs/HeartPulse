@@ -17,7 +17,7 @@ export type DeckviewPreviewOptions = {
 export function deckviewPreviewConfigFromEnv() {
   return {
     apiBaseUrl: (process.env.DECKVIEW_RENDER_API_BASE_URL || 'http://127.0.0.1:5000/deckview-api/v1').replace(/\/+$/, ''),
-    publicBaseUrl: (process.env.DECKVIEW_RENDER_PUBLIC_BASE_URL || 'https://api.blizzcore.ru').replace(/\/+$/, ''),
+    publicBaseUrl: (process.env.DECKVIEW_RENDER_PUBLIC_BASE_URL || 'https://api.decks.hs-manacost.ru').replace(/\/+$/, ''),
     apiKey: (process.env.DECKVIEW_RENDER_API_KEY || '').trim(),
     revision: (process.env.DECKVIEW_RENDER_REVISION || 'rust-v0.3.0-parchment-v1').trim(),
     timeoutMs: Math.max(5_000, Math.min(120_000, Number(process.env.DECKVIEW_RENDER_TIMEOUT_MS) || 105_000)),

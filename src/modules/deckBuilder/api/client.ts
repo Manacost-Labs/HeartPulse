@@ -103,7 +103,7 @@ export async function loadDeckCatalog(query: BuilderCatalogQuery, signal: AbortS
 }
 
 export function deckDownloadUrl(value: string): string {
-  const path = resourcePath(value, 'api.blizzcore.ru', '/static/generated/', 'deckview');
+  const path = resourcePath(value, 'api.decks.hs-manacost.ru', '/static/generated/', 'deckview');
   if (!path) {
     throw new Error('Сервис вернул некорректную ссылку на изображение. Попробуйте ещё раз.');
   }
