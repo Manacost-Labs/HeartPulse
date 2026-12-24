@@ -164,7 +164,7 @@ This is an intentional security cutover:
   activates a partial unique `(user_id, provider)` index for `telegram` and
   `telegram_oidc`, closing the concurrent second-identity race at the database;
 - before rollout through Europe, install the versioned origin real-IP contract
-  containing the Limburg IPv4 and IPv6 addresses, validate Nginx and prove that
+  containing the London IPv4 and IPv6 addresses, validate Nginx and prove that
   two EU clients produce two independent rate-limit keys.
 
 ## Acceptance scenarios

@@ -347,7 +347,7 @@ Before enabling traffic:
 2. Install the release's `deploy/nginx/arena-origin-real-ip.conf` as
    `/etc/nginx/conf.d/koloda-ru-proxy-realip.conf`, run `nginx -t`, reload, and
    prove that two EU clients have distinct request keys. This file includes the
-   Limburg IPv4 and IPv6 addresses but deliberately leaves the shared
+   London IPv4 and IPv6 addresses but deliberately leaves the shared
    `CF-Connecting-IP` header policy in `cloudflare.conf`.
 3. Run both projects' focused auth tests and security checks from clean source
    worktrees.

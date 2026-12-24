@@ -4,7 +4,7 @@
 
 `arena.hs-manacost.ru` uses self-hosted authoritative GeoDNS so Russian
 visitors keep using the RF access proxies while other visitors use the OVH
-edge in Limburg. Card images, full art, proxied public resources, and hashed
+edge in London. Card images, full art, proxied public resources, and hashed
 frontend assets are cached close to the visitor. Card-image misses use Timeweb
 CDN as an additional upstream cache and fall back to the Arena origin on
 upstream errors.
@@ -30,8 +30,7 @@ The legacy delegation of `arena.hs-manacost.ru` described below is retired.
 The parent zone delegated `arena.hs-manacost.ru` to:
 
 - `geo-ru.hs-manacost.ru` — `194.67.92.242`;
-- `geo-eu.hs-manacost.ru` — `162.19.220.14` and
-  `2001:41d0:701:1100::709b`.
+- `geo-eu.hs-manacost.ru` — the Limburg server, given up in October 2026.
 
 Both nameservers run the same PowerDNS GeoIP zone. RU client subnets receive
 `194.67.92.242` and `186.246.28.244`; European/default client subnets receive
@@ -52,9 +51,10 @@ ECS-capable resolvers are routed from the client subnet they provide.
 
 ## Local mirrors and cache
 
-The origin synchronizes immutable data to the Limburg, Moscow, and Novosibirsk
-nodes. Both `arena.hs-manacost.ru` and `cdn.arena.hs-manacost.ru` read these
-local mirrors before using a remote upstream:
+The origin synchronizes immutable data to the edges listed in
+`/etc/hs-arena/edge-static-sync.conf`. Both `arena.hs-manacost.ru` and
+`cdn.arena.hs-manacost.ru` read these local mirrors before using a remote
+upstream:
 
 - `/srv/arena/card-images/current` — normalized card images;
 - `/srv/arena/static/current` — the current frontend release;
@@ -97,7 +97,7 @@ The origin runs these systemd timers:
 
 - `arena-card-image-sync.timer` — card images every 15 minutes;
 - `arena-static-sync.timer` — frontend assets every 3 minutes;
-- `arena-public-resource-warm.timer` — Limburg media and asset warm;
+- `arena-public-resource-warm-eu-london.timer` — London media and asset warm;
 - `arena-public-resource-warm-ru.timer` — Moscow media and asset warm;
 - `arena-public-resource-warm-ru-novosibirsk.timer` — Novosibirsk media and
   asset warm;
@@ -119,7 +119,7 @@ The versioned units and scripts are:
 - `deploy/warm-arena-public-resources.sh` →
   `/usr/local/sbin/warm-arena-public-resources`;
 - `deploy/systemd/arena-card-image-sync.{service,timer}` and
-  `deploy/systemd/arena-public-resource-warm{,-ru,-ru-novosibirsk,-eu-london}.*`
+  `deploy/systemd/arena-public-resource-warm{-ru,-ru-novosibirsk,-eu-london}.*`
   → `/etc/systemd/system/`.
 
 After changing these files, run `npm run test:deployment`, install the scripts
@@ -206,9 +206,10 @@ Inspect a run with
 `ARENA_WARM_DRY_RUN=1 warm-arena-public-resources <edge-ip>`, which builds
 the URL lists without requesting them.
 
-Limburg (`162.19.220.14`) has been unreachable on ICMP, SSH and HTTPS from the
-origin and from Moscow since about 2026-10-05; it stays quarantined and out of
-the topology file until the node itself is restored.
+The Limburg server was given up: it stopped answering about 2026-10-05, and since
+December 2026 its IPv4 address answers as somebody else's host. Its addresses are
+removed from the real-IP trust list, the region map, the monitor, the warm script
+and the certificate hooks. Never add them back and never accept that host key.
 
 The guarded activator defaults to a fail-closed floor of 300 files and 10 MB.
 The static root that `npm run build:static` assembles has about 385 files and
@@ -259,9 +260,9 @@ The monitor fails when any edge has less than 8 GiB available, serves a
 different static release, omits gzip on the CDN JavaScript response, exposes a
 private API route on the CDN hostname, loses its local card mirror, or cannot
 serve the card through Timeweb. It also requires Timeweb HTML, runtime config
-and readiness responses to preserve the origin's `no-store` policy. Limburg is
-checked through both
-`162.19.220.14` and `2001:41d0:701:1100::709b`.
+and readiness responses to preserve the origin's `no-store` policy. The
+European edge is checked through both
+`57.129.183.118` and `2001:41d0:801:2000::8de2`.
 
 Each PowerDNS node runs `dbip-country-update.timer`, which downloads and
 validates the current DB-IP Lite country database before replacing the active
