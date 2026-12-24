@@ -9,14 +9,14 @@ edge_config="${ARENA_MONITOR_EDGE_CONFIG:-/etc/hs-arena/edge-static-sync.conf}"
 minimum_disk_available_bytes="${ARENA_MONITOR_MIN_DISK_AVAILABLE_BYTES:-8589934592}"
 known_card_path="${ARENA_MONITOR_CARD_PATH:-/api/card-image/DINO_410/full.webp}"
 
-nameservers=("194.67.92.242" "162.19.220.14")
+nameservers=("194.67.92.242")
 ru_edges=("186.246.28.244" "194.67.92.242")
-eu_edge="162.19.220.14"
-eu_ipv6="2001:41d0:701:1100::709b"
+eu_edge="57.129.183.118"
+eu_ipv6="2001:41d0:801:2000::8de2"
 edge_specs=(
   "ru-moscow|194.67.92.242|root@194.67.92.242"
   "ru-novosibirsk|186.246.28.244|root@186.246.28.244"
-  "eu-germany-limburg|162.19.220.14|debian@162.19.220.14"
+  "eu-germany-limburg|57.129.183.118|debian@57.129.183.118"
 )
 
 if [[ ! "$minimum_disk_available_bytes" =~ ^[0-9]+$ ]]; then
@@ -164,7 +164,7 @@ for host in "$domain" "$cdn_domain"; do
   status="$(resolved_status "$host" "$eu_ipv6" \
     "$([[ "$host" == "$domain" ]] && printf /standard/cards/ || printf %s "$known_card_path")" \
     2>/dev/null || printf 000)"
-  [[ "$status" == 200 ]] || fail "Limburg IPv6 $host returned $status"
+  [[ "$status" == 200 ]] || fail "EU IPv6 $host returned $status"
 done
 
 for timeweb_path in / /runtime-config.js /api/health/ready; do

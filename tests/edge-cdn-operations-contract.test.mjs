@@ -6,21 +6,28 @@ const cache = readFileSync('deploy/nginx/arena-edge-cache-path.conf', 'utf8');
 const cdnServer = readFileSync('deploy/nginx/arena-cdn-public-static.conf', 'utf8');
 const originRealIp = readFileSync('deploy/nginx/arena-origin-real-ip.conf', 'utf8');
 
-for (const address of ['162.19.220.14', '2001:41d0:701:1100::709b', '194.67.92.242', '186.246.28.244']) {
+for (const address of ['57.129.183.118', '2001:41d0:801:2000::8de2', '194.67.92.242', '186.246.28.244']) {
   assert.ok(monitor.includes(address), `regional monitor must cover ${address}`);
   assert.match(originRealIp, new RegExp(`set_real_ip_from ${address.replaceAll('.', '\\.')};`),
     `origin real-IP trust must cover ${address}`);
 }
 
-// The OVH London edge (2026-10-20) replaces quarantined Limburg for European
-// visitors through Cloudflare geo steering; the origin must trust its socket and
-// label its Web Vitals with the existing EU region until a dedicated label ships.
+// The OVH London edge (2026-10-20) serves European visitors through Cloudflare geo
+// steering; the origin must trust its socket and label its Web Vitals with the
+// existing EU region until a dedicated label ships.
 const edgeRegionMap = readFileSync('deploy/nginx/arena-edge-region-map.conf', 'utf8');
 for (const address of ['57.129.183.118', '2001:41d0:801:2000::8de2']) {
   assert.match(originRealIp, new RegExp(`set_real_ip_from ${address.replaceAll('.', '\\.')};`),
     `origin real-IP trust must cover the EU edge ${address}`);
   assert.match(edgeRegionMap, new RegExp(`${address.replaceAll('.', '\\.')} eu-germany-limburg;`),
     `edge region map must label the EU edge ${address}`);
+}
+
+// The Limburg server was given up in 2026-10 and its addresses belong to somebody else now.
+for (const file of ['deploy/monitor-arena-geodns.sh', 'deploy/warm-arena-public-resources.sh',
+  'deploy/nginx/arena-origin-real-ip.conf', 'deploy/nginx/arena-edge-region-map.conf']) {
+  assert.doesNotMatch(readFileSync(file, 'utf8'), /162\.19\.220\.14|2001:41d0:701:1100::709b/,
+    `${file} must not name an address that is not ours`);
 }
 
 assert.doesNotMatch(originRealIp, /^\s*real_ip_header\b/m,

@@ -7,9 +7,8 @@
 # warmed. A region listed in the root-managed quarantine file is skipped.
 set -euo pipefail
 
-edge_ip="${1:-162.19.220.14}"
+edge_ip="${1:-}"
 case "$edge_ip" in
-  162.19.220.14) edge_name="eu-limburg"; edge_region="limburg" ;;
   194.67.92.242) edge_name="ru-moscow"; edge_region="moscow" ;;
   186.246.28.244) edge_name="ru-novosibirsk"; edge_region="novosibirsk" ;;
   57.129.183.118) edge_name="eu-london"; edge_region="london" ;;

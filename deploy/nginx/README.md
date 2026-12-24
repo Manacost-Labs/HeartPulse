@@ -14,7 +14,7 @@ current contract is the indexable HearthPulse canonical host and public CDN.
 
 1. Install `arena-origin-real-ip.conf` as
    `/etc/nginx/conf.d/koloda-ru-proxy-realip.conf`. It trusts only the managed
-   origin tunnel and Arena edges, including Limburg IPv4 and IPv6. The shared
+   origin tunnel and Arena edges, including London IPv4 and IPv6. The shared
    `cloudflare.conf` remains the single owner of `real_ip_header
    CF-Connecting-IP`; every Arena edge must overwrite that header before
    proxying. Never add visitor-controlled networks to this list.
