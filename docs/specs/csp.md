@@ -51,8 +51,9 @@ are not part of a script: the layout writes them into
   own enforcing policy (scripts only from `self`, workers from `self` and
   `blob:`, card art from `https://cdn.hearthpulse.net`, card renders and the
   portraits the pack lacks from `https://api.hs-manacost.ru` and
-  `https://api.kolodahearthstone.com`, `frame-ancestors 'self'`). The frame needs no change to the site policy,
-  which has no `frame-src`. See [web replays](web-replays.md#3d-плеер).
+  `https://api.kolodahearthstone.com`, `frame-ancestors 'self'`). The frame
+  needs no change to the site policy, which has no `frame-src`. See
+  [web replays](web-replays.md#3d-плеер).
 
 ### Framework inline scripts
 
