@@ -1953,7 +1953,8 @@ http {
   const csp = entry.match(/add_header Content-Security-Policy "([^"]+)" always;/)?.[1];
   assert.ok(csp, 'the player page carries its own CSP');
   for (const rule of ["default-src 'self'", "script-src 'self'", "worker-src 'self' blob:",
-    'connect-src \'self\' https://cdn.hearthpulse.net', "object-src 'none'", "base-uri 'none'",
+    "connect-src 'self' https://cdn.hearthpulse.net https://api.hs-manacost.ru https://api.kolodahearthstone.com",
+    "img-src 'self' https://cdn.hearthpulse.net https://api.hs-manacost.ru https://api.kolodahearthstone.com", "object-src 'none'", "base-uri 'none'",
     "frame-ancestors 'self'"]) {
     assert.ok(csp.includes(rule), `player CSP must include ${rule}`);
   }
