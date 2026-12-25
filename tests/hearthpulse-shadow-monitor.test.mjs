@@ -114,6 +114,13 @@ try {
   assert.equal(quarantined.status, 0, quarantined.stderr || quarantined.stdout);
   assert.match(quarantined.stdout, /quarantined regions: novosibirsk/);
 
+  const londonQuarantined = runMonitor({
+    FAKE_QUARANTINE: 'london',
+    HEARTHPULSE_MONITOR_QUARANTINED_REGIONS: 'london',
+  });
+  assert.equal(londonQuarantined.status, 0, londonQuarantined.stderr || londonQuarantined.stdout);
+  assert.match(londonQuarantined.stdout, /quarantined regions: london/);
+
   for (const regions of ['london,novosibirsk', 'novosibirsk,novosibirsk', 'moscow']) {
     const unsupported = runMonitor({ HEARTHPULSE_MONITOR_QUARANTINED_REGIONS: regions });
     assert.notEqual(unsupported.status, 0, `${regions} must not leave the monitor without an edge to check`);

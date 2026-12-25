@@ -3,7 +3,7 @@ Description=Periodically prewarm Novosibirsk arena public media
 
 [Timer]
 # Calendar time on purpose: a daemon-reload inside the random delay after a boot
-# disabled OnBootSec for good, and the edge stayed cold for days.
+# cancelled the OnBootSec run and every later one until the next reboot.
 OnCalendar=*-*-* 01/6:30:00
 RandomizedDelaySec=10min
 Persistent=true

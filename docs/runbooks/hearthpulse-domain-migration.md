@@ -102,7 +102,7 @@ CDN 25 сентября 2026 года. Тогда рабочим набором 
 
 Certbot deploy hook использует versioned
 `deploy/deploy-hearthpulse-cert.sh`: после renewal он синхронизирует сертификат
-на все три edge, проверяет `nginx -t` и только затем выполняет reload.
+на оба edge, проверяет `nginx -t` и только затем выполняет reload.
 
 Telegram OIDC должен разрешать callback
 `https://hearthpulse.net/api/auth/telegram/callback`. Проверка считается

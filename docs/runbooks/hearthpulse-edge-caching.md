@@ -269,13 +269,16 @@ Both names still resolve to the retired Moscow address, so the site does not
 open. The zone is in another Cloudflare account (NS `suzanne`/`bjorn`) than the
 origin's DNS-01 tokens: only the owner can change its records. The certificate
 was renewed on Moscow alone. Novosibirsk holds the last copy in
-`/etc/nginx/ssl/hs-arena.ru/`, valid until 2027-01-05, and the daily job that
+`/etc/nginx/ssl/hs-arena.ru/`, valid until 2027-03-06, and the daily job that
 refreshed it was removed on 2026-12-25 together with its source.
 
 To bring the names back:
 
-1. The owner points both A records at `186.246.28.244`.
-2. On Novosibirsk, as root:
+1. The owner points the A record of `hs-arena.ru` at `186.246.28.244`; `www` is a
+   CNAME to it. Until then whoever gets the retired address can answer for the
+   domain and obtain a certificate for it.
+2. On Novosibirsk, as root, with `certbot` installed first (it was not there on
+   2026-12-25):
 
    ```bash
    certbot certonly --webroot -w /var/www/letsencrypt -d hs-arena.ru -d www.hs-arena.ru \
