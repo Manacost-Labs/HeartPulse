@@ -2,52 +2,33 @@
 
 ## Purpose
 
-`arena.hs-manacost.ru` uses self-hosted authoritative GeoDNS so Russian
-visitors keep using the RF access proxies while other visitors use the OVH
-edge in London. Card images, full art, proxied public resources, and hashed
-frontend assets are cached close to the visitor. Card-image misses use Timeweb
-CDN as an additional upstream cache and fall back to the Arena origin on
-upstream errors.
+Regional edges keep card images, full art, proxied public resources, and hashed
+frontend assets close to the visitor. Card-image misses use Timeweb CDN as an
+additional upstream cache and fall back to the Arena origin on upstream errors.
 
-Cloudflare only delegates the child DNS zone; it does not proxy HTTP traffic
-for this hostname. Timeweb is not in the HTML, authentication, or dynamic API
-path.
+Cloudflare answers DNS and does not proxy HTTP traffic. Timeweb is not in the
+HTML, authentication, or dynamic API path.
 
 ## Routing
 
-Since 2026-10-20 the public hosts `hearthpulse.net`, `cdn.hearthpulse.net`,
-`kolodahearthstone.com` and `hs-manacost.ru` use Cloudflare Load Balancing
-geo steering in DNS-only mode (TTL 60, location from ECS, else the resolver
-address). Russia and the CIS (RU, BY, KZ, KG, UZ, TJ, AM, AZ, GE, MD, MN)
-receive only the RF pool (`194.67.92.242`, `186.246.28.244`); every other
-region prefers the EU pool, the OVH London edge `57.129.183.118`. The RF
-pool is also the fallback pool. Rollback: delete the load balancer; the
-original A records of the same name resume. The London edge reaches the
-origin directly over HTTPS (no SSH tunnels) and reuses the
-`eu-germany-limburg` Web Vitals label until a dedicated label ships.
+HearthPulse has two edges: London (OVH, `57.129.183.118`) and Novosibirsk
+(`186.246.28.244`). The current DNS records of its hosts are listed in
+[the domain runbook](../runbooks/hearthpulse-domain-migration.md).
 
-The legacy delegation of `arena.hs-manacost.ru` described below is retired.
-The parent zone delegated `arena.hs-manacost.ru` to:
+The London edge reaches the origin directly over HTTPS and reuses the
+`eu-germany-limburg` Web Vitals label. Novosibirsk reaches it through SSH
+reverse tunnels. Since 2026-12-25 the packets between Novosibirsk and the origin
+pass through a Moscow server that belongs to hs-manacost.ru, because the direct
+path loses 25-60% of them. That tunnel is described in the hs-manacost.ru
+repository, `ops/nginx/transit/README.md`. The Moscow server forwards packets
+only: it holds no HearthPulse files, names or certificates.
 
-- `geo-ru.hs-manacost.ru` — `194.67.92.242`;
-- `geo-eu.hs-manacost.ru` — the Limburg server, given up in October 2026.
+Retired and not to be restored:
 
-Both nameservers run the same PowerDNS GeoIP zone. RU client subnets receive
-`194.67.92.242` and `186.246.28.244`; European/default client subnets receive
-the OVH address. RU responses deliberately contain no AAAA record, preventing
-IPv6 from bypassing the RF proxies.
-
-The two RF nodes intentionally remain active-active. Both have the same local
-card and frontend mirrors, both retain a warmed full-art cache, and monitoring
-tests each node independently. This keeps the site reachable if one RF route
-or host degrades; a primary/standby policy should only replace it after
-region-tagged browser measurements show a sustained user-visible benefit.
-
-The backend honors EDNS Client Subnet. A recursive resolver that sends neither
-a usable ECS subnet nor a resolver address located near the user cannot be
-geolocated reliably. Known Cloudflare, Quad9, AdGuard, and NextDNS ranges are
-biased toward the RF pool to protect Russian accessibility. Google and other
-ECS-capable resolvers are routed from the client subnet they provide.
+- the self-hosted GeoDNS of `arena.hs-manacost.ru`, with its nameservers, its
+  monitor and its rollback script. The name is now an ordinary record;
+- the Limburg server, `162.19.220.14`, given up in October 2026;
+- the former Moscow server, `194.67.92.242`, silent since 2026-12-22.
 
 ## Local mirrors and cache
 
@@ -76,8 +57,8 @@ byte-size, entry-document, and Nginx checks pass.
 
 The shared regional cache is bounded by the versioned
 `arena-edge-cache-path.conf`: `max_size=4g`, `inactive=7d`, and `min_free=8g`.
-The edges share their 58 GB (Moscow) and 48 GB (Novosibirsk) disks with other
-sites, so the absolute reserve guards the filesystem rather than the zone size.
+The edges share their disks (48 GB on Novosibirsk) with other sites, so the
+absolute reserve guards the filesystem rather than the zone size.
 The same file declares the separate 1 GB `hearthpulse_documents` zone, also
 with `min_free=8g`, for anonymous HearthPulse documents
 ([edge caching](../runbooks/hearthpulse-edge-caching.md)).
@@ -98,18 +79,19 @@ The origin runs these systemd timers:
 - `arena-card-image-sync.timer` — card images every 15 minutes;
 - `arena-static-sync.timer` — frontend assets every 3 minutes;
 - `arena-public-resource-warm-eu-london.timer` — London media and asset warm;
-- `arena-public-resource-warm-ru.timer` — Moscow media and asset warm;
 - `arena-public-resource-warm-ru-novosibirsk.timer` — Novosibirsk media and
   asset warm;
-- `arena-geodns-monitor.timer` — DNS and edge checks every 5 minutes.
+- `hearthpulse-shadow-monitor.timer` — DNS and edge checks every 5 minutes.
+
+The two warm timers name the hours. With `OnBootSec` and a random delay a
+`daemon-reload` in that delay cancelled the run for good, and Novosibirsk went
+without a warm-up on 2026-12-25.
 
 The versioned units and scripts are:
 
 - `deploy/arena-static-sync.sh` → `/usr/local/sbin/sync-arena-static`;
 - `deploy/activate-arena-static.sh` →
   `/usr/local/sbin/activate-arena-static` on every edge;
-- `deploy/monitor-arena-geodns.sh` →
-  `/usr/local/sbin/monitor-arena-geodns` on the origin;
 - `deploy/nginx/arena-edge-cache-path.conf` →
   `/etc/nginx/conf.d/34-arena-edge-cache-path.conf` on every edge;
 - `deploy/systemd/arena-static-sync.{service,timer}` → `/etc/systemd/system/`;
@@ -119,7 +101,7 @@ The versioned units and scripts are:
 - `deploy/warm-arena-public-resources.sh` →
   `/usr/local/sbin/warm-arena-public-resources`;
 - `deploy/systemd/arena-card-image-sync.{service,timer}` and
-  `deploy/systemd/arena-public-resource-warm{-ru,-ru-novosibirsk,-eu-london}.*`
+  `deploy/systemd/arena-public-resource-warm{-ru-novosibirsk,-eu-london}.*`
   → `/etc/systemd/system/`.
 
 After changing these files, run `npm run test:deployment`, install the scripts
@@ -207,9 +189,10 @@ Inspect a run with
 the URL lists without requesting them.
 
 The Limburg server was given up: it stopped answering about 2026-10-05, and since
-December 2026 its IPv4 address answers as somebody else's host. Its addresses are
-removed from the real-IP trust list, the region map, the monitor, the warm script
-and the certificate hooks. Never add them back and never accept that host key.
+December 2026 its IPv4 address answers as somebody else's host. The former Moscow
+server has been silent since 2026-12-22. No file under `deploy/` may name either
+address: whoever gets it would be trusted with visitor addresses or receive the
+site's private key. `tests/edge-cdn-operations-contract.test.mjs` checks that.
 
 The guarded activator defaults to a fail-closed floor of 300 files and 10 MB.
 The static root that `npm run build:static` assembles has about 385 files and
@@ -256,25 +239,12 @@ remove exactly the old declaration and install the versioned file in one
 transaction. A temporary duplicate `hs_arena_cache` zone is invalid. Restore
 the backup automatically if `nginx -t` fails.
 
-The monitor fails when any edge has less than 8 GiB available, serves a
-different static release, omits gzip on the CDN JavaScript response, exposes a
-private API route on the CDN hostname, loses its local card mirror, or cannot
-serve the card through Timeweb. It also requires Timeweb HTML, runtime config
-and readiness responses to preserve the origin's `no-store` policy. The
-European edge is checked through both
-`57.129.183.118` and `2001:41d0:801:2000::8de2`.
-
-Each PowerDNS node runs `dbip-country-update.timer`, which downloads and
-validates the current DB-IP Lite country database before replacing the active
-copy.
-
 Inspect health without changing state:
 
 ```bash
-systemctl status arena-geodns-monitor.service
+systemctl status hearthpulse-shadow-monitor.service
 systemctl list-timers 'arena-*'
-dig +short @8.8.8.8 arena.hs-manacost.ru A +subnet=95.24.0.0/24
-dig +short @8.8.8.8 arena.hs-manacost.ru A +subnet=80.187.0.0/24
+dig +short @1.1.1.1 hearthpulse.net A
 ```
 
 An image served from a local mirror has `X-Proxy-Cache: LOCAL`. A warmed
@@ -300,12 +270,9 @@ capture. Visitor IPs, account identifiers, cookies, and page URLs are not
 included in the metric attributes.
 
 Compare `web.vital.ttfb`, `web.vital.lcp`, and `web.vital.inp` by
-`edge_region`, using p50, p75, and p95 plus each region's sample count. Keep
-the RF nodes active-active until at least seven complete days contain enough
-samples for both RF regions. Consider primary/standby only when one RF region
-has a sustained p75 or p95 regression of at least 20% without a compensating
-availability benefit. A high `unknown` share is a routing-instrumentation
-fault, not a user-performance result.
+`edge_region`, using p50, p75, and p95 plus each region's sample count. A high
+`unknown` share is a routing-instrumentation fault, not a user-performance
+result. `ru-moscow` stays in the allowlist for old samples; no edge sends it.
 
 ### Coarse client regions
 
@@ -321,22 +288,3 @@ metrics capture. `X-Forwarded-For` and browser-provided region headers are not
 part of this decision. The DB-IP updater must publish a readable, validated
 database atomically; a missing database must fail deployment before Nginx is
 reloaded.
-
-## Rollback
-
-The pre-change parent records are stored in `/var/lib/arena-geodns/` on the
-origin. To remove the child delegation and restore the two former RF A records:
-
-```bash
-sudo /usr/local/sbin/rollback-arena-geodns
-```
-
-The rollback script reads the existing root-only Cloudflare credential file;
-credentials are never embedded in this repository or in the saved DNS state.
-
-After rollback, verify the parent and public answer:
-
-```bash
-dig +short @ed.ns.cloudflare.com arena.hs-manacost.ru NS
-dig +short @1.1.1.1 arena.hs-manacost.ru A
-```

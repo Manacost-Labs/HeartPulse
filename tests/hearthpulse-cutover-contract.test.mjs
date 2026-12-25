@@ -62,7 +62,5 @@ assert.match(legacyCdn, /return\s+301\s+https:\/\/cdn\.hearthpulse\.net\$request
 for (const host of ['arena.hs-manacost.ru', 'cdn.arena.hs-manacost.ru']) {
   assert.ok(monitor.includes(host), `the regional monitor must verify legacy redirect host ${host}`);
 }
-assert.match(monitor, /194\.67\.92\.242[\s\S]*moscow|moscow[\s\S]*194\.67\.92\.242/i,
-  'the monitor must keep an explicit Moscow availability check');
 
 console.log('HearthPulse final cutover contract passed');

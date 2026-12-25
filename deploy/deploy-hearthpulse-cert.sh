@@ -47,7 +47,6 @@ REMOTE
 # each edge is attempted, and the hook fails afterwards if any of them failed.
 failed_edges=()
 for edge in \
-	'root@194.67.92.242 /home/debian/.ssh/koloda_proxy_ed25519 none' \
 	'root@186.246.28.244 /root/.ssh/koloda_proxy_ru-novosibirsk_ed25519 none' \
 	'debian@57.129.183.118 /home/debian/.ssh/koloda_proxy_ed25519 sudo'; do
 	read -r target identity privilege <<<"$edge"

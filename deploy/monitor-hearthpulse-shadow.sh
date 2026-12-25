@@ -7,16 +7,12 @@ cdn_domain="${HEARTHPULSE_MONITOR_CDN_DOMAIN:-cdn.hearthpulse.net}"
 legacy_domain="${HEARTHPULSE_MONITOR_LEGACY_DOMAIN:-arena.hs-manacost.ru}"
 legacy_cdn_domain="${HEARTHPULSE_MONITOR_LEGACY_CDN_DOMAIN:-cdn.arena.hs-manacost.ru}"
 known_card_path="${HEARTHPULSE_MONITOR_CARD_PATH:-/api/card-image/DINO_410/full.webp}"
-all_edges=("london:57.129.183.118" "moscow:194.67.92.242" "novosibirsk:186.246.28.244")
+all_edges=("london:57.129.183.118" "novosibirsk:186.246.28.244")
 quarantined_regions="${HEARTHPULSE_MONITOR_QUARANTINED_REGIONS:-${HEARTHPULSE_MONITOR_QUARANTINED_REGION:-}}"
 edges=()
 if [[ -n "$quarantined_regions" ]]; then
-	if [[ ! "$quarantined_regions" =~ ^(london|moscow|novosibirsk)(,(london|moscow|novosibirsk))?$ ]]; then
-		printf 'FAIL: unsupported quarantined regions: %s\n' "$quarantined_regions" >&2
-		exit 2
-	fi
-	IFS=, read -r -a quarantine_list <<<"$quarantined_regions"
-	if [[ "${quarantine_list[0]}" == "${quarantine_list[1]:-}" ]]; then
+	# Both edges out at once would leave nothing to check.
+	if [[ ! "$quarantined_regions" =~ ^(london|novosibirsk)$ ]]; then
 		printf 'FAIL: unsupported quarantined regions: %s\n' "$quarantined_regions" >&2
 		exit 2
 	fi

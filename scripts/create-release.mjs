@@ -37,23 +37,17 @@ const systemdFiles = [
   'deploy/hs-arena-next.service',
   'deploy/systemd/hs-arena-card-image-sync.service',
   'deploy/systemd/hs-arena-card-image-sync.timer',
-  'deploy/systemd/arena-geodns-monitor.service',
-  'deploy/systemd/arena-geodns-monitor.timer',
 ];
 const operationalFiles = [
   'deploy/activate-arena-static.sh',
   'deploy/arena-static-sync.sh',
   'deploy/activate-arena-card-images.sh',
   'deploy/arena-card-image-sync.sh',
-  'deploy/monitor-arena-geodns.sh',
   'deploy/monitor-hearthpulse-shadow.sh',
   'deploy/install-hearthpulse-edge-nginx.sh',
   'deploy/deploy-hearthpulse-cert.sh',
   'deploy/systemd/hearthpulse-shadow-monitor.service',
   'deploy/systemd/hearthpulse-shadow-monitor.timer',
-  'deploy/sync-hs-arena-ru-cert.sh',
-  'deploy/systemd/hs-arena-ru-cert-sync.service',
-  'deploy/systemd/hs-arena-ru-cert-sync.timer',
 ];
 
 if (!output) throw new Error('Usage: node scripts/create-release.mjs --output=/path/to/release --sha=<git-sha>');
