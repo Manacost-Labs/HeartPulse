@@ -413,9 +413,7 @@ Retire each Vite dependency at its actual owner, in this order:
    Keeping the path avoids changing root-owned Nginx, deployer and edge-sync
    contracts; the deployer keeps carrying old hashed `/assets/` forward.
 6. Done on 2026-09-30: `release:create` checks the release SHA in the Next
-   client bundle only. The GeoDNS monitor probes the stable
-   `/bg-legacy/shared.js` public script instead of the Vite entry; reinstall
-   `/usr/local/sbin/monitor-arena-geodns` from the reviewed checkout.
+   client bundle only.
    `npm run build` no longer runs `vite build` or the prerender, and
    `build:static` empties `dist/` first so a reused workspace cannot ship
    stale legacy files. The edge activator floor

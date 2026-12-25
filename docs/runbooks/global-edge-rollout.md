@@ -11,11 +11,11 @@ specification.
 
 ## Current production state
 
-As of 4 August 2026:
+As of 25 December 2026:
 
-- GeoDNS sends Russian users to the Moscow or Novosibirsk edge and other users
-  to the Limburg edge;
-- all three edges derive a coarse `client_region` from the immediate visitor
+- the edges are London and Novosibirsk. Moscow, Limburg and the self-hosted
+  GeoDNS are retired ([Routing](../operations/arena-geodns-edge-cache.md#routing));
+- both edges derive a coarse `client_region` from the immediate visitor
   socket and overwrite browser-provided region headers;
 - the origin accepts region labels only from trusted edge sockets or the
   controlled RF tunnels;
@@ -62,8 +62,8 @@ Use the Sentry distributions `web.vital.ttfb`, `web.vital.lcp`,
 `client_region` and `edge_region`, and include p50, p75, p95, sample count, and
 the `unknown` share. Compare at least:
 
-- `russia` through Moscow and Novosibirsk;
-- `europe` through Limburg;
+- `russia` through Novosibirsk;
+- `europe` through London;
 - `north-america` through the current default edge;
 - `asia` through the current default edge.
 
@@ -115,8 +115,8 @@ Rollback is scoped to the affected plane:
 - edge path migration: remove only the new allowlisted location and reload
   Nginx after `nginx -t`;
 - bad release: use the immutable application release rollback;
-- regional failure: remove the unhealthy edge from GeoDNS while retaining the
-  other regions;
+- regional failure: remove the unhealthy edge from DNS while retaining the
+  other one;
 - telemetry regression: preserve delivery, revert only the new metric field,
   and never widen the privacy allowlist as a workaround.
 

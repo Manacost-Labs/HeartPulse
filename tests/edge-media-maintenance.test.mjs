@@ -35,11 +35,14 @@ assert.doesNotMatch(sync, /162\.19\.220\.14/,
 assert.match(sync, /ARENA_STATIC_EDGE_SPECS/,
   'card images must follow the same edge topology as the frontend sync');
 
-for (const unit of ['arena-public-resource-warm-ru', 'arena-public-resource-warm-ru-novosibirsk', 'arena-public-resource-warm-eu-london']) {
+for (const unit of ['arena-public-resource-warm-ru-novosibirsk', 'arena-public-resource-warm-eu-london']) {
   const service = readFileSync(join(root, `deploy/systemd/${unit}.service`), 'utf8');
   assert.match(service, /TimeoutStartSec=45min/, `${unit} must keep a bounded run time`);
   assert.match(service, /ExecStart=\/usr\/local\/sbin\/warm-arena-public-resources \d+\.\d+\.\d+\.\d+$/m,
     `${unit} must name the edge it warms`);
+  const timer = readFileSync(join(root, `deploy/systemd/${unit}.timer`), 'utf8');
+  assert.match(timer, /^OnCalendar=/m, `${unit} must survive a daemon-reload after a boot`);
+  assert.doesNotMatch(timer, /^On(?:Boot|UnitInactive)Sec=/m);
 }
 assert.match(readFileSync(join(root, 'deploy/systemd/arena-card-image-sync.service'), 'utf8'), /TimeoutStartSec=/,
   'the card image sync must not hang on an unreachable edge');
@@ -48,13 +51,13 @@ const fixture = mkdtempSync(join(tmpdir(), 'arena-edge-media-maintenance-'));
 try {
   // A quarantined edge is skipped before any network access.
   const quarantine = join(fixture, 'monitor.env');
-  writeFileSync(quarantine, 'HEARTHPULSE_MONITOR_QUARANTINED_REGIONS=moscow,novosibirsk\n');
-  const skipped = spawnSync('bash', [warmScript, '194.67.92.242'], {
+  writeFileSync(quarantine, 'HEARTHPULSE_MONITOR_QUARANTINED_REGIONS=novosibirsk\n');
+  const skipped = spawnSync('bash', [warmScript, '186.246.28.244'], {
     encoding: 'utf8',
     env: { ...process.env, ARENA_WARM_QUARANTINE_FILE: quarantine, ARENA_WARM_STATE_ROOT: join(fixture, 'state') },
   });
   assert.equal(skipped.status, 0, skipped.stderr);
-  assert.match(skipped.stdout, /edge=ru-moscow is quarantined/);
+  assert.match(skipped.stdout, /edge=ru-novosibirsk is quarantined/);
   const unsupported = spawnSync('bash', [warmScript, '203.0.113.9'], { encoding: 'utf8' });
   assert.equal(unsupported.status, 2, 'an unknown edge must be rejected');
   assert.equal(spawnSync('bash', [warmScript], { encoding: 'utf8' }).status, 2, 'an edge must be named');
