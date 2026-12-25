@@ -265,7 +265,6 @@
     "tests/home-progressive-loading.test.ts": 0.2,
     "tests/home-summary-routes.test.ts": 0.3,
     "tests/home-weekly-decks.test.ts": 0.1,
-    "tests/hs-arena-ru-cert-sync.test.mjs": 0.3,
     "tests/hs-data-parser-control-client.test.ts": 0.4,
     "tests/hs-replay-arena-dataset-timeout.test.ts": 0.5,
     "tests/hsguru-archetype-stats-browser.test.mjs": 16,

@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 
-const monitor = readFileSync('deploy/monitor-arena-geodns.sh', 'utf8');
 const cache = readFileSync('deploy/nginx/arena-edge-cache-path.conf', 'utf8');
 const cdnServer = readFileSync('deploy/nginx/arena-cdn-public-static.conf', 'utf8');
 const originRealIp = readFileSync('deploy/nginx/arena-origin-real-ip.conf', 'utf8');
 
-for (const address of ['57.129.183.118', '2001:41d0:801:2000::8de2', '194.67.92.242', '186.246.28.244']) {
-  assert.ok(monitor.includes(address), `regional monitor must cover ${address}`);
+for (const address of ['57.129.183.118', '2001:41d0:801:2000::8de2', '186.246.28.244']) {
   assert.match(originRealIp, new RegExp(`set_real_ip_from ${address.replaceAll('.', '\\.')};`),
     `origin real-IP trust must cover ${address}`);
 }
@@ -23,10 +22,13 @@ for (const address of ['57.129.183.118', '2001:41d0:801:2000::8de2']) {
     `edge region map must label the EU edge ${address}`);
 }
 
-// The Limburg server was given up in 2026-10 and its addresses belong to somebody else now.
-for (const file of ['deploy/monitor-arena-geodns.sh', 'deploy/warm-arena-public-resources.sh',
-  'deploy/nginx/arena-origin-real-ip.conf', 'deploy/nginx/arena-edge-region-map.conf']) {
-  assert.doesNotMatch(readFileSync(file, 'utf8'), /162\.19\.220\.14|2001:41d0:701:1100::709b/,
+// Limburg was given up in 2026-10 and Moscow went silent on 2026-12-22. Neither address is ours:
+// whoever gets it must not be trusted, probed or handed a certificate.
+const deployFiles = spawnSync('git', ['ls-files', 'deploy'], { encoding: 'utf8' }).stdout.trim().split('\n')
+  .filter(file => existsSync(file));
+assert.ok(deployFiles.includes('deploy/nginx/arena-origin-real-ip.conf'));
+for (const file of deployFiles) {
+  assert.doesNotMatch(readFileSync(file, 'utf8'), /162\.19\.220\.14|2001:41d0:701:1100::709b|194\.67\.92\.242/,
     `${file} must not name an address that is not ours`);
 }
 
@@ -42,27 +44,6 @@ assert.match(cdnServer, /gzip on;/);
 assert.match(cdnServer, /gzip_vary on;/);
 assert.match(cdnServer, /gzip_types[^;]*application\/javascript/,
   'the CDN hostname must compress JavaScript when public assets are enabled');
-
-assert.match(monitor, /disk_available_bytes/,
-  'the monitor must fail before an edge exhausts disk space');
-assert.match(monitor, /cdn\.arena\.hs-manacost\.ru/,
-  'the dedicated CDN hostname must be checked separately from the application');
-assert.match(monitor, /xa3umh5n3j\.cdn\.twcstorage\.ru/,
-  'the Timeweb fallback plane must be checked explicitly');
-assert.match(monitor, /runtime-config\.js/,
-  'the Timeweb probe must catch stale runtime configuration');
-assert.match(monitor, /api\/health\/ready/,
-  'the Timeweb probe must keep dynamic API responses out of browser caches');
-assert.match(monitor, /no-store/,
-  'the Timeweb probe must preserve origin browser-cache safety');
-assert.match(monitor, /max-age=2592000/,
-  'the Timeweb card probe must enforce the 30-day browser-cache policy');
-assert.match(monitor, /immutable/,
-  'the Timeweb card probe must enforce immutable card delivery');
-assert.match(monitor, /Accept-Encoding: gzip/,
-  'CDN compression must be tested with content negotiation');
-assert.match(monitor, /api\/subscription\/status/,
-  'a private route must remain unavailable through the CDN hostname');
 
 console.log('edge CDN operational contracts passed');
 

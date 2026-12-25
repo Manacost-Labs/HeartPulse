@@ -2,8 +2,9 @@
 Description=Periodically prewarm London EU HearthPulse edge media
 
 [Timer]
-OnBootSec=32min
-OnUnitInactiveSec=6h
+# Calendar time on purpose: a daemon-reload inside the random delay after a boot
+# disabled OnBootSec for good, and the edge stayed cold for days.
+OnCalendar=*-*-* 04/6:30:00
 RandomizedDelaySec=10min
 Persistent=true
 

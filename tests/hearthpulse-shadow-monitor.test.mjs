@@ -19,8 +19,7 @@ record_type="\${@: -1}"
 if [[ "$record_type" == A ]]; then
   [[ "$host" != www.hearthpulse.net ]] || printf 'hearthpulse.net.\\n'
   [[ -n "\${FAKE_EMPTY_A:-}" ]] && exit 0
-  printf '%s\\n' 57.129.183.118
-  [[ ",\${FAKE_QUARANTINE:-}," == *,moscow,* ]] || printf '%s\\n' 194.67.92.242
+  [[ ",\${FAKE_QUARANTINE:-}," == *,london,* ]] || printf '%s\\n' 57.129.183.118
   [[ ",\${FAKE_QUARANTINE:-}," == *,novosibirsk,* ]] || printf '%s\\n' 186.246.28.244
   [[ -z "\${FAKE_EXTRA_A:-}" ]] || printf '%s\\n' "$FAKE_EXTRA_A"
 elif [[ -n "\${FAKE_AAAA:-}" ]]; then
@@ -33,13 +32,10 @@ set -euo pipefail
 if [[ -n "\${FAKE_FAIL_NOVOSIBIRSK:-}" && "$*" == *186.246.28.244* ]]; then
   exit 28
 fi
-if [[ -n "\${FAKE_FAIL_MOSCOW:-}" && "$*" == *194.67.92.242* ]]; then
-  exit 28
-fi
 url="\${@: -1}"
 if [[ "$*" == *" --head "* ]]; then
   status=200
-  if [[ -n "\${FAKE_MISSING_CHUNK_MOSCOW:-}" && "$url" == https://hearthpulse.net/_next/static/* && "$*" == *194.67.92.242* ]]; then
+  if [[ -n "\${FAKE_MISSING_CHUNK_LONDON:-}" && "$url" == https://hearthpulse.net/_next/static/* && "$*" == *57.129.183.118* ]]; then
     status=404
   fi
   if [[ -n "\${FAKE_FAIL_WWW:-}" && "$url" == https://www.hearthpulse.net/* ]]; then
@@ -102,9 +98,9 @@ try {
   assert.equal(healthy.status, 0, healthy.stderr || healthy.stdout);
   assert.match(healthy.stdout, /checks passed/);
 
-  const missingChunk = runMonitor({ FAKE_MISSING_CHUNK_MOSCOW: '1' });
+  const missingChunk = runMonitor({ FAKE_MISSING_CHUNK_LONDON: '1' });
   assert.notEqual(missingChunk.status, 0, 'an edge that cannot deliver the release chunks fails');
-  assert.match(missingChunk.stderr, /moscow 194\.67\.92\.242 cannot deliver current build chunk \/_next\/static\/chunks\/webpack-0a1b2c\.js: HTTP 404/);
+  assert.match(missingChunk.stderr, /london 57\.129\.183\.118 cannot deliver current build chunk \/_next\/static\/chunks\/webpack-0a1b2c\.js: HTTP 404/);
 
   const noChunk = runMonitor({ FAKE_NO_CHUNK: '1' });
   assert.notEqual(noChunk.status, 0);
@@ -118,24 +114,13 @@ try {
   assert.equal(quarantined.status, 0, quarantined.stderr || quarantined.stdout);
   assert.match(quarantined.stdout, /quarantined regions: novosibirsk/);
 
-  const twoQuarantined = runMonitor({
-    FAKE_QUARANTINE: 'moscow,novosibirsk',
-    FAKE_FAIL_MOSCOW: '1',
-    FAKE_FAIL_NOVOSIBIRSK: '1',
-    HEARTHPULSE_MONITOR_QUARANTINED_REGIONS: 'moscow,novosibirsk',
-  });
-  assert.equal(twoQuarantined.status, 0, twoQuarantined.stderr || twoQuarantined.stdout);
-  assert.match(twoQuarantined.stdout, /quarantined regions: moscow,novosibirsk/);
+  for (const regions of ['london,novosibirsk', 'novosibirsk,novosibirsk', 'moscow']) {
+    const unsupported = runMonitor({ HEARTHPULSE_MONITOR_QUARANTINED_REGIONS: regions });
+    assert.notEqual(unsupported.status, 0, `${regions} must not leave the monitor without an edge to check`);
+    assert.match(unsupported.stderr, /unsupported quarantined regions/);
+  }
 
-  const unexpectedSecondEdge = runMonitor({ HEARTHPULSE_MONITOR_QUARANTINED_REGIONS: 'moscow,novosibirsk' });
-  assert.notEqual(unexpectedSecondEdge.status, 0);
-  assert.match(unexpectedSecondEdge.stderr, /unsafe IPv4 set/);
-
-  const duplicateRegion = runMonitor({ HEARTHPULSE_MONITOR_QUARANTINED_REGIONS: 'moscow,moscow' });
-  assert.notEqual(duplicateRegion.status, 0);
-  assert.match(duplicateRegion.stderr, /unsupported quarantined regions/);
-
-  const regionalAnswer = runMonitor({ FAKE_QUARANTINE: 'moscow,novosibirsk' });
+  const regionalAnswer = runMonitor({ FAKE_QUARANTINE: 'london' });
   assert.equal(regionalAnswer.status, 0, 'GeoDNS returning only the nearest active edge is healthy');
 
   const emptyAnswer = runMonitor({ FAKE_EMPTY_A: '1' });
